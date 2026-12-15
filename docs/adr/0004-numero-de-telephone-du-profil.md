@@ -8,13 +8,14 @@ L’ADR 0002 interdit toute recherche de numéro de téléphone et toute fonctio
 
 ## Décision proposée
 
-- Le profil (un seul, le vôtre) peut contenir jusqu’à 3 numéros de téléphone, votre nom et prénom, votre commune, votre date de naissance et votre adresse postale.
+- Le profil (un seul, le vôtre) peut contenir jusqu’à 5 numéros de téléphone (le vôtre, un ancien, ou un numéro erroné publié à côté de votre nom), votre nom et prénom, votre commune, votre date de naissance et votre adresse postale.
 - Un numéro du profil peut être vérifié auprès de Have I Been Pwned, une fois par 24 h au plus, comme une adresse de courriel.
 - Les recherches qui associent votre nom à ces données s’ouvrent dans le navigateur, sans collecte (comme la spec 004).
-- Une donnée retirée du profil ne peut être remplacée qu’après 7 jours, pour empêcher la recherche en série.
-- Restent interdits : chercher un numéro pour trouver son titulaire (annuaire inversé), chercher le numéro ou l’adresse d’un tiers à partir de son nom, tout champ de recherche libre sur une personne, toute agrégation automatique de résultats.
+- Le profil se modifie librement, sans délai (demande de l’utilisateur du 16 décembre 2026 : un numéro erroné publié à côté de son nom doit pouvoir être trouvé, puis corrigé ou retiré).
+- Toute recherche associe une donnée du profil au nom du profil, ou cherche le nom du profil avec des mots comme « tél » pour trouver un numéro inconnu publié à côté.
+- Restent interdits : un annuaire inversé dans Reflet (trouver le titulaire d’un numéro), chercher le numéro ou l’adresse d’un tiers à partir de son nom, tout champ de recherche libre sur une personne, toute agrégation automatique de résultats.
 
 ## Conséquences
 
 - L’ADR 0002 garde sa règle pour les tiers ; seule la phrase « aucune recherche de numéro de téléphone » devient « aucune recherche de numéro de téléphone hors des numéros de votre profil ».
-- Reflet ne peut pas prouver qu’un numéro est le vôtre : le délai de 7 jours, la limite d’une vérification par jour et l’absence de collecte rendent l’usage contre un tiers lent et sans résultat rassemblé, ce qui est la protection retenue.
+- Reflet ne peut pas prouver qu’un numéro ou un nom est le vôtre. Les protections retenues : un seul profil, aucune recherche libre, une vérification de fuite par jour et par donnée, aucune collecte ni agrégation des résultats, les recherches ouvertes dans le navigateur.
