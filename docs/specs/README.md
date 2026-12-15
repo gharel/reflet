@@ -13,5 +13,6 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 | 007 | Rapports | 3 | codée (1.0.0, revue en 2.0.0) |
 | 008 | Réglages, clés d’API, données, journal des requêtes | 1 | codée (1.0.0, revue en 2.0.0) |
 | 009 | Plus tard : surveillance, macOS | | idée |
+| 010 | Mes données exposées : téléphone, courriel, données sensibles (ADR 0004) | 4 | à valider |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.
