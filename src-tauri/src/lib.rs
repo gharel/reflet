@@ -15,13 +15,14 @@ use tauri_plugin_opener::OpenerExt;
 use reflet_core::courriel::{self, AnalyseCourriel};
 use reflet_core::domaine;
 use reflet_core::entreprise::{self, Candidat, FicheEntreprise};
+use reflet_core::exposition::{self, Demarche};
 use reflet_core::hygiene::{self, Courriers, Theme};
 use reflet_core::moi::{self, Fuite, Profil};
 use reflet_core::numeros::{self, Requete};
 use reflet_core::recherches::{self, Recherche};
 use reflet_core::reseau::{Client, EntreeJournal, Journal};
 use reflet_core::stockage::{self, CleTrousseau, Coffre, Donnees, EnCache, EtatFiche, Historique, Trouvaille};
-use reflet_core::{maintenant, site, variantes};
+use reflet_core::{maintenant, site, telephones, variantes};
 
 struct Service {
     coffre: Coffre,
@@ -122,6 +123,8 @@ fn profil_enregistrer(s: State<'_, Service>, profil: Profil) -> R<Profil> {
         // Les fuites et vérifications d'une adresse retirée du profil s'en vont avec elle.
         d.fuites.retain(|f| p.courriels.contains(&f.courriel));
         d.verifications.retain(|c, _| p.courriels.contains(c));
+        let cles = cles_exposition(&p);
+        d.exposition.retain(|c, _| cles.contains(c));
         d.profil = p.clone();
         Ok(p)
     })
@@ -315,6 +318,135 @@ fn trouvaille_supprimer(s: State<'_, Service>, id: String) -> R<()> {
     s.ecrire(|d| {
         d.trouvailles.retain(|t| t.id != id);
         Ok(())
+    })
+}
+
+// ---------- Mes données exposées (spec 010) ----------
+
+#[derive(Serialize)]
+struct LigneDonnee {
+    cle: String,
+    /// « nom », « telephone », « courriel », « naissance », « adresse ».
+    genre: String,
+    libelle: String,
+    valeur: String,
+    nature: String,
+    /// « exposee », « rien » ou vide (à vérifier dans le navigateur).
+    etat: String,
+    le: String,
+    fuites: usize,
+}
+
+#[derive(Serialize)]
+struct ExpositionVue {
+    lignes: Vec<LigneDonnee>,
+    recherches: Vec<Recherche>,
+    demarches: Vec<Demarche>,
+    territoire: String,
+}
+
+fn cles_exposition(p: &Profil) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    if !p.nom.is_empty() {
+        v.push("nom".into());
+    }
+    v.extend(p.telephones.iter().map(|t| format!("tel:{}", t.numero)));
+    v.extend(p.courriels.iter().map(|c| format!("courriel:{c}")));
+    if !p.naissance.is_empty() {
+        v.push("naissance".into());
+    }
+    if !p.adresse_postale.is_empty() {
+        v.push("adresse".into());
+    }
+    v
+}
+
+fn lignes(d: &Donnees) -> Vec<LigneDonnee> {
+    let p = &d.profil;
+    let etat = |cle: &str| d.exposition.get(cle).cloned().unwrap_or_default();
+    let ligne = |cle: String, genre: &str, libelle: &str, valeur: String, nature: &str, fuites: usize| {
+        let e = etat(&cle);
+        let auto = if e.etat.is_empty() && fuites > 0 { "exposee".to_string() } else { e.etat };
+        LigneDonnee {
+            cle,
+            genre: genre.into(),
+            libelle: libelle.into(),
+            valeur,
+            nature: nature.into(),
+            etat: auto,
+            le: e.le,
+            fuites,
+        }
+    };
+    let mut v = Vec::new();
+    if !p.nom.is_empty() {
+        v.push(ligne("nom".into(), "nom", "Votre nom", exposition::noms(p).join(", "), "", 0));
+    }
+    for t in &p.telephones {
+        let nature = telephones::NATURES.iter().find(|(id, _)| *id == t.nature).map(|(_, l)| *l).unwrap_or("");
+        v.push(ligne(
+            format!("tel:{}", t.numero),
+            "telephone",
+            "Numéro de téléphone",
+            telephones::lisible(&t.numero),
+            nature,
+            0,
+        ));
+    }
+    for c in &p.courriels {
+        let n = d.fuites.iter().filter(|f| &f.courriel == c && f.etat != "traitee").count();
+        v.push(ligne(format!("courriel:{c}"), "courriel", "Adresse de courriel", c.clone(), "", n));
+    }
+    if !p.naissance.is_empty() {
+        v.push(ligne("naissance".into(), "naissance", "Date de naissance", p.naissance.clone(), "", 0));
+    }
+    if !p.adresse_postale.is_empty() {
+        v.push(ligne("adresse".into(), "adresse", "Adresse postale", p.adresse_postale.clone(), "", 0));
+    }
+    v
+}
+
+#[tauri::command]
+fn exposition_lire(s: State<'_, Service>) -> R<ExpositionVue> {
+    let demarches = exposition::demarches().map_err(texte)?;
+    s.lire(|d| {
+        let t = d.profil.territoire.clone();
+        ExpositionVue {
+            lignes: lignes(d),
+            recherches: exposition::preparer(&d.profil),
+            demarches: demarches.into_iter().filter(|x| x.territoire == "tous" || x.territoire == t).collect(),
+            territoire: t,
+        }
+    })
+}
+
+#[tauri::command]
+fn exposition_marquer(s: State<'_, Service>, cle: String, etat: String) -> R<()> {
+    if !["exposee", "rien", ""].contains(&etat.as_str()) {
+        return Err("état inconnu".into());
+    }
+    s.ecrire(|d| {
+        if !cles_exposition(&d.profil).contains(&cle) {
+            return Err("donnée absente du profil".into());
+        }
+        if etat.is_empty() {
+            d.exposition.remove(&cle);
+        } else {
+            d.exposition.insert(cle, EtatFiche { etat, le: maintenant() });
+        }
+        Ok(())
+    })
+}
+
+/// Ajoute au profil un numéro erroné trouvé sur une page (spec 010).
+#[tauri::command]
+fn telephone_ajouter(s: State<'_, Service>, numero: String, nature: String) -> R<Profil> {
+    s.ecrire(|d| {
+        let mut p = d.profil.clone();
+        p.telephones.push(telephones::Telephone { numero, nature });
+        let p = p.valider().map_err(texte)?;
+        d.profil = p.clone();
+        Ok(p)
     })
 }
 
@@ -621,6 +753,9 @@ pub fn lancer() {
             trouvailles_lire,
             trouvaille_enregistrer,
             trouvaille_supprimer,
+            exposition_lire,
+            exposition_marquer,
+            telephone_ajouter,
             reconnaitre,
             entreprise_chercher,
             entreprise_fiche,

@@ -24,6 +24,7 @@ const ECRANS = [
   ["accueil", "Bonjour Marie"],
   ["profil", "Mon profil"],
   ["fuites", "Fuites de données"],
+  ["exposees", "Mes données exposées"],
   ["web", "Ce que le web montre"],
   ["hygiene", "Hygiène numérique"],
   ["recherche", "Rechercher une entreprise ou un domaine"],
@@ -137,7 +138,7 @@ test("mot de passe : jamais gardé dans le champ ni affiché", async ({ page }) 
 
 test("courrier de retrait : rempli avec le fondement néo-calédonien", async ({ page }) => {
   await page.goto("/#web");
-  await page.getByRole("button", { name: "Préparer un courrier" }).click();
+  await page.locator('[data-trouvaille="t1"]').getByRole("button", { name: "Préparer un courrier" }).click();
   const c = page.locator(".courrier");
   // Demande déjà envoyée : le modèle proposé est la relance.
   await expect(c).toContainText("Relance");
@@ -145,6 +146,45 @@ test("courrier de retrait : rempli avec le fondement néo-calédonien", async ({
   await expect(c).toContainText("applicable en Nouvelle-Calédonie");
   await expect(c).toContainText("Marie Exemple");
   await expect(c).not.toContainText("{");
+});
+
+test("mes données exposées : un numéro sous toutes ses écritures, jamais la date de naissance", async ({ page }) => {
+  await page.goto("/#exposees");
+  await expect(page.getByRole("heading", { level: 1, name: "Mes données exposées" })).toBeVisible();
+  const numero = page.locator('[data-cle="tel:+687123456"]');
+  await expect(numero).toContainText("+687 12 34 56");
+  await expect(numero).toContainText("À vérifier");
+  await expect(page.locator('[data-cle="tel:+687987654"]')).toContainText("Numéro erroné associé à mon nom");
+  const liens = await page.locator('[data-lien^="https://www.google.com/search"]').evaluateAll((a) => a.map((x) => decodeURIComponent((x as HTMLElement).dataset.lien ?? "")));
+  expect(liens.some((l) => l.includes('"12.34.56"') && l.includes('"Marie+Exemple"'))).toBe(true);
+  expect(liens.some((l) => l.includes("1990"))).toBe(false);
+  await numero.getByRole("combobox").selectOption("rien");
+  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Rien trouvé");
+  await expect(page.locator('[data-cle="tel:+687123456"] select')).toBeFocused();
+  await page.getByText("Un numéro erroné à côté de votre nom").click();
+  await expect(page.getByText("Un numéro qui n’est pas le vôtre est publié à côté de votre nom")).toBeVisible();
+});
+
+test("numéro erroné : courrier de rectification et recherche ailleurs", async ({ page }) => {
+  await page.goto("/#web");
+  const t = page.locator('[data-trouvaille="t2"]');
+  await t.getByRole("button", { name: "Préparer un courrier" }).click();
+  const c = t.locator(".courrier");
+  await expect(c).toContainText("rectification");
+  await expect(c).toContainText("article 50");
+  await expect(c).not.toContainText("{");
+  await t.getByRole("button", { name: "Chercher ce numéro ailleurs" }).click();
+  await expect(page.locator("#annonce")).toContainText("Numéro ajouté à votre profil");
+});
+
+test("profil : les données à surveiller s’enregistrent", async ({ page }) => {
+  await page.goto("/#profil");
+  await expect(page.getByLabel("Numéro 1", { exact: true })).toHaveValue("+687123456");
+  await page.getByLabel("Numéro 3", { exact: true }).fill("06 12 34 56 78");
+  await expect(page.getByLabel("Nature du numéro 4")).toBeVisible();
+  await page.getByLabel("Nature du numéro 3").selectOption("ancien");
+  await page.getByRole("button", { name: "Enregistrer le profil" }).click();
+  await expect(page.getByRole("link", { name: "Chercher où vos données sont exposées" })).toBeVisible();
 });
 
 test("thème : trois états, mémorisés", async ({ page }) => {

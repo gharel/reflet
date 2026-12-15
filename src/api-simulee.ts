@@ -17,7 +17,58 @@ const profil: T.Profil = {
   pseudos: ["marie_ex"],
   services: ["google", "facebook", "whatsapp", "banque"],
   territoire: "nc",
+  graphies: ["Marie Exemple-Fictif"],
+  telephones: [{ numero: "+687123456", nature: "mien" }, { numero: "+687987654", nature: "errone" }],
+  naissance: "1990-04-02",
+  adresse_postale: "",
 };
+
+let exposition: Record<string, T.EtatFiche> = { "tel:+687987654": { etat: "exposee", le: jour(-3) } };
+
+function lisible(n: string): string {
+  return n.startsWith("+687") ? `+687 ${n.slice(4).replace(/(\d{2})(?=\d)/g, "$1 ")}` : n;
+}
+
+function lignes(): T.LigneDonnee[] {
+  const e = (cle: string) => exposition[cle] ?? { etat: "", le: "" };
+  const v: T.LigneDonnee[] = [];
+  if (profil.nom) v.push({ cle: "nom", genre: "nom", libelle: "Votre nom", valeur: [`${profil.prenom} ${profil.nom}`, ...profil.graphies].join(", "), nature: "", ...e("nom"), fuites: 0 });
+  for (const t of profil.telephones)
+    v.push({ cle: `tel:${t.numero}`, genre: "telephone", libelle: "Numéro de téléphone", valeur: lisible(t.numero), nature: t.nature === "errone" ? "Numéro erroné associé à mon nom" : t.nature === "ancien" ? "Ancien numéro" : "Le mien", ...e(`tel:${t.numero}`), fuites: 0 });
+  for (const c of profil.courriels) {
+    const n = fuites.filter((f) => f.courriel === c && f.etat !== "traitee").length;
+    const x = e(`courriel:${c}`);
+    v.push({ cle: `courriel:${c}`, genre: "courriel", libelle: "Adresse de courriel", valeur: c, nature: "", etat: x.etat || (n ? "exposee" : ""), le: x.le, fuites: n });
+  }
+  if (profil.naissance) v.push({ cle: "naissance", genre: "naissance", libelle: "Date de naissance", valeur: profil.naissance, nature: "", ...e("naissance"), fuites: 0 });
+  if (profil.adresse_postale) v.push({ cle: "adresse", genre: "adresse", libelle: "Adresse postale", valeur: profil.adresse_postale, nature: "", ...e("adresse"), fuites: 0 });
+  return v;
+}
+
+const g = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q).replace(/%20/g, "+")}`;
+function recherchesExposition(): T.Recherche[] {
+  const v: T.Recherche[] = [];
+  const nom = `${profil.prenom} ${profil.nom}`;
+  for (const t of profil.telephones) {
+    const l = t.numero.slice(4);
+    const ou = [lisible(t.numero), l.replace(/(\d{2})(?=\d)/g, "$1 "), l.replace(/(\d{2})(?=\d)/g, "$1."), l].map((x) => `"${x}"`).join(" OR ");
+    for (const moteur of ["Google", "Bing", "DuckDuckGo", "Qwant"])
+      v.push({ groupe: `Le numéro ${lisible(t.numero)}`, titre: `« ${nom} » et ce numéro, sous toutes ses écritures`, moteur, adresse: g(`"${nom}" (${ou})`) });
+  }
+  for (const moteur of ["Google", "Bing"]) v.push({ groupe: "Un numéro inconnu à côté de votre nom", titre: `« ${nom} » avec « tél », « portable » ou « contact »`, moteur, adresse: g(`"${nom}" (tél OR téléphone OR portable OR contact)`) });
+  v.push({ groupe: "Documents", titre: `« ${nom} » dans des PDF`, moteur: "Google", adresse: g(`"${nom}" filetype:pdf`) });
+  v.push({ groupe: "Annuaires", titre: "Votre fiche dans l’annuaire de l’OPT (1012.nc)", moteur: "1012.nc", adresse: "https://www.1012.nc/" });
+  v.push({ groupe: "Outils officiels", titre: "Résultats vous concernant (Google) : vos numéros, adresses et courriels dans les résultats", moteur: "Google", adresse: "https://myactivity.google.com/results-about-you" });
+  return v;
+}
+
+const demarches: T.Demarche[] = [
+  { id: "page-web", cas: "page-web", territoire: "tous", titre: "Une page publie vos coordonnées", texte: "Notez la page, puis envoyez le courrier de retrait au site.", lien: "", verifie: "" },
+  { id: "numero-errone", cas: "numero-errone", territoire: "tous", titre: "Un numéro qui n’est pas le vôtre est publié à côté de votre nom", texte: "Préparez le courrier de rectification pour chaque page trouvée.", lien: "", verifie: "" },
+  { id: "liste-rouge-opt", cas: "annuaire", territoire: "nc", titre: "Liste rouge et liste orange de l’OPT", texte: "La liste rouge masque vos coordonnées dans l’annuaire et sur 1012.nc.", lien: "https://www.opt.nc/particuliers/telephonie-fixe/mes-options-de-telephonie-fixe", verifie: "" },
+  { id: "fuite-numero", cas: "fuite", territoire: "tous", titre: "Votre numéro figure dans une fuite de données", texte: "Une base qui a fuité ne s’efface pas. Demandez à votre opérateur un code contre le transfert frauduleux de la ligne.", lien: "", verifie: "" },
+  { id: "identite", cas: "identite", territoire: "tous", titre: "Votre pièce d’identité est exposée ou utilisée", texte: "Déposez une main courante ou une plainte, prévenez vos banques.", lien: "https://www.service-public.gouv.fr/particuliers/vosdroits/F37944", verifie: "2026-12-16" },
+];
 
 const fuites: T.Fuite[] = [
   { courriel: "marie@exemple.nc", nom: "BoutiqueFictive", titre: "Boutique fictive", domaine: "boutique-fictive.example", date: "2024-03-02", donnees: ["Adresses de courriel", "Mots de passe", "Noms"], description: "In March 2024, a fictitious shop suffered a data breach.", verifiee: true, etat: "a-traiter", vue_le: jour(-2) },
@@ -55,7 +106,8 @@ const recherches: T.Recherche[] = [
 ];
 
 let trouvailles: T.Trouvaille[] = [
-  { id: "t1", adresse: "https://annuaire-fictif.example/marie-exemple", montre: ["Adresse postale", "Numéro de téléphone"], souhait: "retirer", etat: "demandee", demandee_le: jour(-45), notes: "Formulaire de contact du site rempli.", ajoutee_le: jour(-50) },
+  { id: "t1", adresse: "https://annuaire-fictif.example/marie-exemple", montre: ["Adresse postale", "Numéro de téléphone"], souhait: "retirer", etat: "demandee", demandee_le: jour(-45), notes: "Formulaire de contact du site rempli.", ajoutee_le: jour(-50), numero: "" },
+  { id: "t2", adresse: "https://club-fictif.example/membres.pdf", montre: ["Numéro erroné"], souhait: "corriger", etat: "a-demander", demandee_le: "", notes: "Le numéro de la liste n’est pas le mien.", ajoutee_le: jour(-3), numero: "+687 98 76 54" },
 ];
 
 const courriers: T.Courriers = {
@@ -63,9 +115,14 @@ const courriers: T.Courriers = {
     metropole: "En application de l’article 17 du règlement général sur la protection des données (RGPD)",
     nc: "En application de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés, applicable en Nouvelle-Calédonie",
   },
+  fondement_rectification: {
+    metropole: "l’article 16 du RGPD",
+    nc: "l’article 50 de la loi n° 78-17 du 6 janvier 1978, applicable en Nouvelle-Calédonie",
+  },
   modeles: [
     { id: "retrait-site", titre: "Demande de retrait à un site", destinataire: "le responsable du site (mentions légales)", objet: "Demande d’effacement de données personnelles", corps: "Madame, Monsieur,\n\n{fondement}, je vous demande d’effacer les données me concernant ({donnees}) publiées à l’adresse {adresse_page}.\n\nJe vous remercie de me répondre dans un délai d’un mois.\n\n{nom}" },
     { id: "dereferencement-moteur", titre: "Demande de déréférencement", destinataire: "le moteur de recherche, par son formulaire", objet: "Demande de déréférencement", corps: "Je demande le déréférencement de la page {adresse_page}, qui affiche {donnees}.\n\n{nom}" },
+    { id: "rectification", titre: "Demande de rectification", destinataire: "le responsable du site ou de l’annuaire", objet: "Demande de rectification de données personnelles inexactes", corps: "Madame, Monsieur,\n\nLa page {adresse_page} publie à côté de mon nom des informations inexactes : {donnees}. Sur le fondement de {fondement_rectification}, je vous demande de les corriger ou de les retirer.\n\n{nom}" },
     { id: "relance-un-mois", titre: "Relance après un mois", destinataire: "le responsable du site", objet: "Relance : demande d’effacement du {date}", corps: "Madame, Monsieur,\n\nLe {date}, je vous ai demandé d’effacer mes données publiées à l’adresse {adresse_page}. Sans réponse de votre part, je vous relance.\n\n{nom}" },
   ],
   recours: [
@@ -159,6 +216,16 @@ export const api: Api = {
     return n;
   },
   trouvailleSupprimer: async (id) => void (trouvailles = trouvailles.filter((x) => x.id !== id)),
+  expositionLire: async () => (await attendre(60), { lignes: lignes(), recherches: recherchesExposition(), demarches: structuredClone(demarches), territoire: profil.territoire }),
+  expositionMarquer: async (cle, etat) => {
+    if (etat) exposition[cle] = { etat, le: maintenant() };
+    else exposition = Object.fromEntries(Object.entries(exposition).filter(([k]) => k !== cle));
+  },
+  telephoneAjouter: async (numero, nature) => {
+    const n = `+687${numero.replace(/\D/g, "").slice(-6)}`;
+    if (!profil.telephones.some((t) => t.numero === n)) profil.telephones.push({ numero: n, nature });
+    return structuredClone(profil);
+  },
   reconnaitre: async (s) => reconnaitre(s),
   entrepriseChercher: async (nom) => {
     await attendre(300);

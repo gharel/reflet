@@ -7,7 +7,7 @@ import { I } from "../icones";
 import type { Trouvaille, TrouvaillesVue } from "../types";
 import { $, $$, annoncer, confirmer, erreur, esc } from "../ui";
 
-const MONTRE = ["Adresse postale", "Numéro de téléphone", "Adresse de courriel", "Photo", "Propos ou publication", "Informations de santé", "Informations professionnelles", "Autre"];
+const MONTRE = ["Adresse postale", "Numéro de téléphone", "Numéro erroné", "Adresse de courriel", "Date de naissance", "Pièce d’identité", "Coordonnées bancaires", "Photo", "Propos ou publication", "Informations de santé", "Informations professionnelles", "Autre"];
 const SOUHAITS: [string, string][] = [["retirer", "La faire retirer"], ["corriger", "La faire corriger"], ["dereferencer", "Ne plus la voir dans les moteurs"]];
 const ETATS: [string, string][] = [["a-demander", "À demander"], ["demandee", "Demandée"], ["retiree", "Retirée"], ["refusee", "Refusée"]];
 
@@ -61,6 +61,8 @@ export async function afficher(main: HTMLElement, param = "") {
         <div class="ui-field"><label class="ui-label" for="t-souhait">Ce que vous voulez</label><select class="ui-select" id="t-souhait">${SOUHAITS.map(([v, l]) => `<option value="${v}" ${t?.souhait === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
         <div class="ui-field"><label class="ui-label" for="t-etat">Où en est la demande</label><select class="ui-select" id="t-etat">${ETATS.map(([v, l]) => `<option value="${v}" ${t?.etat === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       </div>
+      <div class="ui-field"><label class="ui-label" for="t-numero">Numéro publié par la page</label><input class="ui-input" id="t-numero" type="tel" value="${esc(t?.numero ?? "")}" autocomplete="off">
+        <p class="ui-field__description">Facultatif. Un numéro erroné noté ici peut rejoindre votre profil pour être cherché ailleurs.</p></div>
       <div class="ui-field"><label class="ui-label" for="t-notes">Notes</label><textarea class="ui-textarea" id="t-notes" rows="3">${esc(t?.notes ?? "")}</textarea></div>
       <div class="ligne-actions"><button class="ui-btn" type="submit">Enregistrer</button><button class="ui-btn ui-btn--ghost" type="button" id="annuler">Annuler</button></div></form>`;
     $("#t-adresse", z).focus();
@@ -77,6 +79,7 @@ export async function afficher(main: HTMLElement, param = "") {
         demandee_le: etat === "demandee" && t?.etat !== "demandee" ? new Date().toISOString().slice(0, 10) : (t?.demandee_le ?? ""),
         notes: $<HTMLTextAreaElement>("#t-notes", z).value,
         ajoutee_le: t?.ajoutee_le ?? "",
+        numero: $<HTMLInputElement>("#t-numero", z).value.trim(),
       };
       try {
         await api.trouvailleEnregistrer(nouvelle);
@@ -98,6 +101,14 @@ export async function afficher(main: HTMLElement, param = "") {
       }
     });
     li.querySelector("[data-courrier]")?.addEventListener("click", () => courrier(li, t, vue));
+    li.querySelector("[data-ajouter-numero]")?.addEventListener("click", async () => {
+      try {
+        await api.telephoneAjouter(t.numero, "errone");
+        annoncer("Numéro ajouté à votre profil, comme numéro erroné");
+      } catch (e) {
+        annoncer(erreur(e), "erreur");
+      }
+    });
   }
   if (param === "nouvelle") formulaire();
 }
@@ -109,9 +120,11 @@ function carte(t: Trouvaille): string {
     <div class="section__tete"><h3 class="ui-card__title mono">${esc(t.adresse)}</h3><span class="ui-badge ${t.etat === "retiree" ? "ui-badge--success" : t.etat === "refusee" ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(etat)}</span></div>
     <p class="petit muet">${t.montre.length ? esc(t.montre.join(", ")) : "Rien de précisé"} · notée ${esc(ilYa(t.ajoutee_le))}${t.demandee_le ? ` · demandée le ${esc(dateLongue(t.demandee_le))}` : ""}</p>
     ${relance ? `<p class="rappel">${I.aSurveiller}<span>Plus d’un mois sans réponse : vous pouvez relancer, puis saisir l’autorité de contrôle.</span></p>` : ""}
+    ${t.numero ? `<p class="petit">Numéro publié : <span class="mono">${esc(t.numero)}</span></p>` : ""}
     ${t.notes ? `<p class="petit">${esc(t.notes)}</p>` : ""}
     <div class="ligne-actions">${lienExterne(t.adresse, "Ouvrir la page")}
       <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-courrier>${I.courriel}Préparer un courrier</button>
+      ${t.numero && t.montre.includes("Numéro erroné") ? `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-ajouter-numero>${I.telephone}Chercher ce numéro ailleurs</button>` : ""}
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-modifier>Modifier</button>
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-supprimer aria-label="Retirer cette page">${I.supprimer}</button></div>
     <div data-zone-courrier></div></li>`;
@@ -120,7 +133,7 @@ function carte(t: Trouvaille): string {
 function courrier(li: HTMLElement, t: Trouvaille, vue: TrouvaillesVue) {
   const z = $("[data-zone-courrier]", li);
   const modeles = vue.courriers.modeles;
-  const defaut = t.etat === "demandee" ? "relance-un-mois" : t.souhait === "dereferencer" ? "dereferencement-moteur" : "retrait-site";
+  const defaut = t.etat === "demandee" ? "relance-un-mois" : t.souhait === "dereferencer" ? "dereferencement-moteur" : t.souhait === "corriger" ? "rectification" : "retrait-site";
   const rendre = (id: string) => {
     const m = modeles.find((x) => x.id === id) ?? modeles[0];
     const valeurs = {
@@ -129,6 +142,7 @@ function courrier(li: HTMLElement, t: Trouvaille, vue: TrouvaillesVue) {
       donnees: t.montre.length ? t.montre.join(", ").toLowerCase() : "[les informations en cause]",
       date: t.demandee_le ? dateLongue(t.demandee_le) : "[date de votre première demande]",
       fondement: vue.territoire === "metropole" ? vue.courriers.fondement.metropole : vue.courriers.fondement.nc,
+      fondement_rectification: vue.territoire === "metropole" ? vue.courriers.fondement_rectification.metropole : vue.courriers.fondement_rectification.nc,
     };
     const texte = `Objet : ${remplir(m.objet, valeurs)}\n\n${remplir(m.corps, valeurs)}`;
     z.innerHTML = `<div class="section"><div class="ui-field"><label class="ui-label" for="m-${esc(t.id)}">Modèle</label>

@@ -2,6 +2,17 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.1.0 (16 décembre 2026)
+
+Vos données exposées (spec 010).
+
+- **Mes données exposées**, nouvel écran du volet Moi : chacune de vos données (nom, numéros, adresses, date de naissance, adresse postale) avec son état, « À vérifier », « Exposée » ou « Rien trouvé ». Les adresses touchées par une fuite passent seules à « Exposée ».
+- **Recherches guidées** qui associent votre nom à chacun de vos numéros, sous toutes ses écritures (`+687 12 34 56`, `12.34.56`, `06 12 34 56 78`…), et à vos adresses de courriel ; votre nom avec « tél » ou un indicatif pour trouver un numéro inconnu publié à côté ; votre nom dans des PDF et des tableurs ; votre fiche dans l’annuaire (1012.nc ou PagesBlanches). Tout s’ouvre dans votre navigateur.
+- **Mon profil** : une rubrique « Données à surveiller » (autres écritures du nom, 5 numéros, date de naissance, adresse postale). Chaque numéro a sa nature : le vôtre, un ancien, ou un numéro erroné publié à côté de votre nom. La date de naissance et l’adresse postale ne partent jamais nulle part.
+- **Numéro erroné** : une page notée peut indiquer le numéro qu’elle publie ; un clic l’ajoute à votre profil pour le chercher ailleurs, et le nouveau courrier de rectification demande de le corriger ou de le retirer.
+- **Effacer ou se protéger** : liste rouge et liste orange, Bloctel en métropole, gestes contre le transfert frauduleux de la ligne après une fuite, démarches pour une pièce d’identité ou des coordonnées bancaires exposées. Contenu à relire.
+- Have I Been Pwned ne vérifie que les adresses de courriel : vos numéros ne partent vers aucune source.
+
 ## 2.0.0 (16 décembre 2026)
 
 Passe sur l’ergonomie.

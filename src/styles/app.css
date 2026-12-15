@@ -232,3 +232,14 @@ details.replie[open] > summary { margin-bottom: 8px; }
 .tableau--recherches td:last-child .ligne-actions { justify-content: flex-end; }
 #reconnu:empty { display: none; }
 .nav__badge--neutre { background: var(--muted); color: var(--muted-foreground); }
+
+/* 2.1 : Mes données exposées (spec 010). */
+.groupe-champs { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 0; display: grid; gap: 14px; min-width: 0; }
+.groupe-champs legend { padding: 0 6px; font-weight: 500; font-size: var(--text-sm); }
+.groupe-champs > .ui-field__description { margin: 0; }
+.tableau--donnees th[scope="row"] { font-weight: 400; vertical-align: top; }
+.tableau--donnees td { vertical-align: top; }
+.tableau--donnees td:last-child { width: 180px; }
+.tableau--donnees td p { margin: 6px 0 0; }
+.telephones { display: grid; gap: 8px; }
+.telephones__ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }

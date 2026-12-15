@@ -9,8 +9,9 @@ Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://g
 
 ## Fonctions
 
-- **Mon profil** : vos prénom, nom, commune, jusqu’à 5 adresses de courriel et 5 pseudos, les services que vous utilisez. Un seul profil, le vôtre.
+- **Mon profil** : vos prénom, nom, commune, jusqu’à 5 adresses de courriel et 5 pseudos, les services que vous utilisez, et vos données à surveiller (autres écritures du nom, 5 numéros de téléphone, date de naissance, adresse postale). Un seul profil, le vôtre.
 - **Fuites de données** : vérification de vos adresses auprès de Have I Been Pwned (avec votre clé d’API), une fois par jour au plus ; pour chaque fuite, ce qui a fuité et que faire. Vérification d’un mot de passe par k-anonymat : seuls les 5 premiers caractères de son empreinte partent.
+- **Mes données exposées** : chacune de vos données avec son état, des recherches qui associent votre nom à vos numéros (sous toutes leurs écritures) et à vos adresses, votre fiche dans l’annuaire, et les démarches pour effacer ou se protéger (liste rouge, rectification d’un numéro erroné, fuite, pièce d’identité, coordonnées bancaires). Aucune requête : tout s’ouvre dans votre navigateur.
 - **Ce que le web montre** : des recherches préparées (Google, Bing, DuckDuckGo, Qwant, recherche par image) ouvertes dans votre navigateur ; Reflet ne lit pas les résultats. Les pages que vous notez se suivent jusqu’à leur retrait, avec des modèles de courrier (retrait, déréférencement, relance) adaptés à la Nouvelle-Calédonie ou à la métropole.
 - **Hygiène numérique** : 77 fiches en 6 thèmes (mots de passe, double authentification, confidentialité des comptes, appareils, arnaques, traces en ligne), filtrées par les services cochés. Chaque fiche dit le risque, le geste et le chemin dans les menus. Ni note ni score.
 - **Fiche entreprise** : par nom, RIDET, SIREN ou SIRET ; identité, forme, activité, établissements, dirigeants tels que le registre les publie, annonces légales, et des constats (fermée, très récente, procédure collective…).

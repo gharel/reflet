@@ -12,6 +12,7 @@ pub const SOURCE_HIBP: &str = "Have I Been Pwned";
 pub const SOURCE_MDP: &str = "Pwned Passwords";
 pub const MAX_COURRIELS: usize = 5;
 pub const MAX_PSEUDOS: usize = 5;
+pub const MAX_GRAPHIES: usize = 2;
 
 /// Services proposés dans le profil ; filtrent les fiches d'hygiène.
 pub const SERVICES: &[(&str, &str)] = &[
@@ -40,6 +41,12 @@ pub struct Profil {
     pub services: Vec<String>,
     /// « nc » ou « metropole ».
     pub territoire: String,
+    /// Données à surveiller (spec 010) : autres graphies du nom, numéros, date de naissance et
+    /// adresse postale. Les deux dernières n'entrent dans aucune requête ni recherche.
+    pub graphies: Vec<String>,
+    pub telephones: Vec<crate::telephones::Telephone>,
+    pub naissance: String,
+    pub adresse_postale: String,
 }
 
 impl Profil {
@@ -68,6 +75,16 @@ impl Profil {
         if self.territoire != "metropole" {
             self.territoire = "nc".into();
         }
+        self.graphies = propre(self.graphies);
+        if self.graphies.len() > MAX_GRAPHIES {
+            return Err(Erreur::Refus(format!("{MAX_GRAPHIES} autres graphies du nom au plus")));
+        }
+        self.telephones = crate::telephones::valider(std::mem::take(&mut self.telephones), &self.territoire)?;
+        self.naissance = self.naissance.trim().to_string();
+        if !self.naissance.is_empty() && chrono::NaiveDate::parse_from_str(&self.naissance, "%Y-%m-%d").is_err() {
+            return Err(Erreur::Entree("date de naissance invalide".into()));
+        }
+        self.adresse_postale = self.adresse_postale.trim().to_string();
         self.prenom = self.prenom.trim().to_string();
         self.nom = self.nom.trim().to_string();
         self.commune = self.commune.trim().to_string();
@@ -243,6 +260,22 @@ mod tests {
         assert_eq!(p.courriels, vec!["a@x.nc"]);
         assert_eq!(p.services, vec!["google"]);
         assert_eq!(p.territoire, "nc");
+    }
+
+    #[test]
+    fn donnees_a_surveiller() {
+        let p = Profil { graphies: vec!["A".into(), "B".into(), "C".into()], ..Default::default() };
+        assert!(p.valider().is_err());
+        let p = Profil { naissance: "02/04/1990".into(), ..Default::default() };
+        assert!(p.valider().is_err());
+        let p = Profil {
+            naissance: "1990-04-02".into(),
+            telephones: vec![crate::telephones::Telephone { numero: "12 34 56".into(), nature: "errone".into() }],
+            ..Default::default()
+        };
+        let p = p.valider().unwrap();
+        assert_eq!(p.telephones[0].numero, "+687123456");
+        assert_eq!(p.telephones[0].nature, "errone");
     }
 
     #[test]

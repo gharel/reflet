@@ -22,4 +22,4 @@ Statut : codée (1.0.0), validée par l’utilisateur le 15 décembre 2026 (« v
 - Le journal des requêtes montre l’adresse vérifiée et jamais un mot de passe ni son empreinte complète.
 - Une fuite marquée traitée reste dans l’historique, en « En ordre ».
 
-**Hors champ** : vérification de numéros de téléphone ; recherche de pseudos sur des centaines de sites ; surveillance continue (spec 009).
+**Hors champ** : vérification de numéros de téléphone (repris par la spec 010 pour vos propres numéros) ; recherche de pseudos sur des centaines de sites ; surveillance continue (spec 009).

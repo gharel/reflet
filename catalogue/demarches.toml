@@ -1,0 +1,101 @@
+# Démarches de « Mes données exposées » (spec 010). Contenu nouveau, à relire.
+# verifie : date de lecture de la page officielle ; vide quand la démarche reste à confirmer.
+
+[[demarche]]
+id = "page-web"
+cas = "page-web"
+territoire = "tous"
+titre = "Une page publie vos coordonnées"
+texte = "Notez la page dans « Ce que le web montre », puis envoyez le courrier de retrait au site. Sans réponse après un mois, relancez, puis demandez le déréférencement aux moteurs de recherche."
+lien = ""
+verifie = ""
+
+[[demarche]]
+id = "numero-errone"
+cas = "numero-errone"
+territoire = "tous"
+titre = "Un numéro qui n’est pas le vôtre est publié à côté de votre nom"
+texte = "Ajoutez ce numéro à votre profil comme « Numéro erroné » pour lancer ses recherches. Pour chaque page trouvée, préparez le courrier de rectification : il demande de corriger le numéro ou de retirer l’information. Le droit de rectification oblige le site à corriger des données inexactes."
+lien = ""
+verifie = ""
+
+[[demarche]]
+id = "liste-rouge-opt"
+cas = "annuaire"
+territoire = "nc"
+titre = "Liste rouge et liste orange de l’OPT"
+texte = "La liste rouge, gratuite, masque vos coordonnées dans l’annuaire papier, sur 1012.nc et aux renseignements téléphoniques. La liste orange empêche l’usage commercial de vos coordonnées. La demande se fait auprès du service clients de l’OPT ; la procédure en ligne reste à confirmer."
+lien = "https://www.opt.nc/particuliers/telephonie-fixe/mes-options-de-telephonie-fixe"
+verifie = ""
+
+[[demarche]]
+id = "liste-rouge-operateur"
+cas = "annuaire"
+territoire = "metropole"
+titre = "Liste rouge et liste orange auprès de votre opérateur"
+texte = "Les annuaires comme PagesBlanches reprennent les listes des opérateurs. Demandez à votre opérateur l’inscription gratuite en liste rouge (numéro retiré des annuaires) ou en liste orange (numéro publié mais interdit d’usage commercial). La CNIL décrit ces listes d’opposition."
+lien = "https://www.cnil.fr/fr/les-listes-dopposition"
+verifie = "2026-12-16"
+
+[[demarche]]
+id = "bloctel"
+cas = "demarchage"
+territoire = "metropole"
+titre = "Bloctel contre le démarchage téléphonique"
+texte = "L’inscription gratuite à Bloctel interdit aux professionnels de vous démarcher par téléphone, sauf contrat en cours. Elle vaut trois ans et se renouvelle."
+lien = "https://www.bloctel.gouv.fr/"
+verifie = ""
+
+[[demarche]]
+id = "demarchage-nc"
+cas = "demarchage"
+territoire = "nc"
+titre = "Démarchage téléphonique en Nouvelle-Calédonie"
+texte = "Aucun équivalent de Bloctel en Nouvelle-Calédonie n’a pu être confirmé. La liste orange de l’OPT interdit l’usage commercial de vos coordonnées."
+lien = ""
+verifie = ""
+
+[[demarche]]
+id = "fuite-numero"
+cas = "fuite"
+territoire = "tous"
+titre = "Votre numéro figure dans une fuite de données"
+texte = "Une base qui a fuité ne s’efface pas. Protégez votre ligne : demandez à votre opérateur un code ou un mot de passe obligatoire pour tout changement de carte SIM, contre le transfert frauduleux de la ligne (SIM swap). Méfiez-vous des SMS et des appels qui citent un service ou une commande : ils s’appuient souvent sur la fuite. Activez la double authentification par application plutôt que par SMS."
+lien = ""
+verifie = ""
+
+[[demarche]]
+id = "fuite-courriel"
+cas = "fuite"
+territoire = "tous"
+titre = "Votre adresse figure dans une fuite de données"
+texte = "Changez le mot de passe du service touché et de tous ceux qui partageaient ce mot de passe, puis activez la double authentification. Pour vos nouveaux comptes, un alias de courriel limite l’exposition de votre adresse principale. Vous pouvez demander au service touché l’effacement de vos données s’il existe encore."
+lien = "https://www.cnil.fr/sites/default/files/2026-10/violationdedonnees.pdf"
+verifie = ""
+
+[[demarche]]
+id = "identite"
+cas = "identite"
+territoire = "tous"
+titre = "Votre pièce d’identité est exposée ou utilisée"
+texte = "Déposez une main courante, ou une plainte si votre identité a servi, au commissariat ou à la gendarmerie. Prévenez vos banques et les administrations concernées, et gardez les preuves. Pour une pièce perdue ou volée, demandez son renouvellement."
+lien = "https://www.service-public.gouv.fr/particuliers/vosdroits/F37944"
+verifie = "2026-12-16"
+
+[[demarche]]
+id = "banque"
+cas = "banque"
+territoire = "tous"
+titre = "Vos coordonnées bancaires sont exposées"
+texte = "Prévenez votre banque, surveillez vos relevés et contestez tout prélèvement que vous n’avez pas autorisé. Un IBAN seul ne permet pas de retirer de l’argent, mais il sert aux prélèvements frauduleux et aux arnaques au faux conseiller."
+lien = "https://www.cnil.fr/fr/fuite-de-donnees-sur-internet-et-vol-de-votre-iban-comment-vous-proteger-si-vous-etes-concerne"
+verifie = ""
+
+[[demarche]]
+id = "aide"
+cas = "fuite"
+territoire = "tous"
+titre = "Être aidé"
+texte = "Cybermalveillance.gouv.fr et le 17Cyber orientent les victimes de fuites, d’usurpation et d’arnaques en ligne."
+lien = "https://www.17cyber.gouv.fr/"
+verifie = ""

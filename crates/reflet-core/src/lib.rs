@@ -9,6 +9,7 @@ pub mod constats;
 pub mod courriel;
 pub mod domaine;
 pub mod entreprise;
+pub mod exposition;
 pub mod hygiene;
 pub mod moi;
 pub mod numeros;
@@ -16,6 +17,7 @@ pub mod recherches;
 pub mod reseau;
 pub mod site;
 pub mod stockage;
+pub mod telephones;
 pub mod variantes;
 
 /// Erreurs du cœur, en français, prêtes à afficher.

@@ -71,6 +71,7 @@ pub struct Fondement {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Courriers {
     pub fondement: Fondement,
+    pub fondement_rectification: Fondement,
     #[serde(rename = "modele")]
     pub modeles: Vec<Modele>,
     pub recours: Vec<Recours>,

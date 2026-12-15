@@ -7,7 +7,9 @@ export interface Profil {
   prenom: string; nom: string; commune: string;
   courriels: string[]; pseudos: string[]; services: string[];
   territoire: "nc" | "metropole" | string;
+  graphies: string[]; telephones: Telephone[]; naissance: string; adresse_postale: string;
 }
+export interface Telephone { numero: string; nature: "mien" | "ancien" | "errone" | string }
 
 export interface Historique { genre: "entreprise" | "domaine" | string; cle: string; titre: string; le: string }
 
@@ -33,12 +35,19 @@ export interface HygieneVue { themes: Theme[]; etats: Record<string, EtatFiche>;
 export interface Recherche { groupe: string; titre: string; moteur: string; adresse: string }
 export interface Trouvaille {
   id: string; adresse: string; montre: string[]; souhait: string; etat: string;
-  demandee_le: string; notes: string; ajoutee_le: string;
+  demandee_le: string; notes: string; ajoutee_le: string; numero: string;
 }
 export interface Modele { id: string; titre: string; destinataire: string; objet: string; corps: string }
 export interface Recours { territoire: string; titre: string; texte: string; lien: string; verifie: string }
-export interface Courriers { fondement: { metropole: string; nc: string }; modeles: Modele[]; recours: Recours[] }
+export interface Courriers { fondement: { metropole: string; nc: string }; fondement_rectification: { metropole: string; nc: string }; modeles: Modele[]; recours: Recours[] }
 export interface TrouvaillesVue { trouvailles: Trouvaille[]; courriers: Courriers; territoire: string; nom: string }
+
+export interface LigneDonnee {
+  cle: string; genre: "nom" | "telephone" | "courriel" | "naissance" | "adresse" | string; libelle: string; valeur: string;
+  nature: string; etat: "exposee" | "rien" | "" | string; le: string; fuites: number;
+}
+export interface Demarche { id: string; cas: string; territoire: string; titre: string; texte: string; lien: string; verifie: string }
+export interface ExpositionVue { lignes: LigneDonnee[]; recherches: Recherche[]; demarches: Demarche[]; territoire: string }
 
 export type Requete =
   | { type: "ridet"; valeur: { entreprise: string; etablissement: string | null } }

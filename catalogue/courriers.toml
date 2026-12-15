@@ -2,6 +2,11 @@
 metropole = "l’article 17 du règlement (UE) 2016/679 (RGPD) et l’article 51 de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés"
 nc = "l’article 51 de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés (loi Informatique et Libertés), applicable en Nouvelle-Calédonie en vertu de son article 125, qui reprend les règles de l’article 17 du RGPD applicables en métropole"
 
+# Spec 010, à relire : droit de rectification.
+[fondement_rectification]
+metropole = "l’article 16 du règlement (UE) 2016/679 (RGPD) et l’article 50 de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés"
+nc = "l’article 50 de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés (loi Informatique et Libertés), applicable en Nouvelle-Calédonie en vertu de son article 125"
+
 [[modele]]
 id = "retrait-site"
 titre = "Demander au site de retirer une information"
@@ -161,3 +166,29 @@ titre = "Bing : demande de blocage de résultats (Microsoft)"
 texte = "Microsoft propose un formulaire pour demander de bloquer l’affichage de pages dans Bing lorsqu’on recherche votre nom. Il est destiné aux résidents européens et demande votre nom complet et l’adresse exacte de chaque page. Bing met en balance votre vie privée et l’intérêt du public : la demande n’est jamais garantie, et la page reste en ligne. Pour la Nouvelle-Calédonie, l’acceptation de la demande n’a pas pu être confirmée."
 lien = "https://www.bing.com/webmaster/tools/eu-privacy-request"
 verifie = "2026-12-15"
+
+# Spec 010 : numéro ou information inexacte publiés à côté de votre nom. Modèle nouveau, à relire.
+[[modele]]
+id = "rectification"
+titre = "Demander de corriger une information inexacte (numéro erroné)"
+destinataire = "Le responsable du site ou de l’annuaire"
+objet = "Demande de rectification de données personnelles inexactes"
+corps = """Madame, Monsieur,
+
+Je vous écris au sujet de la page suivante : {adresse_page}
+
+Cette page publie, à côté de mon nom, des informations qui ne me concernent pas ou qui sont inexactes : {donnees}.
+
+Sur le fondement du droit de rectification ({fondement_rectification}), je vous demande de corriger ces informations, ou à défaut de les retirer de votre site, dans les meilleurs délais.
+
+Vous disposez d’un délai d’un mois pour me répondre. Si vous refusez ma demande, merci de m’en indiquer les motifs.
+
+Si vous avez besoin d’une pièce justifiant mon identité, je vous l’enverrai sur demande, par un moyen sécurisé.
+
+Je vous remercie de me confirmer par écrit la correction de ces informations.
+
+Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
+
+Fait le {date}.
+
+{nom}"""

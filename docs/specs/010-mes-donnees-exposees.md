@@ -1,6 +1,8 @@
 # 010 : Mes données exposées (téléphone, courriel, données sensibles)
 
-Statut : à valider (demandée le 16 décembre 2026). Dépend de l’ADR 0004, à valider en même temps.
+Statut : codée (2.1.0), validée par l’utilisateur le 16 décembre 2026 (« Oui je valide, code »). Dépend de l’ADR 0004.
+
+À la lecture des sources (16 décembre 2026) : l’API de Have I Been Pwned ne cherche que des adresses de courriel ; aucun numéro ne part donc vers une source, et la vérification d’un numéro se fait par les recherches guidées. La procédure en ligne de la liste rouge de l’OPT et l’existence d’un équivalent de Bloctel en Nouvelle-Calédonie restent à confirmer.
 
 **Objectif** : savoir où vos propres coordonnées et données sensibles sont exposées (fuites de données, pages web, annuaires), à partir de votre nom et prénom, puis les faire effacer quand c’est possible ou vous en protéger quand ce ne l’est pas.
 

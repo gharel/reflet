@@ -22,6 +22,7 @@ import * as rapports from "./ecrans/rapports";
 import * as recherche from "./ecrans/recherche";
 import * as reglages from "./ecrans/reglages";
 import * as web from "./ecrans/web";
+import * as exposees from "./ecrans/exposees";
 
 type Ecran = { afficher: (main: HTMLElement, param: string) => Promise<void> | void };
 
@@ -31,6 +32,7 @@ const ENTREES: Entree[] = [
   { id: "accueil", titre: "Accueil", icone: I.accueil },
   { id: "profil", titre: "Mon profil", icone: I.profil, groupe: "Moi" },
   { id: "fuites", titre: "Fuites de données", icone: I.fuite },
+  { id: "exposees", titre: "Mes données exposées", icone: I.telephone },
   { id: "web", titre: "Ce que le web montre", icone: I.web },
   { id: "hygiene", titre: "Hygiène numérique", icone: I.hygiene },
   { id: "recherche", titre: "Rechercher", icone: I.recherche, groupe: "Entreprises et domaines" },
@@ -41,7 +43,7 @@ const ENTREES: Entree[] = [
 ];
 
 const ECRANS: Record<string, Ecran> = {
-  accueil, profil, fuites, web, hygiene, recherche, courriel, rapports, reglages, journal,
+  accueil, profil, fuites, exposees, web, hygiene, recherche, courriel, rapports, reglages, journal,
   entreprise, domaine, premier,
 };
 const PARENT: Record<string, string> = { entreprise: "recherche", domaine: "recherche" };

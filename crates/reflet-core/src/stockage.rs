@@ -53,6 +53,8 @@ pub struct Trouvaille {
     pub demandee_le: String,
     pub notes: String,
     pub ajoutee_le: String,
+    /// Numéro publié par la page, quand elle en montre un (spec 010).
+    pub numero: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -83,6 +85,9 @@ pub struct Donnees {
     pub verifications: BTreeMap<String, String>,
     pub hygiene: BTreeMap<String, EtatFiche>,
     pub trouvailles: Vec<Trouvaille>,
+    /// État de chaque donnée du profil dans « Mes données exposées » : clé (« tel:+687… »,
+    /// « courriel:… », « nom ») → « exposee » ou « rien ».
+    pub exposition: BTreeMap<String, EtatFiche>,
     pub historique: Vec<Historique>,
     pub cache: BTreeMap<String, EnCache>,
     pub journal: Vec<EntreeJournal>,
@@ -285,6 +290,9 @@ pub fn fusionner(mut actuel: Donnees, import: Donnees) -> Donnees {
         if !actuel.fuites.iter().any(|x| x.courriel == f.courriel && x.nom == f.nom) {
             actuel.fuites.push(f);
         }
+    }
+    for (k, v) in import.exposition {
+        actuel.exposition.entry(k).or_insert(v);
     }
     for (k, v) in import.hygiene {
         actuel.hygiene.entry(k).or_insert(v);
