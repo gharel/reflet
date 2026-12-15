@@ -1,0 +1,164 @@
+id = "appareils"
+titre = "Téléphone et ordinateur"
+ordre = 4
+intro = "Un appareil à jour, verrouillé et sauvegardé protège tout ce qu’il contient, même en cas de perte ou de vol."
+
+[[fiche]]
+id = "windows-mises-a-jour"
+titre = "Garder Windows à jour"
+services = ["microsoft"]
+risque = "Une faille connue et non corrigée permet à un programme malveillant de s’installer sans que vous ayez rien cliqué."
+geste = "Ouvrez Windows Update, installez les mises à jour en attente et laissez les mises à jour automatiques activées. Microsoft ne fournit plus de mises à jour de sécurité gratuites pour Windows 10 depuis le 14 octobre 2025."
+chemin = "Démarrer > Paramètres > Windows Update"
+lien = ""
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "android-mises-a-jour"
+titre = "Mettre à jour Android"
+services = ["google"]
+risque = "Les mises à jour de sécurité corrigent des failles que des applications ou des sites piégés peuvent exploiter."
+geste = "Vérifiez les mises à jour du système et des services Google Play, puis installez-les. Si le fabricant n’en propose plus pour votre modèle, pensez à remplacer le téléphone."
+chemin = "Paramètres > Système > Mises à jour logicielles"
+lien = "https://support.google.com/android/answer/7680439?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "ios-mises-a-jour"
+titre = "Mettre à jour l’iPhone et activer les mises à jour automatiques"
+services = ["apple"]
+risque = "Une version ancienne d’iOS garde des failles de sécurité que les mises à jour ont corrigées."
+geste = "Installez la dernière version et activez les mises à jour automatiques : l’iPhone les installe la nuit, en charge et connecté en Wi-Fi."
+chemin = "Réglages > Général > Mise à jour logicielle > Mises à jour automatiques"
+lien = "https://support.apple.com/fr-fr/118575"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "applications-et-navigateur-a-jour"
+titre = "Mettre à jour les applications et le navigateur"
+services = []
+risque = "Un navigateur ou une application non mis à jour peut être attaqué par une page web ou un fichier piégé."
+geste = "Activez les mises à jour automatiques dans la boutique d’applications et relancez votre navigateur quand il le demande. Supprimez les applications que vous n’utilisez plus."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "verrouillage-telephone"
+titre = "Verrouiller son téléphone par un code ou une biométrie"
+services = []
+risque = "Un téléphone perdu ou volé sans verrouillage donne accès à vos messages, vos photos et vos comptes connectés."
+geste = "Choisissez un code d’au moins six chiffres, ou un mot de passe, et ajoutez l’empreinte ou le visage. Réglez le verrouillage automatique sur une durée courte."
+chemin = "Android : Paramètres > Sécurité et confidentialité > Verrouillage de l’écran. iPhone : Réglages > Face ID et code"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "verrouillage-ordinateur"
+titre = "Verrouiller l’ordinateur dès que vous le quittez"
+services = ["microsoft"]
+risque = "Un ordinateur laissé ouvert donne accès à tous vos comptes déjà connectés à la personne qui passe."
+geste = "Verrouillez la session avec les touches Windows et L en quittant votre poste, et exigez un mot de passe ou un code PIN au réveil."
+chemin = "Paramètres > Comptes > Options de connexion"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "android-localiser-appareil"
+titre = "Pouvoir localiser et verrouiller son téléphone Android"
+services = ["google"]
+risque = "Sans localisation, un téléphone perdu ou volé reste ouvert à qui le trouve, avec vos données dessus."
+geste = "Vérifiez que « Localiser mon appareil » est activé, qu’un verrouillage d’écran est défini et que le téléphone est lié à votre compte Google."
+chemin = "Paramètres > Google > Tous les services > Localiser mon appareil"
+lien = "https://support.google.com/android/answer/3265955?hl=fr"
+verifie = ""
+
+[[fiche]]
+id = "apple-localiser-appareil"
+titre = "Pouvoir localiser et verrouiller son iPhone"
+services = ["apple"]
+risque = "Sans localisation, un iPhone perdu ou volé peut être revendu ou vidé de ses données."
+geste = "Vérifiez que « Localiser mon iPhone » est activé. Il permet de le localiser, de le verrouiller à distance et d’en bloquer la réinitialisation."
+chemin = "Réglages > [votre nom] > Localiser > Localiser mon iPhone"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "windows-chiffrement"
+titre = "Chiffrer le disque de son ordinateur Windows"
+services = ["microsoft"]
+risque = "Si on vous vole l’ordinateur, on peut lire vos fichiers en branchant le disque ailleurs."
+geste = "Activez le chiffrement de l’appareil. Sur un compte Microsoft, la clé de récupération est enregistrée dans le compte : gardez l’accès à ce compte."
+chemin = "Paramètres > Confidentialité et sécurité > Chiffrement de l’appareil"
+lien = "https://support.microsoft.com/help/4502379"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "android-localisation-applications"
+titre = "Limiter l’accès des applications à votre position sur Android"
+services = ["google"]
+risque = "Une application qui connaît votre position en permanence en déduit votre domicile, votre travail et vos habitudes."
+geste = "Passez en revue les applications autorisées. Choisissez « Seulement si l’appli est en cours d’utilisation » ou « Refuser », et coupez la position précise quand elle n’est pas utile."
+chemin = "Paramètres > Localisation > Autorisations de localisation des applications"
+lien = "https://support.google.com/android/answer/6179507?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "ios-localisation-applications"
+titre = "Limiter l’accès des applications à votre position sur iPhone"
+services = ["apple"]
+risque = "Une application qui connaît votre position en permanence en déduit votre domicile, votre travail et vos habitudes."
+geste = "Pour chaque application, choisissez « Jamais » ou « Lorsque l’app est active » et désactivez la position précise quand elle n’est pas utile."
+chemin = "Réglages > Confidentialité et sécurité > Service de localisation"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "sauvegarde-telephone"
+titre = "Sauvegarder son téléphone"
+services = ["google", "apple"]
+risque = "Un téléphone perdu, volé ou en panne emporte vos photos, vos contacts et vos messages s’ils ne sont pas copiés ailleurs."
+geste = "Activez la sauvegarde de votre compte (Google ou iCloud) et vérifiez la date de la dernière sauvegarde. Protégez ce compte par la double authentification."
+chemin = "Android : Paramètres > Google > Sauvegarde. iPhone : Réglages > [votre nom] > iCloud > Sauvegarde iCloud"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "sauvegarde-ordinateur"
+titre = "Sauvegarder ses fichiers importants hors de l’ordinateur"
+services = []
+risque = "Une panne, un vol ou un rançongiciel peut vous priver de vos documents et de vos photos."
+geste = "Copiez régulièrement vos fichiers importants sur un disque externe, que vous débranchez ensuite, et si possible dans un second lieu. Testez de temps en temps une restauration."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "antivirus-securite-windows"
+titre = "Garder la protection de Windows active"
+services = ["microsoft"]
+risque = "Une protection désactivée ou périmée laisse passer les logiciels malveillants, notamment ceux joints à des courriels."
+geste = "Ouvrez Sécurité Windows et vérifiez qu’aucun avertissement n’est en attente. Un seul antivirus actif suffit : évitez d’en empiler plusieurs."
+chemin = "Paramètres > Confidentialité et sécurité > Sécurité Windows"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "wifi-public"
+titre = "Se méfier des réseaux Wi-Fi publics"
+services = []
+risque = "Sur un Wi-Fi ouvert ou un faux réseau portant un nom connu, vos connexions peuvent être observées ou détournées."
+geste = "Évitez la banque et les achats sur un Wi-Fi public ; préférez la connexion de votre téléphone. Désactivez la connexion automatique aux réseaux ouverts."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "reinitialiser-avant-revente"
+titre = "Effacer son appareil avant de le donner ou de le revendre"
+services = []
+risque = "Un téléphone ou un ordinateur cédé sans effacement peut livrer vos photos, vos messages et vos comptes connectés."
+geste = "Sauvegardez, déconnectez vos comptes (Google, Apple, Microsoft), puis réinitialisez l’appareil aux paramètres d’usine avant de le remettre."
+chemin = ""
+lien = ""
+verifie = ""

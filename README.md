@@ -1,0 +1,66 @@
+# Reflet
+
+**Votre empreinte numérique, les entreprises et les domaines.** Reflet montre ce que le web renvoie, sous deux angles :
+
+- **Moi** : vos adresses de courriel dans les fuites de données connues, ce qu’un inconnu trouve en tapant votre nom ou vos pseudos, et un parcours de réglages pour réduire votre exposition, compte par compte ;
+- **Entreprises et domaines** : qui se cache derrière une société, un site ou l’expéditeur d’un courriel, avant de signer ou de payer, en Nouvelle-Calédonie (RIDET) comme en France (SIRENE, BODACC).
+
+Windows 11 x64. Licence MIT.
+
+## Fonctions
+
+- **Mon profil** : vos prénom, nom, commune, jusqu’à 5 adresses de courriel et 5 pseudos, les services que vous utilisez. Un seul profil, le vôtre.
+- **Fuites de données** : vérification de vos adresses auprès de Have I Been Pwned (avec votre clé d’API), une fois par jour au plus ; pour chaque fuite, ce qui a fuité et que faire. Vérification d’un mot de passe par k-anonymat : seuls les 5 premiers caractères de son empreinte partent.
+- **Ce que le web montre** : des recherches préparées (Google, Bing, DuckDuckGo, Qwant, recherche par image) ouvertes dans votre navigateur ; Reflet ne lit pas les résultats. Les pages que vous notez se suivent jusqu’à leur retrait, avec des modèles de courrier (retrait, déréférencement, relance) adaptés à la Nouvelle-Calédonie ou à la métropole.
+- **Hygiène numérique** : 77 fiches en 6 thèmes (mots de passe, double authentification, confidentialité des comptes, appareils, arnaques, traces en ligne), filtrées par les services cochés. Chaque fiche dit le risque, le geste et le chemin dans les menus. Ni note ni score.
+- **Fiche entreprise** : par nom, RIDET, SIREN ou SIRET ; identité, forme, activité, établissements, dirigeants tels que le registre les publie, annonces légales, et des constats (fermée, très récente, procédure collective…).
+- **Fiche domaine et site** : enregistrement (RDAP ou WHOIS, `.nc` compris), DNS et messagerie (SPF, DMARC), hébergeur, historique des certificats, lecture du site et de ses mentions légales (avec lien vers la fiche de l’entreprise citée), domaines voisins enregistrés.
+- **Vérifier un courriel** : une adresse, ou les en-têtes d’un message, pour lire l’expéditeur réel, la réponse détournée et l’authentification (SPF, DKIM, DMARC).
+- **Rapports** : une page HTML autonome, à imprimer ou enregistrer en PDF, qui cite ses sources et leurs dates ; les adresses y sont masquées.
+- **Journal des requêtes** : chaque requête sortie de Reflet, sans les clés.
+
+## Limites que Reflet s’impose
+
+- **Jamais de recherche sur une autre personne.** Le volet Moi ne travaille que sur votre profil ; le volet Entreprises ne cherche que des sociétés, des sites et des domaines. Reflet ne retrouve ni numéro de téléphone, ni adresse personnelle, ni compte de réseau social d’un tiers, même sur demande (ADR 0002).
+- **Sources publiques seulement**, et une liste blanche d’hôtes : toute autre requête est refusée, sauf le site que vous analysez. Lecture passive des sites, aucun balayage.
+- **Vos données restent sur cet ordinateur**, chiffrées (AES-256-GCM) dans `%APPDATA%\Reflet` ; la clé de chiffrement et votre clé Have I Been Pwned sont dans le Gestionnaire d’identification de Windows. Aucune télémétrie. Les mots de passe ne sont ni enregistrés ni journalisés.
+
+## Sources
+
+| Source | Pour |
+| --- | --- |
+| RIDET, données ouvertes de l’ISEE (data.gouv.nc) | Entreprises et établissements actifs de Nouvelle-Calédonie |
+| Recherche d’entreprises (recherche-entreprises.api.gouv.fr) | Entreprises françaises (SIRENE, RNE) |
+| BODACC (bodacc-datadila.opendatasoft.com) | Annonces légales |
+| RDAP (amorçage IANA), WHOIS (whois.nc…) | Enregistrement des domaines |
+| DNS, rdap.org | Serveurs, messagerie, hébergeur |
+| crt.sh | Historique des certificats |
+| Have I Been Pwned | Fuites de données, mots de passe exposés |
+
+## Installer
+
+Téléchargez la dernière version sur la page [Releases](https://github.com/gharel/reflet/releases) :
+
+- `Reflet_<version>_x64-setup.exe` : l’installateur, pour votre compte seulement, sans droits administrateur ;
+- `Reflet_<version>_x64.exe` : l’exécutable portable.
+
+Reflet n’est pas encore signé : Windows SmartScreen affiche « Windows a protégé votre ordinateur ». Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+
+## Développer
+
+```powershell
+npm ci
+npm run tauri dev      # la fenêtre avec le vrai cœur
+npm run essai          # la fenêtre dans un navigateur, faux cœur et données fictives
+cargo test --workspace # le cœur, sans requête aux sources
+npm test               # tests unitaires de l’interface
+npm run test:ui        # Playwright (muet) et axe-core, 960 et 1440 px, clair et sombre
+```
+
+Un essai à la main sur les vraies sources : `cargo run -p reflet-core --example essai_reseau -- opt.nc`.
+
+Le produit est décrit dans [`docs/PLAN.md`](docs/PLAN.md), les fonctionnalités dans [`docs/specs/`](docs/specs/), les décisions dans [`docs/adr/`](docs/adr/).
+
+## À relire
+
+Les fiches d’hygiène, les modèles de courrier et les recours sont du contenu nouveau, marqué « à relire » dans l’appli : 49 des 77 chemins dans les menus restent à vérifier, et le cadre juridique en Nouvelle-Calédonie est à confirmer sur Légifrance.

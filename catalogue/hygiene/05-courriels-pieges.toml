@@ -1,0 +1,94 @@
+id = "courriels-pieges"
+titre = "Courriels et messages piégés"
+ordre = 5
+intro = "La plupart des piratages commencent par un message qui vous presse de cliquer ou de donner un code."
+
+[[fiche]]
+id = "reconnaitre-hameconnage"
+titre = "Reconnaître un message d’hameçonnage"
+services = []
+risque = "Un faux message imite votre banque, un livreur, les impôts ou un service connu pour vous faire saisir vos identifiants ou payer."
+geste = "Méfiez-vous d’un message qui crée l’urgence, menace de fermer un compte, promet un remboursement ou demande un mot de passe, un code ou des coordonnées bancaires. Aucun service sérieux ne demande un mot de passe par message."
+chemin = ""
+lien = "https://www.economie.gouv.fr/particuliers/numerique-et-cybersecurite/comment-se-premunir-contre-lhameconnage"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "verifier-expediteur"
+titre = "Vérifier l’expéditeur et son nom de domaine"
+services = ["messagerie"]
+risque = "Le nom affiché peut être celui d’une vraie société alors que l’adresse réelle vient d’un domaine sans rapport ou créé la semaine dernière."
+geste = "Ouvrez le détail de l’expéditeur et lisez la partie après le @. Collez ce domaine dans le volet « Entreprises et domaines » de Reflet : il montre sa date de création, ses protections de courriel (SPF, DMARC) et ses certificats récents."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "verifier-lien-avant-clic"
+titre = "Regarder où mène un lien avant de cliquer"
+services = []
+risque = "Le texte d’un lien peut afficher une adresse connue alors que le lien réel mène vers un faux site qui recopie vos identifiants."
+geste = "Survolez le lien avec la souris, ou maintenez le doigt dessus sur téléphone, pour lire l’adresse réelle. Dans le doute, n’utilisez pas le lien : tapez vous-même l’adresse du service ou ouvrez son application."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "piece-jointe-inattendue"
+titre = "Ne pas ouvrir une pièce jointe inattendue"
+services = []
+risque = "Une facture, un devis ou un CV joint à un message imprévu peut installer un logiciel malveillant."
+geste = "Ne l’ouvrez pas, même si l’expéditeur vous semble connu : demandez-lui par un autre moyen s’il vous a bien écrit. Méfiez-vous surtout des fichiers qui demandent d’activer les macros."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "faux-appel-banque"
+titre = "Ne jamais donner un code ou un accès à un faux conseiller"
+services = ["banque"]
+risque = "Un faux conseiller de banque ou de support technique vous presse de valider une opération ou d’installer un logiciel de prise en main à distance."
+geste = "Raccrochez et rappelez vous-même le numéro inscrit sur votre carte ou sur le site officiel. Ne communiquez jamais un code reçu par SMS ou affiché dans l’appli, et n’installez rien à la demande d’un appelant."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "sms-frauduleux"
+titre = "Savoir réagir à un SMS frauduleux"
+services = []
+risque = "Un faux SMS de colis, d’amende ou de banque mène à un faux site conçu pour récupérer vos coordonnées bancaires."
+geste = "Ne cliquez pas, bloquez l’expéditeur et transférez le message au 33700 ou signalez-le sur 33700.fr. Ce service est celui de la métropole : depuis la Nouvelle-Calédonie, vérifiez auprès de votre opérateur qu’il accepte votre numéro, sinon signalez le site sur Phishing Initiative."
+chemin = ""
+lien = "https://www.economie.gouv.fr/dgccrf/sms-et-appels-indesirables-le-33-700-facilite-le-signalement-des-numeros-frauduleux"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "faux-message-proche"
+titre = "Vérifier un message d’un proche qui demande de l’argent"
+services = ["whatsapp", "facebook", "instagram", "snapchat"]
+risque = "Le compte d’un proche a pu être piraté, ou un inconnu se faire passer pour lui avec un « nouveau numéro », pour obtenir un virement ou un code."
+geste = "Appelez la personne sur son numéro habituel avant tout envoi d’argent. Ne transmettez jamais un code reçu par SMS, même à un contact connu."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "signaler-hameconnage"
+titre = "Signaler un courriel ou un site d’hameçonnage"
+services = ["messagerie"]
+risque = "Un message frauduleux non signalé continue de circuler et de piéger d’autres personnes."
+geste = "Transmettez le courriel suspect à Signal Spam, signalez le faux site sur Phishing Initiative, puis supprimez le message. Si vous avez perdu de l’argent, déposez plainte."
+chemin = ""
+lien = "https://www.cybermalveillance.gouv.fr/"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "apres-un-clic"
+titre = "Savoir quoi faire si vous avez cliqué ou donné vos identifiants"
+services = []
+risque = "Plus on attend après avoir saisi ses identifiants sur un faux site, plus un pirate a le temps de s’en servir."
+geste = "Changez tout de suite le mot de passe du compte concerné, puis ceux des comptes où vous l’aviez réutilisé, et activez la double authentification. Si des coordonnées bancaires sont en jeu, prévenez votre banque et faites opposition."
+chemin = ""
+lien = "https://www.cybermalveillance.gouv.fr/"
+verifie = "2026-12-15"

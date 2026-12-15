@@ -1,0 +1,144 @@
+id = "reseaux-sociaux"
+titre = "Réseaux sociaux"
+ordre = 3
+intro = "Les réglages par défaut des réseaux sociaux montrent souvent plus que vous ne le pensez à des inconnus."
+
+[[fiche]]
+id = "voir-comme-un-inconnu"
+titre = "Regarder son profil comme le verrait un inconnu"
+services = ["facebook", "instagram", "linkedin", "x", "tiktok", "snapchat"]
+risque = "Ce que vous croyez réservé à vos proches peut être visible de tous : photo, ville, employeur, liste d’amis, anciennes publications."
+geste = "Déconnectez-vous ou ouvrez une fenêtre de navigation privée, puis recherchez votre nom et votre pseudo sur chaque réseau. Notez ce qui apparaît et corrigez-le avec les fiches de ce thème."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-liste-d-amis"
+titre = "Masquer sa liste d’amis sur Facebook"
+services = ["facebook"]
+risque = "Une liste d’amis publique aide à vous cibler, à usurper vos proches ou à retrouver votre entourage."
+geste = "Réglez « Qui peut voir votre liste d’amis ? » sur « Moi uniquement » ou « Amis ». Vos amis communs restent visibles pour les autres."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Confidentialité > Comment les autres peuvent vous trouver et vous contacter > Qui peut voir votre liste d’amis ?"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-recherche-numero-courriel"
+titre = "Empêcher qu’on vous retrouve sur Facebook avec votre numéro ou votre courriel"
+services = ["facebook"]
+risque = "Quelqu’un qui connaît votre numéro de téléphone ou votre adresse de courriel peut retrouver votre profil."
+geste = "Limitez « Qui peut vous trouver à l’aide de l’adresse de courriel » et « … du numéro de téléphone que vous avez fournis » à « Amis » ou « Moi uniquement ». Vérifiez aussi qui voit ces coordonnées sur votre profil."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Confidentialité > Comment les autres peuvent vous trouver et vous contacter"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-anciennes-publications"
+titre = "Limiter l’audience des anciennes publications Facebook"
+services = ["facebook"]
+risque = "D’anciennes publications restées publiques ou visibles des amis de vos amis peuvent ressortir des années plus tard."
+geste = "Utilisez la fonction « Limiter l’audience des anciennes publications » pour les passer toutes en « Amis » d’un seul geste. Vous pourrez toujours rouvrir une publication une à une."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Confidentialité > Vos activités > Limiter l’audience des anciennes publications"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-identifications"
+titre = "Valider les identifications avant qu’elles n’apparaissent sur votre profil"
+services = ["facebook"]
+risque = "Un ami peut vous identifier sur une photo ou une publication qui s’affichera sur votre profil sans que vous l’ayez vue."
+geste = "Activez la vérification des identifications et des publications dans lesquelles vous êtes identifié(e) avant qu’elles ne s’affichent sur votre profil."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Profil et identification"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-verrouiller-profil"
+titre = "Verrouiller son profil Facebook quand l’option existe"
+services = ["facebook"]
+risque = "Un profil ouvert montre vos photos, vos publications et vos informations à n’importe qui."
+geste = "Si l’option « Verrouiller le profil » apparaît dans votre profil, activez-la : seuls vos amis voient alors l’essentiel. Si elle n’apparaît pas, elle n’est pas proposée dans votre pays : appliquez les autres fiches de ce thème."
+chemin = "Profil > Trois points (…) > Verrouiller le profil"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-applications-connectees"
+titre = "Retirer les applications et sites connectés à Facebook"
+services = ["facebook"]
+risque = "Chaque application ou jeu connecté avec votre compte Facebook reçoit des informations sur vous, parfois longtemps après son dernier usage."
+geste = "Supprimez les applications que vous n’utilisez plus et vérifiez ce que partagent celles que vous gardez."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Applications et sites web"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "instagram-compte-prive"
+titre = "Passer son compte Instagram en privé"
+services = ["instagram"]
+risque = "Un compte public peut être vu, copié et archivé par n’importe qui, avec vos photos, vos abonnés et vos lieux."
+geste = "Activez le compte privé si vous n’avez pas besoin de public : vous approuvez chaque nouvel abonné. Relisez ensuite la liste de vos abonnés actuels."
+chemin = "Profil > Menu > Paramètres et confidentialité > Confidentialité du compte > Compte privé"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "whatsapp-confidentialite"
+titre = "Régler qui voit votre photo, votre statut et votre dernière connexion sur WhatsApp"
+services = ["whatsapp"]
+risque = "Par défaut, votre photo de profil, votre dernière connexion et votre « Infos » peuvent être vus par toute personne qui a votre numéro."
+geste = "Réglez chaque option sur « Mes contacts » ou « Personne », selon l’usage. Choisissez « Mes contacts » pour la photo de profil si vous échangez avec des inconnus."
+chemin = "Paramètres > Confidentialité"
+lien = "https://whatsapp.com/faq/en/android/23225461"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "whatsapp-groupes"
+titre = "Choisir qui peut vous ajouter à un groupe WhatsApp"
+services = ["whatsapp"]
+risque = "N’importe qui peut vous ajouter à un groupe et y voir votre numéro, ce qui sert aux arnaques et au harcèlement."
+geste = "Réglez « Groupes » sur « Mes contacts » ou « Mes contacts, sauf… ». Quittez les groupes que vous ne reconnaissez pas."
+chemin = "Paramètres > Confidentialité > Groupes"
+lien = "https://whatsapp.com/faq/en/android/23225461"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "linkedin-profil-public"
+titre = "Contrôler ce que montre votre profil public LinkedIn"
+services = ["linkedin"]
+risque = "Un profil public s’affiche dans les moteurs de recherche avec votre photo, votre poste et votre employeur."
+geste = "Ouvrez la modification du profil public et désactivez la visibilité publique, ou ne laissez visibles que les rubriques utiles. Réglez aussi la visibilité de votre photo."
+chemin = "Moi > Voir le profil > Modifier le profil public et l’URL (volet de droite) > Visibilité publique de votre profil"
+lien = "https://www.linkedin.com/help/billing/answer/83"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "x-proteger-publications"
+titre = "Protéger ses publications sur X"
+services = ["x"]
+risque = "Des publications publiques sont lisibles et indexables par n’importe qui, avec parfois des informations personnelles."
+geste = "Activez « Protéger vos publications » si vous voulez que seuls vos abonnés vous lisent. Les abonnés actuels continuent de voir vos publications, sauf si vous les bloquez."
+chemin = "Paramètres et confidentialité > Confidentialité et sécurité > Audience et identification > Protéger vos publications"
+lien = "https://help.x.com/en/safety-and-security/public-and-protected-posts"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "tiktok-compte-prive"
+titre = "Passer son compte TikTok en privé"
+services = ["tiktok"]
+risque = "Un compte public montre vos vidéos, vos abonnés et votre activité à tous, et peut être téléchargé par n’importe qui."
+geste = "Activez le compte privé : vous approuvez chaque abonné. Les abonnés que vous aviez avant restent abonnés, retirez ceux que vous ne voulez pas."
+chemin = "Profil > Menu > Paramètres et confidentialité > Confidentialité > Compte privé"
+lien = "https://support.tiktok.com/en/account-and-privacy/account-privacy-settings/setting-up-a-private-account"
+verifie = ""
+
+[[fiche]]
+id = "snapchat-snap-map"
+titre = "Masquer sa position sur la Snap Map"
+services = ["snapchat"]
+risque = "La Snap Map peut montrer en continu où vous vous trouvez à vos amis, voire à d’autres personnes selon vos réglages."
+geste = "Activez le « Mode fantôme » pour que personne ne voie votre position, ou limitez-la à quelques amis choisis. Cela n’efface pas les vidéos déjà publiées sur la carte."
+chemin = "Snap Map > Paramètres (roue dentée) > Mode fantôme"
+lien = ""
+verifie = ""

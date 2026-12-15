@@ -1,0 +1,174 @@
+id = "traces-en-ligne"
+titre = "Traces en ligne"
+ordre = 6
+intro = "Moins vous laissez de traces, moins il y a d’informations à retrouver, à croiser ou à revendre."
+
+[[fiche]]
+id = "google-resultats-vous-concernant"
+titre = "Surveiller et demander le retrait de vos coordonnées dans Google avec « Résultats vous concernant »"
+services = ["google"]
+risque = "Une page qui montre votre numéro de téléphone, votre adresse postale ou votre courriel peut apparaître dans les résultats de recherche sans que vous le sachiez."
+geste = "Ouvrez l’outil, saisissez votre nom et les coordonnées à surveiller, puis activez les notifications. Dans l’onglet « À examiner », choisissez « Demande de suppression » pour chaque résultat qui vous gêne. Le retrait ne supprime pas la page d’origine."
+chemin = "Appli Google > votre photo de profil > Résultats vous concernant. Sur ordinateur : myactivity.google.com/results-about-you"
+lien = "https://support.google.com/websearch/answer/12719076?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "google-suppression-auto-activite"
+titre = "Supprimer automatiquement l’historique de votre activité Google"
+services = ["google"]
+risque = "Google garde par défaut l’historique de vos recherches, de vos vidéos et de vos déplacements, ce qui en dit long sur vos habitudes."
+geste = "Pour chaque paramètre d’historique, choisissez « Suppression automatique » et une durée courte, ou désactivez l’enregistrement. Certaines données, comme la localisation de l’appareil, disparaissent plus tôt que la durée choisie."
+chemin = "Compte Google > Données et confidentialité > Paramètres de l’historique > (Activité sur le Web et les applications, YouTube) > Suppression automatique"
+lien = "https://support.google.com/accounts/answer/465?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "google-trajets"
+titre = "Limiter l’historique de vos trajets dans Google Maps"
+services = ["google"]
+risque = "L’historique de localisation reconstitue vos domiciles, vos lieux de travail et vos déplacements."
+geste = "Ouvrez Google Maps, consultez vos trajets, supprimez ceux que vous ne voulez pas garder et réglez la durée de conservation sur la plus courte, ou désactivez la fonction."
+chemin = "Google Maps > votre photo de profil > Vos trajets"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "google-annonces-personnalisees"
+titre = "Désactiver la personnalisation des annonces Google"
+services = ["google"]
+risque = "Vos recherches, vos vidéos et vos sites visités servent à construire un profil publicitaire."
+geste = "Dans Mon Ad Center, mettez « Annonces personnalisées » sur « Désactivé » et confirmez. Le réglage s’applique à tous les appareils où vous êtes connecté(e). Vous verrez toujours des annonces, mais non ciblées sur votre profil."
+chemin = "Mon Ad Center > Annonces personnalisées > Désactivé"
+lien = "https://support.google.com/My-Ad-Center-Help/answer/12156161?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "apple-annonces-personnalisees"
+titre = "Désactiver les annonces personnalisées d’Apple"
+services = ["apple"]
+risque = "Apple utilise des informations de votre compte pour cibler les annonces de l’App Store, d’Apple News et de Bourse."
+geste = "Désactivez « Annonces personnalisées » dans les réglages de publicité Apple."
+chemin = "Réglages > Confidentialité et sécurité > Publicité Apple > Annonces personnalisées"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "facebook-activite-autres-entreprises"
+titre = "Limiter l’utilisation de votre activité hors Facebook et Instagram"
+services = ["facebook", "instagram"]
+risque = "Des sites et des applications partenaires envoient à Meta des informations sur ce que vous y faites, utilisées pour cibler les annonces."
+geste = "Dans le Centre de comptes, ouvrez les paramètres des publicités et désactivez l’utilisation de l’activité provenant d’autres entreprises. Le réglage vaut pour tous les comptes liés au même Centre de comptes."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Centre de comptes > Préférences publicitaires > Paramètres des publicités > Activité provenant d’autres entreprises (ancien nom : Informations sur l’activité des partenaires publicitaires)"
+lien = ""
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "microsoft-tableau-de-bord-confidentialite"
+titre = "Consulter et effacer les données de votre compte Microsoft"
+services = ["microsoft"]
+risque = "Votre compte Microsoft conserve de l’activité de navigation, de recherche et de localisation, et sert à cibler des annonces."
+geste = "Ouvrez le tableau de bord de confidentialité, effacez les données d’activité que vous ne voulez pas garder et désactivez les annonces basées sur vos centres d’intérêt."
+chemin = "account.microsoft.com/privacy > Tableau de bord de confidentialité"
+lien = "https://support.microsoft.com/windows/03d3e27f-1981-5ff4-ba1c-d6b1031ae433"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "comptes-oublies"
+titre = "Retrouver et fermer les comptes que vous n’utilisez plus"
+services = []
+risque = "Un vieux compte oublié garde vos données, peut être piraté sans que vous le sachiez et figure peut-être dans une fuite."
+geste = "Cherchez dans votre messagerie les mots « bienvenue » ou « confirmez votre inscription », relisez la liste de votre gestionnaire de mots de passe, puis supprimez les comptes inutiles plutôt que de seulement vous déconnecter. Utilisez le volet « Fuites de données » de Reflet pour repérer ceux qui ont fuité."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "google-compte-inactif"
+titre = "Prévoir ce qu’il advient de votre compte Google en cas d’inactivité"
+services = ["google"]
+risque = "Un compte laissé sans surveillance reste exposé, et Google se réserve le droit de le supprimer après au moins deux ans d’inactivité."
+geste = "Configurez le gestionnaire de compte inactif : choisissez le délai, une personne de confiance et le sort de vos données. Une adresse de secours à jour vous prévient avant toute suppression."
+chemin = "Compte Google > Données et confidentialité > Plus d’options > Gestionnaire de compte inactif"
+lien = "https://support.google.com/accounts/answer/3036546?hl=fr"
+verifie = ""
+
+[[fiche]]
+id = "google-connexions-tierces"
+titre = "Retirer les applications et sites liés à votre compte Google"
+services = ["google"]
+risque = "Chaque application ou site connecté avec « Se connecter avec Google » garde un accès à certaines de vos données."
+geste = "Parcourez la liste des connexions tierces et retirez celles que vous n’utilisez plus ou que vous ne reconnaissez pas."
+chemin = "Compte Google > Sécurité et connexion > Vos connexions à des applications et services tiers"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "photos-metadonnees-localisation"
+titre = "Retirer la localisation cachée dans vos photos avant de les envoyer"
+services = []
+risque = "Une photo prise avec le GPS activé contient les coordonnées du lieu : en la publiant ou en l’envoyant en fichier, vous pouvez révéler votre domicile."
+geste = "Sur Windows, faites un clic droit sur la photo, ouvrez « Propriétés », onglet « Détails », puis « Supprimer les propriétés et les informations personnelles ». Vous pouvez aussi désactiver l’enregistrement de la position dans l’appli appareil photo."
+chemin = "Clic droit sur la photo > Propriétés > Détails > Supprimer les propriétés et les informations personnelles"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "google-photos-lieu"
+titre = "Modifier ou retirer le lieu d’une photo dans Google Photos"
+services = ["google"]
+risque = "Le lieu associé à une photo se partage avec elle dans Google Photos."
+geste = "Pour un lieu estimé par Google, utilisez « Modifier l’emplacement » puis « Supprimer l’emplacement ». Un lieu enregistré par l’appareil photo ne peut pas être modifié dans Google Photos : retirez-le avant d’envoyer le fichier."
+chemin = "photos.google.com > Sélectionner la photo > Plus > Modifier l’emplacement > Supprimer l’emplacement"
+lien = "https://support.google.com/photos/answer/6153599?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "alerte-sur-son-nom"
+titre = "Chercher son nom régulièrement et créer une alerte"
+services = ["google"]
+risque = "Une page qui vous concerne peut apparaître sans que vous l’appreniez avant longtemps."
+geste = "Utilisez les recherches guidées du volet « Ce que le web montre » de Reflet tous les quelques mois. Vous pouvez aussi créer une alerte Google sur votre nom entre guillemets."
+chemin = "google.com/alerts"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "pseudos-differents"
+titre = "Utiliser des pseudos et des adresses différents selon les usages"
+services = []
+risque = "Un même pseudo ou une même adresse sur plusieurs sites permet de relier vos activités (loisirs, travail, achats) en un seul profil."
+geste = "Gardez une adresse pour les comptes importants, une autre pour les inscriptions et les achats, et variez les pseudos publics. Évitez d’y inclure votre date de naissance ou votre nom complet."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "anciennes-publications-sites"
+titre = "Relire et supprimer vos anciens messages, avis et profils publics"
+services = []
+risque = "Des forums, des avis, des blogs et des profils anciens restent lisibles et indexés bien après que vous les avez oubliés."
+geste = "Listez les sites où vous avez écrit sous votre nom ou un pseudo lié à vous, et supprimez ou anonymisez ce qui vous gêne. Si le site ne le permet pas, utilisez les modèles de courrier du volet « Demandes de retrait » de Reflet."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "annuaires-numero"
+titre = "Vérifier si votre numéro ou votre adresse figure dans un annuaire en ligne"
+services = []
+risque = "Un annuaire public associe votre nom à un numéro et une adresse, ce qui facilite le démarchage et les arnaques ciblées."
+geste = "Recherchez votre numéro entre guillemets. S’il figure dans un annuaire, demandez à votre opérateur ou à l’éditeur de l’annuaire de l’en retirer."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "cookies-et-traceurs-navigateur"
+titre = "Limiter les cookies et les traceurs du navigateur"
+services = []
+risque = "Les cookies tiers et les traceurs suivent votre navigation de site en site pour établir un profil publicitaire."
+geste = "Bloquez les cookies tiers, refusez les cookies publicitaires dans les bandeaux et videz régulièrement les données de navigation. Un navigateur ou une extension qui bloque les traceurs réduit encore le suivi."
+chemin = ""
+lien = ""
+verifie = ""

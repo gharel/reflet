@@ -1,0 +1,163 @@
+[fondement]
+metropole = "l’article 17 du règlement (UE) 2016/679 (RGPD) et l’article 51 de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés"
+nc = "l’article 51 de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés (loi Informatique et Libertés), applicable en Nouvelle-Calédonie en vertu de son article 125, qui reprend les règles de l’article 17 du RGPD applicables en métropole"
+
+[[modele]]
+id = "retrait-site"
+titre = "Demander au site de retirer une information"
+destinataire = "Le responsable du site"
+objet = "Demande d’effacement de données personnelles"
+corps = """Madame, Monsieur,
+
+Je vous écris au sujet de la page suivante : {adresse_page}
+
+Cette page publie des données personnelles qui me concernent : {donnees}.
+
+Sur le fondement de {fondement}, je vous demande d’effacer ces données de votre site dans les meilleurs délais.
+
+Vous disposez d’un délai d’un mois pour me répondre. Si vous refusez ma demande, merci de m’en indiquer les motifs et de me préciser les recours dont je dispose.
+
+Si vous avez besoin d’une pièce justifiant mon identité, je vous l’enverrai sur demande, par un moyen sécurisé.
+
+Je vous remercie de me confirmer par écrit l’effacement de ces données.
+
+Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
+
+Fait le {date}.
+
+{nom}"""
+
+[[modele]]
+id = "dereferencement-moteur"
+titre = "Demander à un moteur de recherche de déréférencer une page"
+destinataire = "Le moteur de recherche (Google, Bing ou autre)"
+objet = "Demande de déréférencement"
+corps = """Madame, Monsieur,
+
+Je vous demande de ne plus faire apparaître dans vos résultats de recherche l’adresse suivante : {adresse_page}
+
+Cette adresse s’affiche lorsque l’on recherche mon nom, {nom}. Elle donne accès à des données personnelles qui me concernent : {donnees}.
+
+Sur le fondement de {fondement}, je demande le déréférencement de cette adresse pour les recherches faites à partir de mon nom.
+
+Je vous précise que ma demande ne porte pas sur le contenu de la page elle-même, mais sur son affichage dans vos résultats. Je vous invite à mettre en balance l’atteinte portée à ma vie privée et l’intérêt du public à accéder à cette information.
+
+Vous disposez d’un délai d’un mois pour me répondre. En cas de refus, merci de m’en indiquer les motifs.
+
+Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
+
+Fait le {date}.
+
+{nom}"""
+
+[[modele]]
+id = "relance-un-mois"
+titre = "Relancer après un mois sans réponse"
+destinataire = "Le destinataire de la première demande"
+objet = "Relance : demande d’effacement de données personnelles restée sans réponse"
+corps = """Madame, Monsieur,
+
+Par un courrier du {date}, je vous ai demandé d’effacer des données personnelles qui me concernent : {donnees}.
+
+Ces données figurent à l’adresse suivante : {adresse_page}
+
+Un mois s’est écoulé depuis ma demande, fondée sur {fondement}, et je n’ai reçu aucune réponse.
+
+Je vous demande donc de procéder à l’effacement de ces données, ou de m’indiquer par écrit les motifs de votre refus.
+
+À défaut de réponse de votre part, je saisirai la Commission nationale de l’informatique et des libertés (CNIL) d’une réclamation.
+
+Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
+
+{nom}"""
+
+[[modele]]
+id = "retrait-plateforme"
+titre = "Demander à un réseau social ou à une plateforme de retirer un contenu"
+destinataire = "Le service de protection des données de la plateforme"
+objet = "Demande d’effacement d’un contenu me concernant"
+corps = """Madame, Monsieur,
+
+Je vous signale un contenu publié sur votre plateforme : {adresse_page}
+
+Ce contenu comporte des données personnelles qui me concernent : {donnees}. Je n’en suis pas l’auteur et je n’ai pas consenti à cette publication.
+
+Sur le fondement de {fondement}, je vous demande de supprimer ce contenu, ou de le retirer de l’affichage public.
+
+J’ai déjà utilisé, sans résultat, la fonction de signalement de la plateforme. Je vous demande de traiter ma demande dans le délai d’un mois et de me confirmer par écrit la suite donnée.
+
+Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
+
+Fait le {date}.
+
+{nom}"""
+
+[[recours]]
+territoire = "metropole"
+titre = "Écrire d’abord à l’organisme, puis garder une preuve"
+texte = "Le droit à l’effacement s’exerce d’abord auprès du responsable du site ou du service, par formulaire en ligne, courriel ou courrier. L’organisme répond en principe sous un mois. Gardez une copie de votre demande et la preuve de son envoi : elles serviront si vous saisissez la CNIL. La CNIL propose des modèles de lettres."
+lien = "https://www.cnil.fr/fr/le-droit-leffacement-supprimer-vos-donnees-en-ligne"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "metropole"
+titre = "Saisir la CNIL d’une réclamation"
+texte = "Sans réponse après un mois, ou en cas de réponse insatisfaisante, vous pouvez déposer une réclamation en ligne auprès de la Commission nationale de l’informatique et des libertés (CNIL). Joignez la preuve de votre demande initiale. L’effacement n’est pas absolu : la liberté d’expression ou une obligation légale peuvent justifier un refus."
+lien = "https://www.cnil.fr/fr/plaintes"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "nc"
+titre = "Nouvelle-Calédonie : la loi Informatique et Libertés s’applique, avec renvoi aux règles du RGPD"
+texte = "Depuis le 1er juin 2019, la loi Informatique et Libertés s’applique en Nouvelle-Calédonie comme en métropole. Son article 125 la rend applicable sur le territoire, et son article 126 remplace la référence au RGPD par les règles en vigueur en métropole en vertu de ce règlement. Le droit à l’effacement s’exerce donc selon l’article 51 de la loi, qui renvoie à l’article 17 du RGPD. Ce texte est un résumé : les articles de Légifrance font foi."
+lien = "https://www.cnil.fr/fr/loi-informatique-et-libertes-et-rgpd-ce-qui-change-pour-loutre-mer"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "nc"
+titre = "Nouvelle-Calédonie : la CNIL reste l’autorité à saisir"
+texte = "Aucune autorité locale de protection des données n’a été trouvée en Nouvelle-Calédonie. La CNIL (Paris) reçoit les réclamations, en ligne ou par courrier, comme pour la métropole. Écrivez d’abord à l’organisme et attendez un mois avant de saisir la CNIL."
+lien = "https://www.cnil.fr/fr/plaintes"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "nc"
+titre = "Nouvelle-Calédonie : lire les articles applicables"
+texte = "Le titre V de la loi du 6 janvier 1978 (articles 125 à 128) fixe les règles propres à l’outre-mer. L’article 51 donne le droit à l’effacement, l’article 56 le droit d’opposition. L’action de groupe devant les tribunaux judiciaires n’est pas applicable en Nouvelle-Calédonie (article 127)."
+lien = "https://www.cnil.fr/fr/la-loi-informatique-et-libertes"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "nc"
+titre = "Nouvelle-Calédonie : traitement par les services de l’État"
+texte = "Si les données sont détenues par les services de l’État en Nouvelle-Calédonie, un formulaire du Haut-Commissariat indique que le correspondant à la protection des données reçoit les demandes à l’adresse donnees-personnelles@nouvelle-caledonie.gouv.fr. Cette adresse est relevée dans un document officiel, à confirmer avant usage."
+lien = "https://www.nouvelle-caledonie.gouv.fr/contenu/telechargement/11153/96584/file/FormulaireDeclaration_DomiciliationEntreprise.pdf"
+verifie = ""
+
+[[recours]]
+territoire = "tous"
+titre = "Google : « Résultats vous concernant » et demande de suppression de coordonnées"
+texte = "L’outil surveille vos numéros de téléphone, adresses et courriels dans les résultats de recherche et permet de demander leur retrait. Il ne supprime pas la page d’origine. Il ne s’applique pas aux sites d’institutions publiques, ni aux sites de presse."
+lien = "https://support.google.com/websearch/answer/12719076?hl=fr"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "tous"
+titre = "Google : demander le retrait d’informations personnelles sensibles"
+texte = "Google propose un formulaire de suppression pour certaines informations personnelles (certaines informations d’identification ou des contenus de doxxing). Indiquez chaque adresse à examiner."
+lien = "https://support.google.com/websearch/answer/9673730?hl=fr"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "tous"
+titre = "Google : demande de déréférencement au titre du droit européen"
+texte = "Google traite les demandes de déréférencement fondées sur la protection des données (« droit à l’oubli ») avec un formulaire dédié, qui recense les adresses à retirer des recherches faites à partir de votre nom. Il est conçu pour les résidents de l’Union européenne. Pour la Nouvelle-Calédonie, que le droit européen ne couvre pas directement, l’acceptation de la demande n’a pas pu être confirmée : essayez, et appuyez-vous sur la loi Informatique et Libertés. En cas de refus, vous pouvez saisir la CNIL."
+lien = "https://support.google.com/legal/answer/10769224?hl=fr"
+verifie = "2026-12-15"
+
+[[recours]]
+territoire = "tous"
+titre = "Bing : demande de blocage de résultats (Microsoft)"
+texte = "Microsoft propose un formulaire pour demander de bloquer l’affichage de pages dans Bing lorsqu’on recherche votre nom. Il est destiné aux résidents européens et demande votre nom complet et l’adresse exacte de chaque page. Bing met en balance votre vie privée et l’intérêt du public : la demande n’est jamais garantie, et la page reste en ligne. Pour la Nouvelle-Calédonie, l’acceptation de la demande n’a pas pu être confirmée."
+lien = "https://www.bing.com/webmaster/tools/eu-privacy-request"
+verifie = "2026-12-15"

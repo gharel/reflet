@@ -1,0 +1,74 @@
+id = "mots-de-passe"
+titre = "Mots de passe"
+ordre = 1
+intro = "Un mot de passe solide et propre à chaque service limite les dégâts quand un site se fait pirater."
+
+[[fiche]]
+id = "gestionnaire"
+titre = "Utiliser un gestionnaire de mots de passe"
+services = []
+risque = "Sans gestionnaire, on réutilise les mêmes mots de passe ou on les note en clair, et une seule fuite ouvre plusieurs comptes."
+geste = "Choisissez un gestionnaire (celui du navigateur, du système ou une application dédiée) et enregistrez-y vos comptes. Protégez-le par un mot de passe maître long, que vous n’utilisez nulle part ailleurs."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "mot-de-passe-unique"
+titre = "Un mot de passe différent pour chaque service"
+services = []
+risque = "Si un site est piraté, les pirates essaient le même mot de passe sur votre messagerie, votre banque et vos réseaux sociaux."
+geste = "Laissez le gestionnaire générer un mot de passe aléatoire pour chaque nouveau compte. Commencez par changer ceux de votre messagerie, de votre banque et de vos réseaux sociaux."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "phrase-de-passe-messagerie"
+titre = "Une phrase de passe pour la messagerie principale"
+services = ["messagerie"]
+risque = "Votre adresse principale sert à réinitialiser presque tous vos autres comptes : qui la contrôle peut tout reprendre."
+geste = "Choisissez une phrase de passe d’au moins quatre mots sans lien entre eux, que vous retenez sans l’écrire. Ne l’utilisez que pour cette messagerie."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "controle-mots-de-passe-google"
+titre = "Faire le bilan des mots de passe enregistrés dans Google"
+services = ["google"]
+risque = "Des mots de passe enregistrés peuvent être faibles, réutilisés ou déjà publiés après une fuite de données."
+geste = "Lancez le contrôle des mots de passe de Google et changez d’abord ceux qu’il signale comme compromis."
+chemin = "passwords.google.com > Accéder à la vérification des mots de passe > Vérifier les mots de passe"
+lien = "https://support.google.com/accounts/answer/9457609?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "changer-apres-fuite"
+titre = "Changer vos mots de passe après une fuite de données"
+services = []
+risque = "Un mot de passe publié après une fuite reste exploitable tant que vous ne l’avez pas changé, y compris sur les autres sites où vous l’avez réutilisé."
+geste = "Quand le volet « Fuites de données » de Reflet signale votre adresse, changez le mot de passe du service concerné, puis celui de tout autre compte qui le partageait. Activez aussi la double authentification."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "cles-d-acces"
+titre = "Adopter les clés d’accès (passkeys) quand le service les propose"
+services = ["google", "microsoft", "apple"]
+risque = "Un mot de passe peut être deviné, volé ou saisi sur un faux site, ce qui n’est pas possible avec une clé d’accès."
+geste = "Créez une clé d’accès pour votre compte Google, Microsoft ou Apple. Elle se déverrouille avec votre empreinte, votre visage ou le code de l’écran, et ne fonctionne que sur le vrai site."
+chemin = "Compte Google > Sécurité et connexion > Clés d’accès et clés de sécurité > Créer une clé d’accès"
+lien = "https://support.google.com/accounts/answer/13548313?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "ne-pas-enregistrer-poste-partage"
+titre = "Ne pas enregistrer ses mots de passe sur un ordinateur partagé"
+services = []
+risque = "Sur un poste partagé ou public, le navigateur peut garder votre session ou proposer vos mots de passe à la personne suivante."
+geste = "Utilisez la navigation privée, déconnectez-vous de chaque service en partant et refusez la proposition d’enregistrer le mot de passe."
+chemin = ""
+lien = ""
+verifie = ""

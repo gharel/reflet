@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "principale",
+  "description": "La fenêtre de Reflet : ses propres commandes, rien d'autre (les liens s'ouvrent par le cœur, après contrôle).",
+  "windows": ["principale"],
+  "permissions": ["core:default"]
+}

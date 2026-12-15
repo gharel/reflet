@@ -1,0 +1,144 @@
+id = "double-authentification"
+titre = "Double authentification"
+ordre = 2
+intro = "Un second contrôle à la connexion empêche l’accès à votre compte même si votre mot de passe a fuité."
+
+[[fiche]]
+id = "2fa-principe"
+titre = "Préférer une application d’authentification au SMS"
+services = []
+risque = "Un code reçu par SMS peut être détourné (échange de carte SIM, message intercepté) ; un code généré par une application reste sur votre téléphone."
+geste = "Quand le service le propose, choisissez une application d’authentification (Google Authenticator, Microsoft Authenticator ou une application libre) plutôt que le SMS. Gardez le SMS en solution de secours si rien d’autre n’existe."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "2fa-messagerie"
+titre = "Activer la double authentification sur la messagerie principale"
+services = ["messagerie"]
+risque = "Qui prend votre messagerie peut réinitialiser les mots de passe de tous vos autres comptes."
+geste = "Ouvrez les paramètres de sécurité de votre messagerie et activez la validation en deux étapes avec une application d’authentification. Faites-le en premier, avant les autres comptes."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "2fa-google"
+titre = "Activer la validation en deux étapes de votre compte Google"
+services = ["google"]
+risque = "Un compte Google ouvre l’accès à vos courriels, vos photos, vos documents et à la réinitialisation d’autres comptes."
+geste = "Activez la validation en deux étapes et ajoutez de préférence une clé d’accès ou une application d’authentification. Téléchargez aussi des codes de secours et rangez-les en lieu sûr."
+chemin = "Compte Google > Sécurité et connexion > Comment vous connecter à Google > Activer la validation en deux étapes"
+lien = "https://support.google.com/accounts/answer/185839?hl=fr"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-microsoft"
+titre = "Activer la vérification en deux étapes de votre compte Microsoft"
+services = ["microsoft"]
+risque = "Un compte Microsoft donne accès à Outlook, OneDrive, Windows et Office, et peut servir à réinitialiser d’autres comptes."
+geste = "Activez la vérification en deux étapes et ajoutez Microsoft Authenticator comme méthode de connexion. Gardez au moins une seconde méthode de secours."
+chemin = "account.microsoft.com/security > Gérer la façon dont je me connecte > Sécurité supplémentaire > Vérification en deux étapes > Activer"
+lien = "https://support.microsoft.com/help/12408"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-apple"
+titre = "Vérifier que l’authentification à deux facteurs de votre compte Apple est active"
+services = ["apple"]
+risque = "Un compte Apple protège vos sauvegardes, vos photos et la localisation de vos appareils."
+geste = "Contrôlez que l’authentification à deux facteurs est activée et que le numéro de confiance est à jour. Sur les appareils récents, elle est souvent déjà active."
+chemin = "Réglages > [votre nom] > Connexion et sécurité > Authentification à deux facteurs"
+lien = "https://support.apple.com/fr-fr/102660"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-facebook"
+titre = "Activer l’authentification à deux facteurs sur Facebook"
+services = ["facebook"]
+risque = "Un compte Facebook piraté sert souvent à arnaquer vos proches ou à usurper votre identité."
+geste = "Activez l’authentification à deux facteurs et choisissez l’application d’authentification plutôt que le SMS. Notez les codes de secours."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Centre de comptes > Mot de passe et sécurité > Authentification à deux facteurs"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "2fa-instagram"
+titre = "Activer l’authentification à deux facteurs sur Instagram"
+services = ["instagram"]
+risque = "Un compte Instagram piraté sert à arnaquer vos abonnés ou à publier à votre place."
+geste = "Activez l’authentification à deux facteurs dans l’appli Instagram et choisissez l’application d’authentification, qui est la méthode recommandée. Conservez les codes de secours."
+chemin = "Profil > Menu > Centre de comptes > Mot de passe et sécurité > Authentification à deux facteurs"
+lien = "https://help.instagram.com/iphone-app/566810106808145"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-whatsapp-pin"
+titre = "Activer la validation en deux étapes de WhatsApp (code PIN)"
+services = ["whatsapp"]
+risque = "Sans ce code, une personne qui obtient votre code SMS peut enregistrer votre numéro sur son téléphone et lire vos messages."
+geste = "Activez la validation en deux étapes et créez un code secret. Ajoutez une adresse de courriel de récupération et ne communiquez jamais ce code, ni le code reçu par SMS."
+chemin = "Paramètres > Compte > Validation en deux étapes > Activer"
+lien = "https://whatsapp.com/faq/general/26000021"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-linkedin"
+titre = "Activer la vérification en deux étapes sur LinkedIn"
+services = ["linkedin"]
+risque = "Un profil LinkedIn piraté peut servir à tromper vos contacts professionnels ou à usurper votre identité."
+geste = "Activez la vérification en deux étapes et choisissez l’application d’authentification, que LinkedIn recommande. Refaites la configuration si vous changez de téléphone."
+chemin = "Préférences > Connexion et sécurité > Vérification en deux étapes > Configurer"
+lien = "https://www.linkedin.com/help/billing/answer/531"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-x"
+titre = "Activer l’authentification à deux facteurs sur X"
+services = ["x"]
+risque = "Un compte X piraté peut publier en votre nom et lire vos messages privés."
+geste = "Activez l’authentification à deux facteurs et choisissez l’application d’authentification ou une clé de sécurité plutôt que le SMS. Conservez le code de secours."
+chemin = "Paramètres et confidentialité > Sécurité et accès au compte > Sécurité > Authentification à deux facteurs"
+lien = "https://help.x.com/en/managing-your-account/two-factor-authentication"
+verifie = "2026-12-15"
+
+[[fiche]]
+id = "2fa-tiktok"
+titre = "Activer la vérification en deux étapes sur TikTok"
+services = ["tiktok"]
+risque = "Un compte TikTok piraté peut être utilisé pour publier, écrire à vos abonnés ou relayer des arnaques."
+geste = "Activez la vérification en deux étapes dans les paramètres de sécurité de l’appli et ajoutez une adresse de courriel ou un numéro à jour."
+chemin = "Profil > Menu > Paramètres et confidentialité > Sécurité et autorisations > Vérification en deux étapes"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "2fa-snapchat"
+titre = "Activer la vérification en deux étapes sur Snapchat"
+services = ["snapchat"]
+risque = "Un compte Snapchat piraté expose vos conversations et peut servir à tromper vos contacts."
+geste = "Activez la vérification en deux étapes et associez une application d’authentification. Gardez le code de secours : sans lui, la perte du téléphone peut vous fermer l’accès au compte."
+chemin = "Profil > Paramètres (roue dentée) > Vérification en deux étapes"
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "2fa-banque"
+titre = "Activer la confirmation renforcée de votre banque"
+services = ["banque"]
+risque = "Un accès frauduleux à votre espace bancaire permet de vider vos comptes ou de modifier vos coordonnées."
+geste = "Vérifiez dans l’appli de votre banque que la validation des connexions et des paiements passe par l’appli (ou un code personnel) et non par un simple SMS. Ne donnez jamais un code de confirmation à quelqu’un qui vous appelle."
+chemin = ""
+lien = ""
+verifie = ""
+
+[[fiche]]
+id = "codes-de-secours"
+titre = "Ranger les codes de secours en lieu sûr"
+services = []
+risque = "Sans code de secours, la perte ou le changement de téléphone peut vous bloquer hors de comptes protégés par double authentification."
+geste = "Pour chaque compte important, imprimez ou notez les codes de secours et rangez-les hors du téléphone, par exemple dans un classeur ou un coffre. Ne les envoyez pas par courriel."
+chemin = ""
+lien = ""
+verifie = ""

@@ -1,0 +1,228 @@
+// Faux cœur du mode essai (npm run essai) : données fictives, aucune requête réseau.
+// Sert aux tests Playwright, aux captures et à la maquette. Les noms et numéros sont inventés.
+import type { Api } from "./api";
+import type * as T from "./types";
+
+const attendre = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+const maintenant = () => new Date().toISOString().slice(0, 19);
+const jour = (decalage: number) => new Date(Date.now() + decalage * 86_400_000).toISOString().slice(0, 10);
+
+const premierFait = () => new URLSearchParams(location.search).get("premier") !== "1" || sessionStorage.getItem("essai:premier") === "1";
+
+const profil: T.Profil = {
+  prenom: "Marie",
+  nom: "Exemple",
+  commune: "Nouméa",
+  courriels: ["marie@exemple.nc", "m.exemple@exemple.com"],
+  pseudos: ["marie_ex"],
+  services: ["google", "facebook", "whatsapp", "banque"],
+  territoire: "nc",
+};
+
+const fuites: T.Fuite[] = [
+  { courriel: "marie@exemple.nc", nom: "BoutiqueFictive", titre: "Boutique fictive", domaine: "boutique-fictive.example", date: "2024-03-02", donnees: ["Adresses de courriel", "Mots de passe", "Noms"], description: "In March 2024, a fictitious shop suffered a data breach.", verifiee: true, etat: "a-traiter", vue_le: jour(-2) },
+  { courriel: "marie@exemple.nc", nom: "ForumFictif", titre: "Forum fictif", domaine: "forum-fictif.example", date: "2019-07-14", donnees: ["Adresses de courriel", "Numéros de téléphone"], description: "", verifiee: true, etat: "a-traiter", vue_le: jour(-2) },
+  { courriel: "m.exemple@exemple.com", nom: "JeuFictif", titre: "Jeu fictif", domaine: "", date: "2016-01-20", donnees: ["Adresses de courriel", "Pseudos"], description: "", verifiee: false, etat: "traitee", vue_le: jour(-40) },
+];
+const verifications: Record<string, string> = { "marie@exemple.nc": `${jour(-2)}T08:30:00` };
+
+const services: [string, string][] = [
+  ["google", "Google (Gmail, YouTube)"], ["microsoft", "Microsoft (Outlook, Office)"], ["apple", "Apple (iCloud)"], ["facebook", "Facebook"],
+  ["instagram", "Instagram"], ["whatsapp", "WhatsApp"], ["tiktok", "TikTok"], ["linkedin", "LinkedIn"], ["x", "X"], ["banque", "Banque en ligne"],
+];
+
+const themes: T.Theme[] = [
+  { id: "mots-de-passe", titre: "Mots de passe", ordre: 1, intro: "Un mot de passe par service, rangé dans un gestionnaire.", fiches: [
+    { id: "gestionnaire", titre: "Installer un gestionnaire de mots de passe", services: [], risque: "Un même mot de passe partout ouvre tous vos comptes quand l’un d’eux fuit.", geste: "Installez un gestionnaire et laissez-le créer vos mots de passe.", chemin: "", lien: "https://cyber.gouv.fr/", verifie: jour(-20) },
+    { id: "mdp-google", titre: "Changer le mot de passe Google s’il a servi ailleurs", services: ["google"], risque: "Votre boîte de courriel permet de réinitialiser tous vos autres comptes.", geste: "Choisissez un mot de passe long et unique.", chemin: "Compte Google, Sécurité, Mot de passe", lien: "https://myaccount.google.com/security", verifie: "" },
+  ] },
+  { id: "double-authentification", titre: "Double authentification", ordre: 2, intro: "Un second facteur bloque la plupart des prises de compte.", fiches: [
+    { id: "2fa-google", titre: "Activer la validation en deux étapes sur Google", services: ["google"], risque: "Un mot de passe volé suffit à entrer.", geste: "Activez la validation en deux étapes avec une application.", chemin: "Compte Google, Sécurité, Validation en deux étapes", lien: "https://myaccount.google.com/signinoptions/two-step-verification", verifie: jour(-30) },
+    { id: "2fa-facebook", titre: "Activer l’authentification à deux facteurs sur Facebook", services: ["facebook"], risque: "Les comptes Facebook volés servent aux arnaques auprès de vos proches.", geste: "Activez-la avec une application d’authentification.", chemin: "Paramètres, Espace Comptes, Mot de passe et sécurité", lien: "https://accountscenter.facebook.com/password_and_security", verifie: "" },
+    { id: "2fa-whatsapp", titre: "Activer la vérification en deux étapes sur WhatsApp", services: ["whatsapp"], risque: "Un code reçu par SMS et transmis à un escroc lui donne votre compte.", geste: "Choisissez un code PIN à six chiffres.", chemin: "Paramètres, Compte, Validation en deux étapes", lien: "", verifie: "" },
+    { id: "2fa-tiktok", titre: "Activer la vérification en deux étapes sur TikTok", services: ["tiktok"], risque: "", geste: "", chemin: "", lien: "", verifie: "" },
+  ] },
+];
+const etatsHygiene: Record<string, T.EtatFiche> = { gestionnaire: { etat: "fait", le: jour(-10) } };
+
+const recherches: T.Recherche[] = [
+  { groupe: "Votre nom", titre: "\"Marie Exemple\"", moteur: "Google", adresse: "https://www.google.com/search?q=%22Marie+Exemple%22" },
+  { groupe: "Votre nom", titre: "\"Marie Exemple\"", moteur: "Bing", adresse: "https://www.bing.com/search?q=%22Marie+Exemple%22" },
+  { groupe: "Votre nom", titre: "\"Marie Exemple\" Nouméa", moteur: "Google", adresse: "https://www.google.com/search?q=%22Marie+Exemple%22+Noum%C3%A9a" },
+  { groupe: "Vos pseudos", titre: "\"marie_ex\"", moteur: "DuckDuckGo", adresse: "https://duckduckgo.com/?q=%22marie_ex%22" },
+  { groupe: "Outils des moteurs", titre: "Résultats vous concernant (Google)", moteur: "Google", adresse: "https://myactivity.google.com/results-about-you" },
+  { groupe: "Vos photos", titre: "Recherche par image", moteur: "Google Lens", adresse: "https://lens.google.com/" },
+];
+
+let trouvailles: T.Trouvaille[] = [
+  { id: "t1", adresse: "https://annuaire-fictif.example/marie-exemple", montre: ["Adresse postale", "Numéro de téléphone"], souhait: "retirer", etat: "demandee", demandee_le: jour(-45), notes: "Formulaire de contact du site rempli.", ajoutee_le: jour(-50) },
+];
+
+const courriers: T.Courriers = {
+  fondement: {
+    metropole: "En application de l’article 17 du règlement général sur la protection des données (RGPD)",
+    nc: "En application de la loi n° 78-17 du 6 janvier 1978 relative à l’informatique, aux fichiers et aux libertés, applicable en Nouvelle-Calédonie",
+  },
+  modeles: [
+    { id: "retrait-site", titre: "Demande de retrait à un site", destinataire: "le responsable du site (mentions légales)", objet: "Demande d’effacement de données personnelles", corps: "Madame, Monsieur,\n\n{fondement}, je vous demande d’effacer les données me concernant ({donnees}) publiées à l’adresse {adresse_page}.\n\nJe vous remercie de me répondre dans un délai d’un mois.\n\n{nom}" },
+    { id: "dereferencement-moteur", titre: "Demande de déréférencement", destinataire: "le moteur de recherche, par son formulaire", objet: "Demande de déréférencement", corps: "Je demande le déréférencement de la page {adresse_page}, qui affiche {donnees}.\n\n{nom}" },
+    { id: "relance-un-mois", titre: "Relance après un mois", destinataire: "le responsable du site", objet: "Relance : demande d’effacement du {date}", corps: "Madame, Monsieur,\n\nLe {date}, je vous ai demandé d’effacer mes données publiées à l’adresse {adresse_page}. Sans réponse de votre part, je vous relance.\n\n{nom}" },
+  ],
+  recours: [
+    { territoire: "tous", titre: "Plainte auprès de la CNIL", texte: "Sans réponse après un mois, vous pouvez adresser une plainte en ligne à la CNIL.", lien: "https://www.cnil.fr/fr/plaintes", verifie: "" },
+    { territoire: "nc", titre: "Signaler un contenu illicite", texte: "Un contenu manifestement illicite se signale sur la plateforme Pharos.", lien: "https://www.internet-signalement.gouv.fr/", verifie: "" },
+  ],
+};
+
+const historique: T.Historique[] = [
+  { genre: "entreprise", cle: "1234567", titre: "Boulangerie du Lagon", le: `${jour(-1)}T10:00:00` },
+  { genre: "domaine", cle: "exemple.nc", titre: "exemple.nc", le: `${jour(-3)}T14:00:00` },
+];
+
+const journal: T.EntreeJournal[] = [
+  { heure: `${jour(-1)}T10:00:01`, source: "RIDET", adresse: "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/entreprises-actives-au-ridet/records?where=rid7%3D%221234567%22", resultat: "200", duree_ms: 412 },
+  { heure: `${jour(-1)}T10:00:02`, source: "Have I Been Pwned", adresse: "https://haveibeenpwned.com/api/v3/breachedaccount/marie%40exemple.nc (clé masquée)", resultat: "200", duree_ms: 380 },
+  { heure: `${jour(-1)}T10:00:03`, source: "crt.sh", adresse: "https://crt.sh/?q=exemple.nc&output=json", resultat: "délai dépassé", duree_ms: 60000 },
+];
+
+const ficheNc: T.FicheEntreprise = {
+  pays: "nc", numero: "1234567", denomination: "Boulangerie du Lagon", sigle: "BDL", enseignes: ["Le Pain du Lagon", "Lagon Express"], forme: "Société à responsabilité limitée",
+  date_creation: "", date_fermeture: "", etat: "active", activite: "Boulangerie et boulangerie-pâtisserie", lieu: "Nouméa, Province Sud", effectif: "",
+  entrepreneur_individuel: false,
+  etablissements: [
+    { numero: "1234567.001", libelle: "Le Pain du Lagon", lieu: "Nouméa", actif: true, siege: true },
+    { numero: "1234567.002", libelle: "Lagon Express", lieu: "Dumbéa", actif: true, siege: false },
+  ],
+  dirigeants: [], annonces: [],
+  sources: [{ nom: "RIDET (ISEE, données ouvertes)", lien: "https://data.gouv.nc/", lu_le: maintenant(), erreur: "" }],
+  constats: [
+    { niveau: "en-ordre", titre: "Entreprise active au RIDET", detail: "Elle figure parmi les entreprises actives publiées par l’ISEE.", source: "RIDET" },
+    { niveau: "information", titre: "Date de création non publiée", detail: "Le RIDET en données ouvertes ne publie pas la date de création.", source: "RIDET" },
+  ],
+  lu_le: maintenant(),
+};
+
+const ficheFr: T.FicheEntreprise = {
+  pays: "france", numero: "123456782", denomination: "Atelier Fictif", sigle: "", enseignes: [], forme: "Société par actions simplifiée",
+  date_creation: jour(-120), date_fermeture: "", etat: "active", activite: "Commerce de détail", lieu: "Lyon (69003)", effectif: "Aucun salarié",
+  entrepreneur_individuel: false, etablissements: [{ numero: "12345678200015", libelle: "Siège", lieu: "Lyon", actif: true, siege: true }],
+  dirigeants: [{ nom: "Société Mère Fictive", qualite: "Président", personne_morale: true }],
+  annonces: [{ date: jour(-118), famille: "Immatriculation", nature: "Création", tribunal: "Greffe du tribunal de commerce de Lyon", lien: "https://www.bodacc.fr/" }],
+  sources: [{ nom: "Recherche d’entreprises", lien: "https://recherche-entreprises.api.gouv.fr/", lu_le: maintenant(), erreur: "" }, { nom: "BODACC", lien: "https://bodacc-datadila.opendatasoft.com/", lu_le: maintenant(), erreur: "" }],
+  constats: [{ niveau: "a-surveiller", titre: "Créée il y a 4 mois", detail: "Une société très récente n’a pas d’historique : demandez des références.", source: "Recherche d’entreprises" }],
+  lu_le: maintenant(),
+};
+
+function reconnaitre(s: string): T.Requete {
+  const t = s.trim();
+  const c = t.replace(/[\s.]/g, "");
+  if (/^\d{7}$/.test(c)) return { type: "ridet", valeur: { entreprise: c, etablissement: null } };
+  if (/^\d{10}$/.test(c)) return { type: "ridet", valeur: { entreprise: c.slice(0, 7), etablissement: c.slice(7) } };
+  if (/^\d{9}$/.test(c)) return { type: "siren", valeur: c };
+  if (/^\d{14}$/.test(c)) return { type: "siret", valeur: c };
+  if (/\n/.test(t) && /^(received|from|subject):/im.test(t)) return { type: "en-tetes", valeur: t };
+  if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(t)) return { type: "courriel", valeur: t };
+  const d = t.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(d)) return { type: "domaine", valeur: d.toLowerCase() };
+  return { type: "nom", valeur: t };
+}
+
+export const api: Api = {
+  etatInitial: async () => {
+    await attendre(20);
+    const tout = themes.flatMap((t) => t.fiches).filter((f) => !f.services.length || f.services.some((s) => profil.services.includes(s)));
+    return {
+      version: "essai", premier_lancement_fait: premierFait(), profil: structuredClone(profil), services, a_cle_hibp: true,
+      fuites_a_traiter: fuites.filter((f) => f.etat !== "traitee").length, derniere_verification: Object.values(verifications).sort().pop() ?? "",
+      hygiene_faites: tout.filter((f) => etatsHygiene[f.id]?.etat === "fait").length, hygiene_total: tout.length, historique: structuredClone(historique),
+    };
+  },
+  terminerPremierLancement: async () => void sessionStorage.setItem("essai:premier", "1"),
+  profilEnregistrer: async (p) => (Object.assign(profil, p), structuredClone(profil)),
+  fuitesVerifier: async () => {
+    await attendre(400);
+    return profil.courriels.map((c) => ((verifications[c] = maintenant()), { courriel: c, statut: "verifiee" as const, message: "", nouvelles: 0 }));
+  },
+  fuitesListe: async () => ({ fuites: structuredClone(fuites), verifications: { ...verifications }, a_cle_hibp: true }),
+  fuiteMarquer: async (courriel, nom, etat) => {
+    const f = fuites.find((x) => x.courriel === courriel && x.nom === nom);
+    if (f) f.etat = etat;
+  },
+  motDePasseVerifier: async (m) => (await attendre(), m === "motdepasse" || m === "123456" ? 1_234_567 : 0),
+  hygieneLire: async () => ({ themes: structuredClone(themes), etats: structuredClone(etatsHygiene), services: [...profil.services] }),
+  hygieneMarquer: async (id, etat) => void (etatsHygiene[id] = { etat, le: maintenant() }),
+  recherchesLire: async () => structuredClone(recherches),
+  trouvaillesLire: async () => ({ trouvailles: structuredClone(trouvailles), courriers, territoire: profil.territoire, nom: `${profil.prenom} ${profil.nom}`.trim() }),
+  trouvailleEnregistrer: async (t) => {
+    const n = { ...t, id: t.id || `t${Date.now()}`, ajoutee_le: t.ajoutee_le || jour(0) };
+    trouvailles = [n, ...trouvailles.filter((x) => x.id !== n.id)];
+    return n;
+  },
+  trouvailleSupprimer: async (id) => void (trouvailles = trouvailles.filter((x) => x.id !== id)),
+  reconnaitre: async (s) => reconnaitre(s),
+  entrepriseChercher: async (nom) => {
+    await attendre(300);
+    if (/^zzz/i.test(nom)) return { candidats: [], erreurs: [] };
+    return {
+      candidats: [
+        { pays: "nc", numero: "1234567", denomination: "Boulangerie du Lagon", lieu: "Nouméa", activite: "Boulangerie", actif: true },
+        { pays: "france", numero: "123456782", denomination: "Atelier Fictif", lieu: "Lyon (69003)", activite: "Commerce de détail", actif: true },
+      ],
+      erreurs: [],
+    };
+  },
+  entrepriseFiche: async (saisie) => {
+    await attendre(300);
+    const c = saisie.replace(/\D/g, "");
+    if (c.length >= 9 && c.startsWith("123456782")) return structuredClone(ficheFr);
+    if (c.length <= 10 && c.startsWith("1234567")) return structuredClone(ficheNc);
+    throw "Numéro absent des entreprises actives du RIDET";
+  },
+  domaineEnregistrement: async () => (await attendre(200), {
+    source: "whois", creation: "2012-05-03", expiration: jour(40), mise_a_jour: "2025-05-03", registraire: "OPT-NC", titulaire: "Boulangerie du Lagon",
+    serveurs_noms: ["ns1.exemple.nc", "ns2.exemple.nc"], statuts: [],
+    constats: [{ niveau: "a-surveiller", titre: "Expire dans 40 jours", detail: "Un domaine non renouvelé peut être racheté par un tiers.", source: "WHOIS" }], lu_le: maintenant(),
+  }),
+  domaineDns: async () => (await attendre(150), {
+    ipv4: ["203.0.113.10"], ipv6: [], mx: ["10 mx.exemple.nc"], ns: ["ns1.exemple.nc"], spf: "v=spf1 mx -all", dmarc: "v=DMARC1; p=none", caa: [], hebergeur: "Hébergeur fictif, NC",
+    constats: [{ niveau: "a-surveiller", titre: "DMARC en mode observation", detail: "La politique p=none ne bloque pas les courriels usurpant ce domaine.", source: "DNS" }], lu_le: maintenant(),
+  }),
+  domaineCertificats: async () => {
+    await attendre(600);
+    throw "crt.sh ne répond pas (502). Réessayez plus tard.";
+  },
+  domaineSite: async (d) => (await attendre(250), {
+    adresse: `https://${d}`, adresse_finale: `https://www.${d}/`, statut: 200, https: true, http_redirige: true, redirection_externe: "", titre: "Boulangerie du Lagon, Nouméa",
+    certificat: { emetteur: "Let's Encrypt", sujet: `CN=${d}`, debut: jour(-30), fin: jour(60), noms: [d, `www.${d}`] },
+    en_tetes: [
+      { nom: "strict-transport-security", present: true, valeur: "max-age=31536000", role: "Impose HTTPS" },
+      { nom: "content-security-policy", present: false, valeur: "", role: "Limite les scripts chargés" },
+    ],
+    mentions_legales: `https://www.${d}/mentions-legales`, numeros: [{ genre: "ridet", valeur: "1234567", valide: true }],
+    constats: [{ niveau: "en-ordre", titre: "Mentions légales trouvées", detail: "Elles citent le RIDET 1 234 567.", source: "Site" }], lu_le: maintenant(),
+  }),
+  domaineVariantes: async (d) => (await attendre(500), [{ domaine: d.replace(".", "-nc."), genre: "Trait d’union ajouté", ipv4: ["198.51.100.7"] }]),
+  courrielAnalyser: async (s) => {
+    await attendre(200);
+    const adresse = /[^\s<]+@[^\s>]+/.exec(s)?.[0] ?? s;
+    return {
+      expediteur: adresse, domaine: adresse.split("@")[1] ?? "", repondre_a: /reply-to:\s*(.+)/i.exec(s)?.[1] ?? "", chemin_retour: "", spf: /spf=(\w+)/.exec(s)?.[1] ?? "",
+      dkim: /dkim=(\w+)/.exec(s)?.[1] ?? "", dmarc: /dmarc=(\w+)/.exec(s)?.[1] ?? "", relais: (s.match(/^received:/gim) ?? []).length,
+      constats: [{ niveau: "information", titre: "Adresse seule", detail: "Collez les en-têtes complets pour vérifier l’authentification du message.", source: "Reflet" }],
+    };
+  },
+  historiqueEffacer: async () => void historique.splice(0),
+  reglagesLire: async () => ({ conservation_jours: 7, a_cle_hibp: true, taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "haveibeenpwned.com"] }),
+  reglagesConservation: async () => {},
+  cleHibpEnregistrer: async () => {},
+  cleHibpTester: async () => "Clé valide : abonnement actif",
+  journalLire: async () => structuredClone(journal),
+  journalEffacer: async () => void journal.splice(0),
+  donneesExporter: async () => "C:\\Users\\vous\\Documents\\Reflet\\reflet-export.json",
+  donneesImporter: async () => {},
+  toutEffacer: async () => {},
+  rapportEnregistrer: async (nom) => `C:\\Users\\vous\\Documents\\Reflet\\${nom}.html`,
+  ouvrirLien: async () => {},
+  ouvrirFichier: async () => {},
+  montrerDossier: async () => {},
+};

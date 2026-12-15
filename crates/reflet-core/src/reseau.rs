@@ -1,0 +1,311 @@
+//! Tout ce qui sort de l'ordinateur passe par ici : liste blanche des hôtes, délais, journal des
+//! requêtes (spec 008). Aucune clé ni aucun mot de passe n'entre dans le journal.
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+use crate::Erreur;
+
+/// Hôtes fixes joignables (`docs/PLAN.md` § 5). Le domaine analysé par la fiche domaine et les
+/// serveurs RDAP de l'amorce de l'IANA s'y ajoutent au cas par cas ([`Autorisation`]).
+pub const HOTES_FIXES: &[&str] = &[
+    "haveibeenpwned.com",
+    "api.pwnedpasswords.com",
+    "data.gouv.nc",
+    "recherche-entreprises.api.gouv.fr",
+    "bodacc-datadila.opendatasoft.com",
+    "data.iana.org",
+    "rdap.org",
+    "rdap.arin.net",
+    "rdap.db.ripe.net",
+    "rdap.apnic.net",
+    "rdap.lacnic.net",
+    "rdap.afrinic.net",
+    "crt.sh",
+    "whois.iana.org",
+];
+
+/// Sources qui ont droit à 60 s au lieu de 25.
+pub const SOURCES_LENTES: &[&str] = &["crt.sh (transparence des certificats)"];
+
+/// Une requête envoyée, telle que le journal la montre.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct EntreeJournal {
+    /// Date et heure locales, ISO 8601.
+    pub heure: String,
+    pub source: String,
+    /// Adresse appelée, clés masquées.
+    pub adresse: String,
+    /// « 200 », « refusée : hôte hors liste », « délai dépassé »…
+    pub resultat: String,
+    pub duree_ms: u64,
+}
+
+/// Journal partagé, plafonné à 500 entrées.
+#[derive(Debug, Clone, Default)]
+pub struct Journal(Arc<Mutex<Vec<EntreeJournal>>>);
+
+impl Journal {
+    pub const PLAFOND: usize = 500;
+
+    pub fn noter(&self, source: &str, adresse: &str, resultat: &str, duree: Duration) {
+        let entree = EntreeJournal {
+            heure: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
+            source: source.to_string(),
+            adresse: masquer(adresse),
+            resultat: resultat.to_string(),
+            duree_ms: u64::try_from(duree.as_millis()).unwrap_or(u64::MAX),
+        };
+        if let Ok(mut liste) = self.0.lock() {
+            liste.push(entree);
+            let trop = liste.len().saturating_sub(Self::PLAFOND);
+            if trop > 0 {
+                liste.drain(..trop);
+            }
+        }
+    }
+
+    pub fn entrees(&self) -> Vec<EntreeJournal> {
+        self.0.lock().map(|l| l.clone()).unwrap_or_default()
+    }
+
+    pub fn remplacer(&self, entrees: Vec<EntreeJournal>) {
+        if let Ok(mut liste) = self.0.lock() {
+            *liste = entrees;
+        }
+    }
+
+    pub fn vider(&self) {
+        self.remplacer(Vec::new());
+    }
+}
+
+/// Masque les paramètres sensibles d'une adresse (`key`, `apikey`, `token`, `password`).
+pub fn masquer(adresse: &str) -> String {
+    let Ok(mut url) = url::Url::parse(adresse) else { return adresse.to_string() };
+    let paires: Vec<(String, String)> = url
+        .query_pairs()
+        .map(|(k, v)| {
+            let sensible = ["key", "apikey", "api_key", "token", "password", "motdepasse"]
+                .iter()
+                .any(|s| k.eq_ignore_ascii_case(s));
+            (k.into_owned(), if sensible { "•••".to_string() } else { v.into_owned() })
+        })
+        .collect();
+    if paires.is_empty() {
+        return url.to_string();
+    }
+    url.query_pairs_mut().clear().extend_pairs(paires);
+    url.to_string()
+}
+
+/// Hôte de plus, autorisé le temps d'une analyse (domaine analysé, serveur RDAP d'un registre).
+#[derive(Debug, Clone, Default)]
+pub struct Autorisation {
+    pub hotes: Vec<String>,
+}
+
+impl Autorisation {
+    pub fn avec(hotes: impl IntoIterator<Item = String>) -> Self {
+        Self { hotes: hotes.into_iter().map(|h| h.to_ascii_lowercase()).collect() }
+    }
+
+    pub fn permet(&self, hote: &str) -> bool {
+        let hote = hote.to_ascii_lowercase();
+        HOTES_FIXES.contains(&hote.as_str()) || self.hotes.contains(&hote)
+    }
+}
+
+/// Réponse lue : statut, en-têtes utiles, corps (plafonné), certificat présenté.
+#[derive(Debug, Clone, Default)]
+pub struct Reponse {
+    pub statut: u16,
+    pub adresse_finale: String,
+    pub entetes: Vec<(String, String)>,
+    pub corps: String,
+    pub certificat: Option<Vec<u8>>,
+}
+
+impl Reponse {
+    pub fn entete(&self, nom: &str) -> Option<&str> {
+        self.entetes.iter().find(|(k, _)| k.eq_ignore_ascii_case(nom)).map(|(_, v)| v.as_str())
+    }
+}
+
+/// Client HTTP de Reflet : une requête à la fois par appel, journalisée.
+#[derive(Clone)]
+pub struct Client {
+    http: reqwest::Client,
+    /// Pour les sources lentes (crt.sh) : 60 s.
+    lent: reqwest::Client,
+    pub journal: Journal,
+}
+
+pub const AGENT: &str = concat!("Reflet/", env!("CARGO_PKG_VERSION"), " (+https://github.com/gharel/reflet)");
+const CORPS_MAX: usize = 3 * 1024 * 1024;
+
+impl Client {
+    pub fn nouveau(journal: Journal) -> Result<Self, Erreur> {
+        let http = reqwest::Client::builder()
+            .user_agent(AGENT)
+            .timeout(Duration::from_secs(25))
+            .connect_timeout(Duration::from_secs(8))
+            .redirect(reqwest::redirect::Policy::none())
+            .tls_info(true)
+            .build()
+            .map_err(|e| Erreur::Reseau(e.to_string()))?;
+        let lent = reqwest::Client::builder()
+            .user_agent(AGENT)
+            .timeout(Duration::from_secs(60))
+            .connect_timeout(Duration::from_secs(10))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|e| Erreur::Reseau(e.to_string()))?;
+        Ok(Self { http, lent, journal })
+    }
+
+    /// GET avec en-têtes ; suit au plus 5 redirections, chacune vers un hôte autorisé.
+    pub async fn get(
+        &self,
+        source: &str,
+        adresse: &str,
+        entetes: &[(&str, &str)],
+        autorisation: &Autorisation,
+    ) -> Result<Reponse, Erreur> {
+        let mut courante = adresse.to_string();
+        for _ in 0..=5 {
+            let reponse = self.un_get(source, &courante, entetes, autorisation).await?;
+            if (300..400).contains(&reponse.statut)
+                && let Some(cible) = reponse.entete("location")
+            {
+                {
+                    let base = url::Url::parse(&courante).map_err(|e| Erreur::Entree(e.to_string()))?;
+                    let suivante = base.join(cible).map_err(|e| Erreur::Entree(e.to_string()))?;
+                    let hote = suivante.host_str().unwrap_or_default().to_string();
+                    if !autorisation.permet(&hote) {
+                        return Err(Erreur::Redirection { vers: suivante.to_string() });
+                    }
+                    courante = suivante.to_string();
+                    continue;
+                }
+            }
+            return Ok(reponse);
+        }
+        Err(Erreur::Reseau("trop de redirections".into()))
+    }
+
+    async fn un_get(
+        &self,
+        source: &str,
+        adresse: &str,
+        entetes: &[(&str, &str)],
+        autorisation: &Autorisation,
+    ) -> Result<Reponse, Erreur> {
+        let url = url::Url::parse(adresse).map_err(|e| Erreur::Entree(e.to_string()))?;
+        if url.scheme() != "https" && url.scheme() != "http" {
+            return Err(Erreur::Entree(format!("adresse non web : {adresse}")));
+        }
+        let hote = url.host_str().unwrap_or_default().to_string();
+        if !autorisation.permet(&hote) {
+            self.journal.noter(source, adresse, "refusée : hôte hors liste", Duration::ZERO);
+            return Err(Erreur::HoteRefuse(hote));
+        }
+        let debut = Instant::now();
+        let client = if SOURCES_LENTES.contains(&source) { &self.lent } else { &self.http };
+        let mut requete = client.get(url.clone());
+        for (k, v) in entetes {
+            requete = requete.header(*k, *v);
+        }
+        let envoi = requete.send().await;
+        let mut reponse = match envoi {
+            Ok(r) => r,
+            Err(e) => {
+                let motif =
+                    if e.is_timeout() { "délai dépassé".to_string() } else { "échec de connexion".to_string() };
+                self.journal.noter(source, adresse, &motif, debut.elapsed());
+                return Err(Erreur::Reseau(format!("{motif} ({hote})")));
+            }
+        };
+        let statut = reponse.status().as_u16();
+        let certificat =
+            reponse.extensions().get::<reqwest::tls::TlsInfo>().and_then(|t| t.peer_certificate()).map(<[u8]>::to_vec);
+        let entetes_lus: Vec<(String, String)> = reponse
+            .headers()
+            .iter()
+            .map(|(k, v)| (k.as_str().to_string(), String::from_utf8_lossy(v.as_bytes()).into_owned()))
+            .collect();
+        let mut corps = Vec::new();
+        while let Ok(Some(morceau)) = reponse.chunk().await {
+            corps.extend_from_slice(&morceau);
+            if corps.len() > CORPS_MAX {
+                corps.truncate(CORPS_MAX);
+                break;
+            }
+        }
+        self.journal.noter(source, adresse, &statut.to_string(), debut.elapsed());
+        Ok(Reponse {
+            statut,
+            adresse_finale: url.to_string(),
+            entetes: entetes_lus,
+            corps: String::from_utf8_lossy(&corps).into_owned(),
+            certificat,
+        })
+    }
+
+    /// GET d'un JSON sur un hôte fixe ; une réponse hors 2xx devient une erreur.
+    pub async fn json<T: serde::de::DeserializeOwned>(
+        &self,
+        source: &str,
+        adresse: &str,
+        entetes: &[(&str, &str)],
+    ) -> Result<T, Erreur> {
+        self.json_avec(source, adresse, entetes, &Autorisation::default()).await
+    }
+
+    pub async fn json_avec<T: serde::de::DeserializeOwned>(
+        &self,
+        source: &str,
+        adresse: &str,
+        entetes: &[(&str, &str)],
+        autorisation: &Autorisation,
+    ) -> Result<T, Erreur> {
+        let mut tous = vec![("accept", "application/json")];
+        tous.extend_from_slice(entetes);
+        let r = self.get(source, adresse, &tous, autorisation).await?;
+        if !(200..300).contains(&r.statut) {
+            return Err(Erreur::Statut { origine: source.to_string(), statut: r.statut });
+        }
+        serde_json::from_str(&r.corps).map_err(|e| Erreur::Format(format!("{source} : {e}")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn masque_les_cles() {
+        let m = masquer("https://exemple.org/a?q=bonjour&apikey=secret");
+        assert!(m.contains("q=bonjour"));
+        assert!(!m.contains("secret"));
+    }
+
+    #[test]
+    fn liste_blanche() {
+        let a = Autorisation::avec(["exemple.nc".to_string()]);
+        assert!(a.permet("crt.sh"));
+        assert!(a.permet("EXEMPLE.nc"));
+        assert!(!a.permet("evil.com"));
+    }
+
+    #[test]
+    fn journal_plafonne() {
+        let j = Journal::default();
+        for i in 0..(Journal::PLAFOND + 10) {
+            j.noter("essai", &format!("https://crt.sh/{i}"), "200", Duration::ZERO);
+        }
+        assert_eq!(j.entrees().len(), Journal::PLAFOND);
+    }
+}

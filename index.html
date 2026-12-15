@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#ffffff">
+<title>Reflet</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<a class="evitement" href="#contenu-principal">Aller au contenu</a>
+<div class="app">
+  <aside class="laterale" aria-label="Navigation">
+    <div class="marque"><img class="marque__icone" src="/favicon.svg" alt="">Reflet</div>
+    <nav class="nav" id="nav" aria-label="Écrans"></nav>
+    <div class="laterale__bas">
+      <nav class="nav" id="nav-bas" aria-label="Réglages"></nav>
+    </div>
+  </aside>
+  <div class="contenu">
+    <header class="entete">
+      <div class="entete__ligne">
+        <div class="marque marque--etroite"><img class="marque__icone" src="/favicon.svg" alt="">Reflet</div>
+        <div class="entete__actions">
+          <button type="button" id="bouton-theme" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Thème"></button>
+        </div>
+      </div>
+    </header>
+    <main id="contenu-principal" tabindex="-1"></main>
+    <footer class="pied">Vos données restent sur cet ordinateur. Reflet <span id="version"></span>.</footer>
+  </div>
+</div>
+<div id="annonce" class="annonce" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

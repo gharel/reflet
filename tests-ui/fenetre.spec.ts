@@ -1,0 +1,132 @@
+// La fenêtre de Reflet avec le faux cœur (src/api-simulee.ts) : parcours, garde-fous,
+// accessibilité à 960 et 1440 px, en clair et en sombre.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+const erreursConsole = (page: Page) => {
+  const erreurs: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") erreurs.push(m.text());
+  });
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  return erreurs;
+};
+
+const deborde = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+
+async function axe(page: Page) {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined))));
+  const r = await new AxeBuilder({ page }).analyze();
+  return r.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target).join(" | ")}`);
+}
+
+const ECRANS = [
+  ["accueil", "Bonjour Marie"],
+  ["profil", "Mon profil"],
+  ["fuites", "Fuites de données"],
+  ["web", "Ce que le web montre"],
+  ["hygiene", "Hygiène numérique"],
+  ["recherche", "Rechercher une entreprise ou un domaine"],
+  ["entreprise/1234567", "Boulangerie du Lagon"],
+  ["entreprise/123456782", "Atelier Fictif"],
+  ["domaine/exemple.nc", "exemple.nc"],
+  ["courriel", "Vérifier un courriel"],
+  ["rapports", "Rapports"],
+  ["reglages", "Réglages"],
+  ["journal", "Journal des requêtes"],
+] as const;
+
+for (const largeur of [960, 1440]) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`chaque écran, ${largeur} px, ${theme === "light" ? "clair" : "sombre"} : accessible, sans débordement`, async ({ page }) => {
+      const erreurs = erreursConsole(page);
+      await page.setViewportSize({ width: largeur, height: 900 });
+      await page.addInitScript((t) => localStorage.setItem("skazy-outils:theme", JSON.stringify(t)), theme);
+      for (const [ancre, titre] of ECRANS) {
+        await page.goto(`/#${ancre}`);
+        await expect(page.getByRole("heading", { level: 1, name: titre })).toBeVisible();
+        await expect(page.locator(".etat-chargement")).toHaveCount(0);
+        expect(await deborde(page), `débordement sur ${ancre}`).toBe(false);
+        expect(await axe(page), `axe sur ${ancre}`).toEqual([]);
+      }
+      expect(erreurs).toEqual([]);
+    });
+  }
+}
+
+test("premier lancement : trois étapes, puis l’accueil", async ({ page }) => {
+  await page.goto("/?premier=1#fuites");
+  await expect(page.getByRole("heading", { level: 1, name: "Bienvenue dans Reflet" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ce que Reflet ne fait pas" })).toBeVisible();
+  await expect(page.locator("main")).toContainText("ne cherche pas d’informations sur une autre personne");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bonjour Marie" })).toBeVisible();
+});
+
+test("la recherche reconnaît un RIDET, un domaine, un nom", async ({ page }) => {
+  await page.goto("/#recherche");
+  await page.getByLabel("Nom, numéro, site ou domaine").fill("1 234 567");
+  await page.getByRole("button", { name: "Rechercher" }).click();
+  await expect(page).toHaveURL(/#entreprise\/1234567$/);
+  await expect(page.getByText("Entreprise active au RIDET")).toBeVisible();
+  await page.goto("/#recherche");
+  await page.getByLabel("Nom, numéro, site ou domaine").fill("https://www.exemple.nc/contact");
+  await page.getByRole("button", { name: "Rechercher" }).click();
+  await expect(page).toHaveURL(/#domaine\/exemple\.nc$/);
+  await page.goto("/#recherche");
+  await page.getByLabel("Nom, numéro, site ou domaine").fill("boulangerie");
+  await page.getByRole("button", { name: "Rechercher" }).click();
+  await expect(page.getByRole("link", { name: "Boulangerie du Lagon" })).toBeVisible();
+});
+
+test("fiche domaine : une source en panne n’empêche pas les autres", async ({ page }) => {
+  await page.goto("/#domaine/exemple.nc");
+  await expect(page.getByText("DMARC en mode observation")).toBeVisible();
+  await expect(page.getByText("Historique des certificats : source indisponible")).toBeVisible();
+  await expect(page.getByRole("link", { name: "RIDET 1 234 567" })).toBeVisible();
+});
+
+test("hygiène : marquer une fiche comme faite", async ({ page }) => {
+  await page.goto("/#hygiene");
+  const fiche = page.locator('details[data-id="2fa-facebook"]');
+  await fiche.locator("summary").click();
+  await fiche.getByRole("radio", { name: "Fait" }).click();
+  await expect(page.locator('details[data-id="2fa-facebook"]')).toHaveAttribute("data-etat", "fait");
+  await expect(page.locator('details[data-id="2fa-tiktok"]')).toHaveAttribute("data-etat", "sans-objet");
+});
+
+test("mot de passe : jamais gardé dans le champ ni affiché", async ({ page }) => {
+  await page.goto("/#fuites");
+  await page.getByLabel("Mot de passe à vérifier").fill("motdepasse");
+  await page.getByRole("button", { name: "Vérifier", exact: true }).click();
+  await expect(page.locator("#resultat-mdp")).toContainText("Trouvé dans");
+  await expect(page.getByLabel("Mot de passe à vérifier")).toHaveValue("");
+  await expect(page.locator("body")).not.toContainText("motdepasse");
+});
+
+test("courrier de retrait : rempli avec le fondement néo-calédonien", async ({ page }) => {
+  await page.goto("/#web");
+  await page.getByRole("button", { name: "Préparer un courrier" }).click();
+  const c = page.locator(".courrier");
+  // Demande déjà envoyée : le modèle proposé est la relance.
+  await expect(c).toContainText("Relance");
+  await page.getByLabel("Modèle").selectOption("retrait-site");
+  await expect(c).toContainText("applicable en Nouvelle-Calédonie");
+  await expect(c).toContainText("Marie Exemple");
+  await expect(c).not.toContainText("{");
+});
+
+test("thème : trois états, mémorisés", async ({ page }) => {
+  await page.goto("/");
+  const b = page.locator("#bouton-theme");
+  await b.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await b.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await b.click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+});
