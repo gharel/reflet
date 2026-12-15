@@ -5,7 +5,7 @@
 - **Moi** : vos adresses de courriel dans les fuites de données connues, ce qu’un inconnu trouve en tapant votre nom ou vos pseudos, et un parcours de réglages pour réduire votre exposition, compte par compte ;
 - **Entreprises et domaines** : qui se cache derrière une société, un site ou l’expéditeur d’un courriel, avant de signer ou de payer, en Nouvelle-Calédonie (RIDET) comme en France (SIRENE, BODACC).
 
-Windows 11 x64. Licence MIT.
+Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://gharel.github.io/reflet/).
 
 ## Fonctions
 
