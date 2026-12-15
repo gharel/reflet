@@ -243,3 +243,5 @@ details.replie[open] > summary { margin-bottom: 8px; }
 .tableau--donnees td p { margin: 6px 0 0; }
 .telephones { display: grid; gap: 8px; }
 .telephones__ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.tableau--donnees th[scope="row"] .petit { font-size: var(--text-xs); }
+.tableau--donnees .donnee__valeur { color: var(--foreground); font-size: var(--text-sm); font-weight: 500; }

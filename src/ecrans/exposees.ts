@@ -36,7 +36,7 @@ function aide(l: LigneDonnee): string {
 function ligne(l: LigneDonnee): string {
   const valeur = l.genre === "naissance" ? dateLongue(l.valeur) : l.valeur;
   return `<tr data-cle="${esc(l.cle)}">
-    <th scope="row"><span class="petit muet">${esc(l.libelle)}</span><br><span class="${l.genre === "telephone" || l.genre === "courriel" ? "mono" : ""}">${esc(valeur)}</span></th>
+    <th scope="row"><span class="petit muet">${esc(l.libelle)}</span><br><span class="donnee__valeur${l.genre === "telephone" || l.genre === "courriel" ? " mono" : ""}">${esc(valeur)}</span></th>
     <td>${badge(l)}<p class="petit muet">${aide(l)}</p></td>
     <td><label class="sr" for="etat-${esc(l.cle)}">État de ${esc(l.libelle.toLowerCase())}</label>
       <select class="ui-select" id="etat-${esc(l.cle)}" data-etat>${ETATS.map(([v, t]) => `<option value="${v}" ${l.etat === v ? "selected" : ""}>${t}</option>`).join("")}</select></td></tr>`;
