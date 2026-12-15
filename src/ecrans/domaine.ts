@@ -3,10 +3,10 @@
 import { api } from "../api";
 import { chargement, constats, echec, lienExterne, source, teteEcran, valeurs } from "../composants";
 import { dateLongue, ilYa, nombre, numeroLisible } from "../format";
-import { I } from "../icones";
+import { I, iconeNiveau } from "../icones";
 import { signalerChangement } from "../navigation";
 import { rapportDomaine, type PartiesDomaine } from "../rapport";
-import type { Certificats, Dns, Enregistrement, Site, Variante } from "../types";
+import type { Certificats, Constat, Dns, Enregistrement, Site, Variante } from "../types";
 import { $, erreur, esc, occupe } from "../ui";
 import { enregistrerRapport } from "./rapports";
 
@@ -102,11 +102,43 @@ export async function afficher(main: HTMLElement, param = "") {
       <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="relire">${I.relire}Relire les sources</button>
       <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="rapport">${I.rapport}Enregistrer un rapport</button>
       ${lienExterne(`https://${domaine}`, "Ouvrir le site")}`)}
+    <section class="ui-card" aria-labelledby="t-bref"><h2 id="t-bref">En bref</h2><div id="en-bref">${chargement("Lecture des sources…")}</div>
+      <nav class="sommaire" aria-label="Parties de la fiche">${[...PARTIES, { id: "var", titre: "Domaines voisins" }].map((p) => `<a href="#t-${p.id}" data-ancre="t-${p.id}">${p.titre}</a>`).join("")}</nav></section>
     ${PARTIES.map((p) => `<section class="ui-card" aria-labelledby="t-${p.id}"><h2 id="t-${p.id}">${p.titre}</h2><div data-partie="${p.id}"></div></section>`).join("")}
     <section class="ui-card" aria-labelledby="t-var"><h2 id="t-var">Domaines voisins</h2><div data-partie="variantes">
       <p class="petit">Cherche les domaines enregistrés qui ressemblent à celui-ci (faute de frappe, lettre doublée, autre extension), souvent utilisés pour l’hameçonnage. Seul le DNS est interrogé.</p>
       <p><button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="variantes">Chercher les domaines voisins</button></p></div></section>
   </section>`;
+
+  // Résumé : les points à traiter ou à surveiller de toutes les parties, au fil des lectures.
+  const enBref = (fini: boolean) => {
+    const parties: [string, { constats: Constat[] } | undefined][] = [
+      ["site", lues.site], ["enregistrement", lues.enregistrement], ["dns", lues.dns], ["certificats", lues.certificats],
+    ];
+    const points = parties.flatMap(([id, p]) => (p?.constats ?? []).filter((c) => c.niveau === "a-traiter" || c.niveau === "a-surveiller").map((c) => ({ id, c })));
+    points.sort((a, b) => (a.c.niveau === b.c.niveau ? 0 : a.c.niveau === "a-traiter" ? -1 : 1));
+    const lus = parties.filter(([, p]) => p).length;
+    const z = $("#en-bref", main);
+    z.innerHTML = `${
+      points.length
+        ? `<ul class="liste-liens">${points
+            .map(({ id, c }) => `<li data-niveau="${esc(c.niveau)}"><a href="#t-${id}" data-ancre="t-${id}">${iconeNiveau(c.niveau)}<span>${esc(c.titre)}</span><span class="muet">${esc(PARTIES.find((p) => p.id === id)?.titre ?? "")}</span></a></li>`)
+            .join("")}</ul>`
+        : lus
+          ? `<p class="petit">${I.enOrdre} Rien à signaler dans les parties lues.</p>`
+          : ""
+    }${fini ? (lus < PARTIES.length ? `<p class="petit muet">${PARTIES.length - lus} partie${PARTIES.length - lus > 1 ? "s" : ""} sans réponse de la source\u00a0: voir plus bas.</p>` : "") : chargement(`${lus} partie${lus > 1 ? "s" : ""} lue${lus > 1 ? "s" : ""} sur ${PARTIES.length}…`)}`;
+  };
+  // Les ancres internes défilent sans changer l'adresse de l'écran.
+  main.addEventListener("click", (ev) => {
+    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>("[data-ancre]");
+    if (!a) return;
+    ev.preventDefault();
+    const cible = document.getElementById(a.dataset.ancre!);
+    cible?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    cible?.setAttribute("tabindex", "-1");
+    cible?.focus({ preventScroll: true });
+  });
 
   const charger = (forcer: boolean) =>
     Promise.all(
@@ -132,14 +164,24 @@ export async function afficher(main: HTMLElement, param = "") {
               z.innerHTML = vueCertificats(lues.certificats);
               break;
           }
+          enBref(false);
         } catch (e) {
           z.innerHTML = echec(`${p.titre} : source indisponible`, erreur(e), p.id);
           z.querySelector("[data-relancer]")?.addEventListener("click", () => void charger(true));
         }
       }),
-    ).then(() => signalerChangement());
+    ).then(() => {
+      enBref(true);
+      signalerChangement();
+    });
 
-  $("#relire", main).addEventListener("click", () => void charger(true));
+  $("#relire", main).addEventListener("click", () => {
+    delete lues.site;
+    delete lues.enregistrement;
+    delete lues.dns;
+    delete lues.certificats;
+    void charger(true);
+  });
   $("#variantes", main).addEventListener("click", async () => {
     const z = $('[data-partie="variantes"]', main);
     z.innerHTML = chargement("Essai de quelques dizaines de variantes dans le DNS…");

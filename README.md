@@ -18,6 +18,7 @@ Windows 11 x64. Licence MIT.
 - **Vérifier un courriel** : une adresse, ou les en-têtes d’un message, pour lire l’expéditeur réel, la réponse détournée et l’authentification (SPF, DKIM, DMARC).
 - **Rapports** : une page HTML autonome, à imprimer ou enregistrer en PDF, qui cite ses sources et leurs dates ; les adresses y sont masquées.
 - **Journal des requêtes** : chaque requête sortie de Reflet, sans les clés.
+- **Raccourci** : Ctrl+K (ou « / ») ouvre la recherche d’entreprise ou de domaine depuis n’importe quel écran.
 
 ## Limites que Reflet s’impose
 

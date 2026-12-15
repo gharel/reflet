@@ -40,7 +40,7 @@ export async function afficher(main: HTMLElement) {
           <input class="ui-input" id="saisie-accueil" placeholder="Nom, RIDET, SIREN, site ou domaine" autocomplete="off">
           <button class="ui-btn" type="submit">${I.recherche}Rechercher</button>
         </form>
-        <p class="aide-saisie">Exemples : 0132720, 552100554, opt.nc, boutique-exemple.fr</p>
+        <p class="aide-saisie">Exemples\u00a0: 0132720, 552100554, opt.nc. Raccourci\u00a0: Ctrl+K, depuis n’importe quel écran.</p>
         ${
           e.historique.length
             ? `<h3 class="petit muet">Dernières fiches</h3><ul class="liste-liens">${e.historique

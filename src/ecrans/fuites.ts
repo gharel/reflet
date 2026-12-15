@@ -19,7 +19,7 @@ function carteFuite(f: Fuite): string {
     ${f.description ? `<details><summary class="petit">Ce qui s’est passé (en anglais, d’après la source)</summary><p class="petit muet">${esc(f.description)}</p></details>` : ""}
     <div class="petit"><strong>Que faire</strong><ul class="liste">
       ${mdp ? `<li>Changez le mot de passe de ${esc(f.titre || f.nom)}, et partout où vous utilisiez le même.</li>` : ""}
-      <li>Activez la double authentification sur ce service s’il la propose (fiches du parcours d’hygiène).</li>
+      <li>Activez la double authentification sur ce service s’il la propose (voir le <a class="lien" href="#hygiene">parcours d’hygiène</a>).</li>
       ${f.donnees.some((d) => /téléphone|postales|naissance/i.test(d)) ? "<li>Attendez-vous à des appels ou messages qui citent ces informations pour gagner votre confiance.</li>" : ""}
     </ul></div>
     <div class="ligne-actions">
@@ -32,6 +32,7 @@ export async function afficher(main: HTMLElement) {
   const [etat, init] = await Promise.all([api.fuitesListe(), api.etatInitial()]);
   const courriels = init.profil.courriels;
   const aTraiter = etat.fuites.filter((f) => f.etat !== "traitee");
+  const traitees = etat.fuites.filter((f) => f.etat === "traitee");
   main.innerHTML = `<section class="ecran">
     ${teteEcran("Fuites de données", "Vos adresses de courriel apparaissent-elles dans des fuites connues ? Et vos mots de passe ?")}
     <section class="ui-card" aria-labelledby="t-adresses">
@@ -55,8 +56,17 @@ export async function afficher(main: HTMLElement) {
       <div id="resultat-verif"></div>
     </section>
     <section class="section" aria-labelledby="t-fuites">
-      <div class="section__tete"><h2 id="t-fuites">${aTraiter.length ? `${esc(pluriel(aTraiter.length, "fuite à traiter", "fuites à traiter"))}` : "Fuites connues"}</h2></div>
-      ${etat.fuites.length ? `<ul class="fiches">${etat.fuites.map(carteFuite).join("")}</ul>` : `<p class="petit muet">Aucune fuite enregistrée pour vos adresses.</p>`}
+      <div class="section__tete"><h2 id="t-fuites">${aTraiter.length ? esc(pluriel(aTraiter.length, "fuite à traiter", "fuites à traiter")) : "Fuites à traiter"}</h2></div>
+      ${
+        aTraiter.length
+          ? `<ul class="fiches">${aTraiter.map(carteFuite).join("")}</ul>`
+          : `<p class="rappel">${I.enOrdre}<span>${etat.fuites.length ? "Toutes les fuites connues sont traitées." : courriels.length && Object.keys(etat.verifications).length ? "Aucune fuite connue pour vos adresses vérifiées." : "Aucune fuite enregistrée pour l’instant."}</span></p>`
+      }
+      ${
+        traitees.length
+          ? `<details class="replie"><summary>${esc(pluriel(traitees.length, "fuite traitée", "fuites traitées"))}</summary><ul class="fiches">${traitees.map(carteFuite).join("")}</ul></details>`
+          : ""
+      }
     </section>
     <section class="ui-card" aria-labelledby="t-mdp">
       <h2 id="t-mdp">Vérifier un mot de passe</h2>

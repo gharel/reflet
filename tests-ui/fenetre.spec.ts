@@ -83,18 +83,47 @@ test("la recherche reconnaît un RIDET, un domaine, un nom", async ({ page }) =>
 
 test("fiche domaine : une source en panne n’empêche pas les autres", async ({ page }) => {
   await page.goto("/#domaine/exemple.nc");
-  await expect(page.getByText("DMARC en mode observation")).toBeVisible();
+  await expect(page.locator(".constat").getByText("DMARC en mode observation")).toBeVisible();
   await expect(page.getByText("Historique des certificats : source indisponible")).toBeVisible();
   await expect(page.getByRole("link", { name: "RIDET 1 234 567" })).toBeVisible();
 });
 
-test("hygiène : marquer une fiche comme faite", async ({ page }) => {
+test("hygiène : marquer une fiche comme faite ouvre la suivante", async ({ page }) => {
   await page.goto("/#hygiene");
-  const fiche = page.locator('details[data-id="2fa-facebook"]');
+  // Par défaut, seules les fiches à faire : celles qui ne concernent pas vos services sont masquées.
+  await expect(page.locator('details[data-id="2fa-tiktok"]')).toHaveCount(0);
+  const fiche = page.locator('details[data-id="2fa-google"]');
   await fiche.locator("summary").click();
   await fiche.getByRole("radio", { name: "Fait" }).click();
-  await expect(page.locator('details[data-id="2fa-facebook"]')).toHaveAttribute("data-etat", "fait");
+  await expect(page.locator('details[data-id="2fa-google"]')).toHaveCount(0);
+  await expect(page.locator('details[data-id="2fa-facebook"]')).toHaveAttribute("open", "");
+  await expect(page.locator('details[data-id="2fa-facebook"] > summary')).toBeFocused();
+  await page.getByRole("radio", { name: /^Toutes/ }).click();
+  await expect(page.locator('details[data-id="2fa-google"]')).toHaveAttribute("data-etat", "fait");
   await expect(page.locator('details[data-id="2fa-tiktok"]')).toHaveAttribute("data-etat", "sans-objet");
+});
+
+test("Ctrl+K mène à la recherche, qui dit ce qu’elle a reconnu", async ({ page }) => {
+  await page.goto("/#hygiene");
+  await expect(page.getByRole("heading", { level: 1, name: "Hygiène numérique" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const champ = page.getByLabel("Nom, numéro, site ou domaine");
+  await expect(champ).toBeFocused();
+  await champ.fill("0132720");
+  await expect(page.locator("#reconnu")).toContainText("RIDET 0\u00a0132\u00a0720");
+  await champ.fill("opt.nc");
+  await expect(page.locator("#reconnu")).toContainText("domaine opt.nc");
+});
+
+test("fiche domaine : le résumé rassemble les points à surveiller", async ({ page }) => {
+  await page.goto("/#domaine/exemple.nc");
+  const bref = page.locator("#en-bref");
+  await expect(bref).toContainText("Expire dans 40 jours");
+  await expect(bref).toContainText("DMARC en mode observation");
+  await expect(bref).toContainText("1 partie sans réponse");
+  await bref.getByRole("link", { name: /DMARC/ }).click();
+  await expect(page.locator("#t-dns")).toBeFocused();
+  await expect(page).toHaveURL(/#domaine\/exemple\.nc$/);
 });
 
 test("mot de passe : jamais gardé dans le champ ni affiché", async ({ page }) => {

@@ -48,7 +48,8 @@ export async function afficher(main: HTMLElement) {
           .join("")}
       </fieldset>
       <p class="ui-field__description">Les services cochés choisissent les fiches du parcours d’hygiène numérique.</p>
-      <div class="ligne-actions"><button class="ui-btn" type="submit">Enregistrer le profil</button></div>
+      <div class="ligne-actions"><button class="ui-btn" type="submit">Enregistrer le profil</button><span class="petit muet" id="etat-profil" aria-live="polite"></span></div>
+      <div id="suite-profil"></div>
     </form></section>`;
 
   for (const zone of $$("[data-liste]", main)) {
@@ -66,6 +67,8 @@ export async function afficher(main: HTMLElement) {
   }
 
   const form = $<HTMLFormElement>("#form-profil", main);
+  form.addEventListener("input", () => ($("#etat-profil", form).textContent = "Modifications non enregistrées"));
+  form.addEventListener("change", () => ($("#etat-profil", form).textContent = "Modifications non enregistrées"));
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const val = (id: string) => $<HTMLInputElement>(`#${id}`, form).value;
@@ -83,6 +86,11 @@ export async function afficher(main: HTMLElement) {
       try {
         await api.profilEnregistrer(profil);
         annoncer("Profil enregistré");
+        $("#etat-profil", form).textContent = "Enregistré";
+        $("#suite-profil", form).innerHTML = `<div class="ui-card"><h2 class="ui-card__title">Et maintenant</h2><ul class="liste-liens">
+          ${profil.courriels.length ? `<li><a href="#fuites">${I.fuite}Vérifier vos adresses dans les fuites de données</a></li>` : ""}
+          <li><a href="#hygiene">${I.hygiene}Suivre le parcours d’hygiène pour vos services</a></li>
+          ${profil.nom || profil.pseudos.length ? `<li><a href="#web">${I.web}Voir ce que le web montre de vous</a></li>` : ""}</ul></div>`;
         signalerChangement();
       } catch (e) {
         annoncer(erreur(e), "erreur");

@@ -63,6 +63,12 @@ async function rafraichirBadges() {
     b.textContent = String(e.fuites_a_traiter);
     b.hidden = e.fuites_a_traiter === 0;
     b.setAttribute("aria-label", `${e.fuites_a_traiter} à traiter`);
+    const h = $('[data-badge="hygiene"]');
+    const restant = e.hygiene_total - e.hygiene_faites;
+    h.textContent = String(restant);
+    h.hidden = restant <= 0;
+    h.classList.add("nav__badge--neutre");
+    h.setAttribute("aria-label", `${restant} à faire`);
   } catch {
     /* la pastille attendra */
   }
@@ -90,7 +96,7 @@ async function router() {
     main.innerHTML = `<div class="ui-alert ui-alert--destructive" role="alert"><p class="ui-alert__title">Cet écran n’a pas pu s’afficher</p><p class="ui-alert__description">${esc(erreur(e))}</p></div>`;
   }
   const h1 = main.querySelector<HTMLElement>("h1");
-  if (h1 && document.activeElement !== main.querySelector("input[autofocus]")) h1.focus({ preventScroll: true });
+  if (h1 && !main.contains(document.activeElement)) h1.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
@@ -100,6 +106,16 @@ async function demarrer() {
   initTheme();
   surveiller(document.body);
   construireNav();
+  // Ctrl+K ou « / » : rechercher une entreprise ou un domaine, d'où que l'on soit.
+  document.addEventListener("keydown", (ev) => {
+    const cible = ev.target as HTMLElement;
+    const saisie = cible.closest("input, textarea, select, [contenteditable]");
+    if ((ev.ctrlKey && ev.key.toLowerCase() === "k") || (ev.key === "/" && !saisie)) {
+      ev.preventDefault();
+      if (location.hash.startsWith("#recherche")) document.querySelector<HTMLInputElement>("#saisie")?.focus();
+      else aller("recherche");
+    }
+  });
   // Liens externes : toujours par le cœur, qui n'ouvre que https.
   document.addEventListener("click", (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-lien]");

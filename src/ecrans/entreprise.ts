@@ -3,7 +3,7 @@ import { api } from "../api";
 import { chargement, constats, echec, lienExterne, source, teteEcran, valeurs } from "../composants";
 import { dateLongue, numeroLisible } from "../format";
 import { I } from "../icones";
-import { signalerChangement } from "../navigation";
+import { aller, signalerChangement } from "../navigation";
 import { rapportEntreprise } from "../rapport";
 import type { FicheEntreprise } from "../types";
 import { $, annoncer, erreur, esc, occupe } from "../ui";
@@ -70,10 +70,34 @@ export async function afficher(main: HTMLElement, param = "") {
         ${teteEcran(
           f.denomination || `Numéro ${numeroLisible(f.numero)}`,
           `${f.pays === "nc" ? "RIDET" : "SIREN"} ${numeroLisible(f.numero)}${f.lieu ? ` · ${f.lieu}` : ""}`,
-          `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="relire">${I.relire}Relire les sources</button>
+          `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="copier-numero">${I.copier}Copier le numéro</button>
+           <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="relire">${I.relire}Relire les sources</button>
            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="rapport">${I.rapport}Enregistrer un rapport</button>`,
         )}
-        ${rendreFiche(f)}</section>`;
+        ${rendreFiche(f)}
+        <section class="ui-card" aria-labelledby="t-site"><h2 id="t-site">Son site</h2>
+          <p class="petit">Vous connaissez le site ou l’adresse de courriel de cette entreprise\u00a0? Vérifiez à qui appartient le domaine, et si ses mentions légales citent bien ce numéro.</p>
+          <form class="barre-recherche" id="form-site" style="max-width:560px">
+            <label class="sr" for="site-entreprise">Site ou domaine de l’entreprise</label>
+            <input class="ui-input" id="site-entreprise" placeholder="exemple.nc" autocomplete="off">
+            <button class="ui-btn ui-btn--outline" type="submit">Vérifier le domaine</button>
+          </form></section></section>`;
+      $("#form-site", main).addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const v = $<HTMLInputElement>("#site-entreprise", main).value.trim();
+        if (!v) return;
+        const r = await api.reconnaitre(v.includes("@") ? v.split("@")[1] : v);
+        if (r.type === "domaine") aller(`domaine/${r.valeur}`);
+        else annoncer("Ce n’est pas un nom de domaine", "erreur");
+      });
+      $("#copier-numero", main).addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(f.numero);
+          annoncer("Numéro copié");
+        } catch {
+          annoncer("Copie impossible", "erreur");
+        }
+      });
       $("#relire", main).addEventListener("click", () => void charger(true));
       $("#rapport", main).addEventListener("click", async (ev) =>
         occupe(ev.currentTarget as HTMLButtonElement, "Enregistrement…", () => enregistrerRapport(`Fiche ${f.denomination || f.numero}`, rapportEntreprise(f))),

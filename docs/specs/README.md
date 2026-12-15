@@ -4,14 +4,14 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 
 | N° | Spec | Lot | Statut |
 |---|---|---|---|
-| 001 | Coque, premier lancement, navigation | 1 | codée (1.0.0) |
-| 002 | Mon profil et fuites de données | 2 | codée (1.0.0) |
-| 003 | Parcours d’hygiène numérique | 2 | codée (1.0.0) |
-| 004 | Ce que le web montre de moi, demandes de retrait | 3 | codée (1.0.0) |
-| 005 | Fiche entreprise (RIDET, SIRENE, BODACC) | 1 | codée (1.0.0) |
-| 006 | Fiche domaine et site | 1 | codée (1.0.0) |
-| 007 | Rapports | 3 | codée (1.0.0) |
-| 008 | Réglages, clés d’API, données, journal des requêtes | 1 | codée (1.0.0) |
+| 001 | Coque, premier lancement, navigation | 1 | codée (1.0.0, revue en 2.0.0) |
+| 002 | Mon profil et fuites de données | 2 | codée (1.0.0, revue en 2.0.0) |
+| 003 | Parcours d’hygiène numérique | 2 | codée (1.0.0, revue en 2.0.0) |
+| 004 | Ce que le web montre de moi, demandes de retrait | 3 | codée (1.0.0, revue en 2.0.0) |
+| 005 | Fiche entreprise (RIDET, SIRENE, BODACC) | 1 | codée (1.0.0, revue en 2.0.0) |
+| 006 | Fiche domaine et site | 1 | codée (1.0.0, revue en 2.0.0) |
+| 007 | Rapports | 3 | codée (1.0.0, revue en 2.0.0) |
+| 008 | Réglages, clés d’API, données, journal des requêtes | 1 | codée (1.0.0, revue en 2.0.0) |
 | 009 | Plus tard : surveillance, macOS | | idée |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.

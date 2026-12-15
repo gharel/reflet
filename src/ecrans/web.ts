@@ -28,7 +28,7 @@ export async function afficher(main: HTMLElement, param = "") {
       ${groupes.size <= 2 ? `<p class="rappel">${I.profil}<span>Ajoutez votre nom, vos pseudos et vos adresses dans <a class="lien" href="#profil">votre profil</a> pour préparer les recherches.</span></p>` : ""}
       ${[...titres]
         .map(
-          ([g, m]) => `<div class="section"><h3 class="petit muet">${esc(g)}</h3><table class="tableau"><tbody>${[...m]
+          ([g, m]) => `<div class="section"><h3 class="petit muet">${esc(g)}</h3><table class="tableau tableau--recherches"><tbody>${[...m]
             .map(([t, l]) => `<tr><td>${esc(t)}</td><td><div class="ligne-actions">${l.map((r) => lienExterne(r.adresse, r.moteur)).join("")}</div></td></tr>`)
             .join("")}</tbody></table></div>`,
         )

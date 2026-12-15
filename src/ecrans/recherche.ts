@@ -25,6 +25,26 @@ export function destination(r: Requete): string | null {
   }
 }
 
+/** Ce que la saisie a été reconnue, en clair. */
+export function libelle(r: Requete): string {
+  switch (r.type) {
+    case "ridet":
+      return `RIDET ${numeroLisible(r.valeur.entreprise)}${r.valeur.etablissement ? `, établissement ${r.valeur.etablissement}` : ""}, fiche de l’entreprise`;
+    case "siren":
+      return `SIREN ${numeroLisible(r.valeur)}, fiche de l’entreprise`;
+    case "siret":
+      return `SIRET ${numeroLisible(r.valeur)}, fiche de l’entreprise`;
+    case "domaine":
+      return `domaine ${r.valeur}, fiche du domaine et du site`;
+    case "courriel":
+      return "adresse de courriel, vérification de l’expéditeur";
+    case "en-tetes":
+      return "en-têtes d’un message, vérification de l’expéditeur";
+    default:
+      return "nom de société, recherche dans le RIDET et le répertoire national";
+  }
+}
+
 export async function afficher(main: HTMLElement, param = "") {
   const init = await api.etatInitial();
   main.innerHTML = `<section class="ecran">
@@ -34,7 +54,8 @@ export async function afficher(main: HTMLElement, param = "") {
       <input class="ui-input" id="saisie" value="${esc(param)}" placeholder="Nom de société, RIDET, SIREN, SIRET, site ou domaine" autocomplete="off" autofocus>
       <button class="ui-btn" type="submit">${I.recherche}Rechercher</button>
     </form>
-    <p class="aide-saisie">Reflet reconnaît un RIDET (7 chiffres, ou 10 avec l’établissement), un SIREN (9), un SIRET (14), une adresse de site ou un nom de domaine. Sinon, il cherche le nom dans le RIDET et le répertoire national.</p>
+    <p class="aide-saisie" id="reconnu" aria-live="polite"></p>
+    <p class="aide-saisie" id="aide-recherche">Reflet reconnaît un RIDET (7 chiffres, ou 10 avec l’établissement), un SIREN (9), un SIRET (14), une adresse de site ou un nom de domaine. Sinon, il cherche le nom dans le RIDET et le répertoire national.</p>
     <div id="resultats"></div>
     <section class="section" aria-labelledby="t-hist">
       <div class="section__tete"><h2 id="t-hist">Historique</h2>
@@ -79,6 +100,29 @@ export async function afficher(main: HTMLElement, param = "") {
       zone.innerHTML = `<p role="alert">${esc(erreur(e))}</p>`;
     }
   };
+
+  // Ce que Reflet a reconnu, pendant la frappe (calcul local, aucune requête).
+  const champ = $<HTMLInputElement>("#saisie", main);
+  let minuterie = 0;
+  const montrer = async () => {
+    const v = champ.value.trim();
+    const z = $("#reconnu", main);
+    const aide = $("#aide-recherche", main);
+    if (v.length < 3) {
+      z.textContent = "";
+      aide.hidden = false;
+      return;
+    }
+    const r = await api.reconnaitre(v);
+    z.textContent = `Reconnu\u00a0: ${libelle(r)}`;
+    aide.hidden = true;
+  };
+  champ.addEventListener("input", () => {
+    window.clearTimeout(minuterie);
+    minuterie = window.setTimeout(() => void montrer(), 180);
+  });
+  champ.focus();
+  if (param) void montrer();
 
   $("#form-rech", main).addEventListener("submit", (ev) => {
     ev.preventDefault();

@@ -1,6 +1,6 @@
 // Vérifier un courriel (spec 006) : une adresse ou les en-têtes d'un message reçu.
 import { api } from "../api";
-import { constats, teteEcran, valeurs } from "../composants";
+import { aRelire, constats, teteEcran, valeurs } from "../composants";
 import { I } from "../icones";
 import { $, annoncer, erreur, esc, occupe } from "../ui";
 
@@ -14,7 +14,15 @@ export async function afficher(main: HTMLElement) {
     <form class="formulaire" id="form-courriel">
       <div class="ui-field"><label class="ui-label" for="saisie-courriel">Adresse ou en-têtes du message</label>
         <textarea class="ui-textarea" id="saisie-courriel" rows="8" placeholder="facturation@exemple.nc, ou les en-têtes complets">${esc(reprise)}</textarea>
-        <p class="ui-field__description">Dans Outlook : Fichier, Propriétés, En-têtes Internet. Dans Gmail : les trois points, Afficher l’original. Reflet lit les en-têtes sur cet ordinateur et n’interroge que le DNS du domaine.</p></div>
+        <p class="ui-field__description">Reflet lit les en-têtes sur cet ordinateur et n’interroge que le DNS du domaine de l’expéditeur.</p></div>
+      <details class="replie"><summary>Où trouver les en-têtes d’un message</summary>
+        <ul class="liste petit">
+          <li><strong>Outlook (Windows)</strong>\u00a0: ouvrez le message, Fichier, Propriétés, puis copiez le cadre «\u00a0En-têtes Internet\u00a0».</li>
+          <li><strong>Outlook sur le web</strong>\u00a0: les trois points du message, Afficher, Afficher les détails du message.</li>
+          <li><strong>Gmail</strong>\u00a0: les trois points du message, Afficher l’original, puis Copier dans le presse-papiers.</li>
+          <li><strong>Thunderbird</strong>\u00a0: Affichage, Source du message (Ctrl+U).</li>
+          <li><strong>Sur téléphone</strong>\u00a0: rarement possible\u00a0; transférez le message en pièce jointe vers votre ordinateur.</li>
+        </ul>${aRelire()}</details>
       <div class="ligne-actions"><button class="ui-btn" type="submit">${I.courriel}Analyser</button></div>
     </form>
     <div id="resultat-courriel" aria-live="polite"></div></section>`;

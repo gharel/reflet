@@ -2,6 +2,19 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.0.0 (16 décembre 2026)
+
+Passe sur l’ergonomie.
+
+- **Hygiène numérique** : l’écran montre d’abord ce qui reste à faire, avec l’avancement global ; les fiches faites ou sans objet se masquent (« Toutes » les remontre). Marquer une fiche comme faite ouvre la suivante du même thème. La navigation compte les réglages restants.
+- **Rechercher** : Reflet dit ce qu’il a reconnu pendant la frappe (RIDET, SIREN, domaine, courriel ou nom). Ctrl+K ou « / » ouvre la recherche depuis n’importe quel écran.
+- **Fiche domaine** : un résumé « En bref » rassemble en tête les points à traiter et à surveiller de toutes les sources, avec des liens vers chaque partie.
+- **Fiche entreprise** : copier le numéro, et vérifier en un geste le domaine du site de l’entreprise.
+- **Fuites de données** : les fuites traitées se replient sous la liste ; un message clair quand il n’y a rien à traiter.
+- **Mon profil** : « Modifications non enregistrées » tant que le profil n’est pas enregistré, puis les étapes suivantes.
+- **Vérifier un courriel** : où trouver les en-têtes dans Outlook, Gmail et Thunderbird.
+- Typographie française partout : espaces insécables avant « ? ! : ; » et dans les guillemets, y compris dans les données des sources.
+
 ## 1.0.0 (16 décembre 2026)
 
 Première version.
