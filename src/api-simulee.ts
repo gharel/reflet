@@ -204,11 +204,19 @@ export const api: Api = {
   domaineVariantes: async (d) => (await attendre(500), [{ domaine: d.replace(".", "-nc."), genre: "Trait d’union ajouté", ipv4: ["198.51.100.7"] }]),
   courrielAnalyser: async (s) => {
     await attendre(200);
-    const adresse = /[^\s<]+@[^\s>]+/.exec(s)?.[0] ?? s;
+    const entetes = /\n/.test(s);
+    const de = (/^from:.*?<([^>]+)>/im.exec(s)?.[1] ?? /[^\s<]+@[^\s>]+/.exec(s)?.[0] ?? s).trim();
+    const repondre = (/^reply-to:\s*<?([^>\s]+)/im.exec(s)?.[1] ?? "").trim();
+    const auth = (k: string) => new RegExp(`${k}=(\\w+)`).exec(s)?.[1] ?? "";
+    const constats: T.Constat[] = [];
+    if (!entetes) constats.push({ niveau: "information", titre: "Adresse seule", detail: "Collez les en-têtes complets pour vérifier l’authentification du message.", source: "Reflet" });
+    if (repondre && repondre.split("@")[1] !== de.split("@")[1])
+      constats.push({ niveau: "a-traiter", titre: "Les réponses partent vers un autre domaine", detail: `Répondre envoie votre message à ${repondre}, pas à l’expéditeur affiché.`, source: "En-têtes du message" });
+    if (auth("dmarc") === "fail" || auth("spf") === "fail")
+      constats.push({ niveau: "a-traiter", titre: "Authentification échouée", detail: "Le domaine de l’expéditeur n’a pas autorisé ce serveur d’envoi : l’adresse affichée est probablement usurpée.", source: "En-têtes du message" });
     return {
-      expediteur: adresse, domaine: adresse.split("@")[1] ?? "", repondre_a: /reply-to:\s*(.+)/i.exec(s)?.[1] ?? "", chemin_retour: "", spf: /spf=(\w+)/.exec(s)?.[1] ?? "",
-      dkim: /dkim=(\w+)/.exec(s)?.[1] ?? "", dmarc: /dmarc=(\w+)/.exec(s)?.[1] ?? "", relais: (s.match(/^received:/gim) ?? []).length,
-      constats: [{ niveau: "information", titre: "Adresse seule", detail: "Collez les en-têtes complets pour vérifier l’authentification du message.", source: "Reflet" }],
+      expediteur: de, domaine: de.split("@")[1] ?? "", repondre_a: repondre, chemin_retour: (/^return-path:\s*<([^>]+)>/im.exec(s)?.[1] ?? ""),
+      spf: auth("spf"), dkim: auth("dkim"), dmarc: auth("dmarc"), relais: (s.match(/^received:/gim) ?? []).length, constats,
     };
   },
   historiqueEffacer: async () => void historique.splice(0),
