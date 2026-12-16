@@ -35,5 +35,5 @@ Deux autres moteurs répondent sans clé, essayés avec un nom neutre :
 
 | Service | Constat | Retenu |
 |---|---|---|
-| Exa | 30 résultats par question, pertinents. Sa politique demande de ne pas saisir de données personnelles dans les recherches, et dit s’en servir pour entraîner ses modèles. | non |
-| Parallel | 10 résultats par question. Garde les données « aussi longtemps que nécessaire » hors offre européenne. Recevrait le nom et les numéros du profil. | à décider par l’utilisateur |
+| Exa | 30 résultats par question, pertinents. Sa politique demande de ne pas saisir de données personnelles dans les recherches, et dit s’en servir pour entraîner ses modèles. Sans clé, deux questions sur six refusées (limite de rythme). | non |
+| Parallel | 10 résultats par question. Garde les données « aussi longtemps que nécessaire » hors offre européenne. Second essai, sur un nom rare et six questions : une seule page exacte, contre onze pour Exa. | non |
