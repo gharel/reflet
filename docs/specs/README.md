@@ -18,5 +18,9 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 | 012 | Tout vérifier, nouveautés, écran unique (ADR 0007) | 5 | codée (2.3.0) |
 | 013 | Retrait assisté : contact, courrier, relecture | 5 | codée (2.3.0) |
 | 014 | PDF, vieux comptes, vérification hebdomadaire (ADR 0007) | 5 | codée (2.3.0) |
+| 015 | Registres d’entreprises à mon nom | 6 | à valider |
+| 016 | Mes photos ailleurs | 6 | à valider |
+| 017 | Carte de mes données | 6 | à valider |
+| 018 | Résultats de mon navigateur (Google et autres) | 6 | à valider |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.
