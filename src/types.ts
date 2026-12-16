@@ -18,7 +18,7 @@ export interface EtatInitial {
   services: [string, string][]; 
   fuites_a_traiter: number; derniere_verification: string;
   hygiene_faites: number; hygiene_total: number; historique: Historique[];
-  pages_exposees: number; pages_nouvelles: number; comptes: number;
+  pages_exposees: number; pages_nouvelles: number; pages_a_traiter: number; comptes: number;
   a_demander: number; a_relancer: number; a_confirmer: number; derniere: Resume | null; veille_hebdo: boolean;
 }
 
@@ -120,4 +120,5 @@ export interface AnalyseCourriel {
 }
 
 export interface ReglagesVue { conservation_jours: number; veille_hebdo: boolean;  a_cle_firecrawl: boolean; moteurs: string[]; moteurs_proposes: [string, string][]; dossier_extension: string; taille: number; dossier: string; hotes: string[] }
+export interface Nouveaute { version: string; plus_recente: boolean }
 export interface EntreeJournal { heure: string; source: string; adresse: string; resultat: string; duree_ms: number }

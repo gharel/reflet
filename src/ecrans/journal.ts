@@ -1,7 +1,7 @@
 // Journal des requêtes (spec 008) : chaque requête sortie de Reflet, clés masquées.
 import { api } from "../api";
 import { teteEcran } from "../composants";
-import { dateHeure, nombre } from "../format";
+import { dateHeure, duree, nombre, resultatLisible } from "../format";
 import { I } from "../icones";
 import { $, confirmer, esc } from "../ui";
 
@@ -22,7 +22,7 @@ export async function afficher(main: HTMLElement) {
     corps.innerHTML = [...j]
       .reverse()
       .filter((e) => !filtre || e.source === filtre)
-      .map((e) => `<tr><td>${esc(dateHeure(e.heure))}</td><td>${esc(e.source)}</td><td class="mono">${esc(e.adresse)}</td><td>${esc(e.resultat)}</td><td class="nombre">${esc(nombre(e.duree_ms))} ms</td></tr>`)
+      .map((e) => `<tr><td>${esc(dateHeure(e.heure))}</td><td>${esc(e.source)}</td><td class="mono">${esc(e.adresse)}</td><td>${esc(resultatLisible(e.resultat))}</td><td class="nombre">${esc(duree(e.duree_ms))}</td></tr>`)
       .join("");
   };
   rendre("");

@@ -1,7 +1,8 @@
 // Rapports (spec 007) : une page HTML autonome, lisible hors de Reflet, prête à imprimer en PDF.
 // Sources et dates de lecture citées ; adresses de courriel masquées ; aucun mot de passe.
-import { dateHeure, dateLongue, masquerCourriel, nombre, numeroLisible } from "./format";
-import type { Certificats, Constat, Dns, Enregistrement, EtatFuites, FicheEntreprise, HygieneVue, Site, Trouvaille, Variante } from "./types";
+import type { Carte } from "./carte";
+import { dateHeure, dateLongue, masquerCourriel, nombre, numeroLisible, pluriel } from "./format";
+import type { Certificats, Constat, Dns, Enregistrement, EtatFuites, FicheEntreprise, HygieneVue, Site, Trouvaille, Variante, VeilleVue } from "./types";
 import { esc } from "./ui";
 import { etatDe } from "./ecrans/hygiene";
 
@@ -94,7 +95,39 @@ export function rapportDomaine(p: PartiesDomaine): string {
   return page(p.domaine, "Fiche domaine et site", corps);
 }
 
-export function rapportMoi(prenom: string, f: EtatFuites, h: HygieneVue, trouvailles: Trouvaille[]): string {
+/** Ce que « Tout vérifier » a trouvé : pages, registres et comptes, sans les résultats écartés. */
+function trouve(v: VeilleVue): string {
+  const b = v.bilan;
+  let r = "<h2>Pages trouvées</h2>";
+  r += b?.pages.length
+    ? `<p>${esc(pluriel(b.pages.length, "page", "pages"))}, à la vérification du ${esc(dateLongue(b.le))}.</p><table><tr><th>Page</th><th>Ce qu’elle montre</th></tr>${b.pages
+        .map((p) => `<tr><td>${esc(p.titre || p.hote)}<br><span class="src">${esc(p.adresse)}</span></td><td>${esc([...p.montre, ...(p.autre_numero ? ["Numéro inconnu"] : [])].join(", ") || "À vérifier")}</td></tr>`)
+        .join("")}</table><p class="src">Source : moteur de recherche Firecrawl${v.moteurs.length ? ` et ${esc(v.moteurs.join(", "))}` : ""}, pages lues par Reflet</p>`
+    : `<p>${b ? "Aucune page trouvée." : "Pas encore cherchées."}</p>`;
+  r += "<h2>Registres officiels</h2>";
+  r += v.registres.length
+    ? `<table><tr><th>Registre</th><th>Entrée</th><th>Ce qu’elle montre</th></tr>${v.registres
+        .map((x) => `<tr><td>${esc(x.registre)}</td><td>${esc([x.titre, x.role, x.lieu].filter(Boolean).join(", "))}<br><span class="src">${esc(x.adresse)}</span></td><td>${esc(x.montre.join(", "))}${x.confirme ? "" : " (homonyme possible)"}</td></tr>`)
+        .join("")}</table>`
+    : `<p>${v.registres_le ? "Aucune entrée à votre nom." : "Pas encore cherchés."}</p>`;
+  r += "<h2>Comptes à vos pseudos</h2>";
+  r += v.comptes.length
+    ? `<table><tr><th>Service</th><th>Identifiant</th><th>Profil</th></tr>${v.comptes
+        .map((c) => `<tr><td>${esc(c.service)}</td><td>${esc(c.identifiant.includes("@") ? masquerCourriel(c.identifiant) : c.identifiant)}</td><td><span class="src">${esc(c.adresse)}</span></td></tr>`)
+        .join("")}</table>`
+    : `<p>${v.comptes_le ? "Aucun compte trouvé." : "Pas encore cherchés."}</p>`;
+  return r;
+}
+
+/** La carte en phrases : les données par leur nom, jamais leur valeur. */
+function liens(c: Carte): string {
+  if (!c.couper.length && !c.chemins.length) return "";
+  return `<h2>Ce qui relie vos données</h2>${
+    c.chemins.length ? `<ul>${c.chemins.map((e) => `<li>${esc(e.map((x, i) => (i ? `${x.donnee.libelle} (par ${x.par})` : x.donnee.libelle)).join(", puis "))}</li>`).join("")}</ul>` : ""
+  }${c.couper.length ? `<p><b>À faire retirer en premier :</b></p><ul>${c.couper.map((p) => `<li>${esc(p.titre || p.hote)} <span class="src">${esc(p.adresse)}</span></li>`).join("")}</ul>` : ""}`;
+}
+
+export function rapportMoi(prenom: string, f: EtatFuites, h: HygieneVue, trouvailles: Trouvaille[], v: VeilleVue, carte: Carte): string {
   const ouvertes = f.fuites.filter((x) => x.etat !== "traitee");
   let corps = `<h2>Fuites de données</h2>`;
   corps += f.fuites.length
@@ -110,10 +143,11 @@ export function rapportMoi(prenom: string, f: EtatFuites, h: HygieneVue, trouvai
     .join("")}</table>`;
   const restantes = h.themes.flatMap((t) => t.fiches.filter((x) => etatDe(x, h) === "a-faire"));
   if (restantes.length) corps += `<p><b>Reste à faire :</b></p><ul>${restantes.map((x) => `<li>${esc(x.titre)}</li>`).join("")}</ul>`;
-  corps += `<h2>Pages signalées</h2>${
+  corps += trouve(v) + liens(carte);
+  corps += `<h2>Demandes de retrait</h2>${
     trouvailles.length
       ? `<table><tr><th>Page</th><th>État</th><th>Demandée le</th></tr>${trouvailles.map((t) => `<tr><td>${esc(t.adresse)}</td><td>${esc(t.etat)}</td><td>${esc(t.demandee_le ? dateLongue(t.demandee_le) : "")}</td></tr>`).join("")}</table>`
-      : "<p>Aucune page notée.</p>"
+      : "<p>Aucune demande.</p>"
   }`;
   return page(prenom ? `Bilan de ${prenom}` : "Mon bilan", "Empreinte numérique et hygiène", corps);
 }

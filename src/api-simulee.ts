@@ -234,6 +234,7 @@ export const api: Api = {
       fuites_a_traiter: fuites.filter((f) => f.etat !== "traitee").length, derniere_verification: Object.values(verifications).sort().pop() ?? "",
       hygiene_faites: tout.filter((f) => etatsHygiene[f.id]?.etat === "fait").length, hygiene_total: tout.length, historique: structuredClone(historique),
       pages_exposees: pagesVues().filter((p) => p.montre.length > 1).length, pages_nouvelles: pagesVues().filter((p) => p.nouvelle).length,
+      pages_a_traiter: pagesVues().filter((p) => (p.autre_numero || p.montre.some((m) => m !== "Nom" && m !== "Pseudo")) && !trouvailles.some((t) => t.adresse === p.adresse)).length,
       comptes: comptes.filter((c) => !ecartees.has(c.adresse)).length, a_demander: trouvailles.filter((t) => t.etat === "a-demander").length,
       a_relancer: trouvailles.filter((t) => t.etat === "demandee" && (t.relancee_le || t.demandee_le) < jour(-30)).length,
       a_confirmer: trouvailles.filter((t) => t.etat !== "retiree" && t.releve === "disparue").length, derniere, veille_hebdo: hebdo,
@@ -411,12 +412,17 @@ export const api: Api = {
   },
   cleFirecrawlEnregistrer: async () => {},
   cleFirecrawlTester: async () => "Clé valide",
+  versionChercher: async () => (await attendre(), { version: "9.0.0", plus_recente: true }),
   journalLire: async () => structuredClone(journal),
   journalEffacer: async () => void journal.splice(0),
   donneesExporter: async () => "C:\\Users\\vous\\Documents\\Reflet\\reflet-export.json",
   donneesImporter: async () => {},
   toutEffacer: async () => {},
-  rapportEnregistrer: async (nom) => `C:\\Users\\vous\\Documents\\Reflet\\${nom}.html`,
+  rapportEnregistrer: async (nom, html) => {
+    // Lu par les tests : le rapport n'a pas de fichier en mode essai.
+    (window as unknown as { dernierRapport?: string }).dernierRapport = html;
+    return `C:\\Users\\vous\\Documents\\Reflet\\${nom}.html`;
+  },
   ouvrirLien: async () => {},
   ouvrirFichier: async () => {},
   montrerDossier: async () => {},

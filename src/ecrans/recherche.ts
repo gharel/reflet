@@ -105,6 +105,8 @@ export async function afficher(main: HTMLElement, param = "") {
   const champ = $<HTMLInputElement>("#saisie", main);
   let minuterie = 0;
   const montrer = async () => {
+    // L'écran a pu changer pendant l'attente.
+    if (!champ.isConnected) return;
     const v = champ.value.trim();
     const z = $("#reconnu", main);
     const aide = $("#aide-recherche", main);

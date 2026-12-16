@@ -1,8 +1,8 @@
 // Fiche domaine et site (spec 006) : enregistrement, DNS, certificats, site, variantes.
 // Chaque partie se charge à part, en parallèle ; une source en panne n'empêche pas les autres.
 import { api } from "../api";
-import { chargement, constats, echec, lienExterne, source, teteEcran, valeurs } from "../composants";
-import { dateLongue, ilYa, nombre, numeroLisible } from "../format";
+import { brancherSommaire, chargement, constats, echec, lienExterne, source, teteEcran, valeurs } from "../composants";
+import { dateLongue, ilYa, nombre, numeroLisible, resultatLisible } from "../format";
 import { I, iconeNiveau } from "../icones";
 import { signalerChangement } from "../navigation";
 import { rapportDomaine, type PartiesDomaine } from "../rapport";
@@ -71,7 +71,7 @@ export function vueSite(s: Site): string {
   return `${constats(s.constats)}${valeurs([
     ["Adresse finale", s.adresse_finale],
     ["Titre de la page", s.titre],
-    ["Code de réponse", String(s.statut || "")],
+    ["Réponse du site", s.statut ? resultatLisible(String(s.statut)) : ""],
     ["Certificat", s.certificat ? `${s.certificat.emetteur}, valide jusqu’au ${dateLongue(s.certificat.fin)}` : ""],
     ["Mentions légales", s.mentions_legales ? lienExterne(s.mentions_legales, "Ouvrir la page") : "Introuvables", true],
     ["Numéros cités", numeros, true],
@@ -129,16 +129,7 @@ export async function afficher(main: HTMLElement, param = "") {
           : ""
     }${fini ? (lus < PARTIES.length ? `<p class="petit muet">${PARTIES.length - lus} partie${PARTIES.length - lus > 1 ? "s" : ""} sans réponse de la source\u00a0: voir plus bas.</p>` : "") : chargement(`${lus} partie${lus > 1 ? "s" : ""} lue${lus > 1 ? "s" : ""} sur ${PARTIES.length}…`)}`;
   };
-  // Les ancres internes défilent sans changer l'adresse de l'écran.
-  main.addEventListener("click", (ev) => {
-    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>("[data-ancre]");
-    if (!a) return;
-    ev.preventDefault();
-    const cible = document.getElementById(a.dataset.ancre!);
-    cible?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    cible?.setAttribute("tabindex", "-1");
-    cible?.focus({ preventScroll: true });
-  });
+  brancherSommaire(main.querySelector<HTMLElement>(".ecran")!);
 
   const charger = (forcer: boolean) =>
     Promise.all(

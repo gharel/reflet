@@ -65,7 +65,9 @@ test("premier lancement : trois étapes, puis le profil", async ({ page }) => {
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ce que Reflet ne fait pas" })).toBeVisible();
   await expect(page.locator("main")).toContainText("ne cherche pas d’informations sur une autre personne");
+  // La dernière étape dit ce qui part de vous : elle ne se saute pas.
   await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.locator("main")).toContainText("Journal officiel de la Nouvelle-Calédonie");
   await page.getByRole("button", { name: "Commencer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mon profil" })).toBeVisible();
 });
@@ -406,4 +408,81 @@ test("thème : trois états, mémorisés", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await b.click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+});
+
+test("premier lancement : « Aller à l’essentiel » mène à ce qui part, menu caché", async ({ page }) => {
+  await page.goto("/?premier=1");
+  await expect(page.locator("#nav")).toBeHidden();
+  await page.getByRole("button", { name: "Aller à l’essentiel" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ce qui part sur le réseau" })).toBeVisible();
+  await page.getByRole("button", { name: "Commencer" }).click();
+  await expect(page.locator("#nav")).toBeVisible();
+});
+
+test("profil : une saisie non enregistrée ne se perd pas sans accord", async ({ page }) => {
+  await page.goto("/#profil");
+  const enregistrer = page.getByRole("button", { name: "Enregistrer le profil" });
+  await expect(enregistrer).toBeInViewport();
+  await page.getByLabel("Prénom").fill("Autre");
+  await page.locator('#nav [data-ecran="accueil"]').click();
+  const d = page.getByRole("dialog");
+  await expect(d).toContainText("Quitter sans enregistrer");
+  expect(await axe(page)).toEqual([]);
+  await d.getByRole("button", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(/#profil$/);
+  await expect(page.getByLabel("Prénom")).toHaveValue("Autre");
+  await page.locator('#nav [data-ecran="accueil"]').click();
+  await d.getByRole("button", { name: "Quitter" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Bonjour/ })).toBeVisible();
+  // Enregistrée, elle ne demande plus rien.
+  await page.goto("/#profil");
+  await page.getByLabel("Prénom").fill("Marie");
+  await enregistrer.click();
+  await expect(page.getByRole("button", { name: "Tout vérifier" })).toBeInViewport();
+  await page.locator('#nav [data-ecran="accueil"]').click();
+  await expect(page.getByRole("heading", { level: 1, name: /Bonjour/ })).toBeVisible();
+});
+
+test("trouvé : sommaire, filtre « À traiter », même compte que la pastille", async ({ page }) => {
+  await page.goto("/#exposees");
+  const parties = page.getByRole("navigation", { name: "Parties des résultats" });
+  await parties.getByRole("link", { name: /^Registres/ }).click();
+  await expect(page.locator("#t-registres")).toBeInViewport();
+  await expect(page).toHaveURL(/#exposees$/);
+  const filtre = page.locator('[data-filtre="traiter"]');
+  const n = Number(/\d+/.exec(await filtre.innerText())![0]);
+  await expect(page.locator('[data-badge="exposees"]')).toHaveAttribute("title", new RegExp(`${n}\\spages?\\sà\\straiter`));
+  await filtre.click();
+  await expect(page.locator('[data-filtre="traiter"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#resultats [data-page]")).toHaveCount(n);
+  expect(await axe(page)).toEqual([]);
+});
+
+test("onglets : aucun débordement à 640 px, soit un fort zoom", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 800 });
+  for (const a of ["exposees", "exposees/carte", "exposees/photos", "exposees/demandes", "exposees/donnees", "profil", "reglages", "accueil"]) {
+    await page.goto(`/#${a}`);
+    await page.locator("main h1").waitFor();
+    expect(await deborde(page), a).toBe(false);
+  }
+});
+
+test("réglages : nouvelle version cherchée à la demande ; journal en mots", async ({ page }) => {
+  await page.goto("/#reglages");
+  await expect(page.locator("main h2").first()).toHaveText("Vérification automatique");
+  await page.getByRole("button", { name: "Chercher une nouvelle version" }).click();
+  await expect(page.locator("#version-etat")).toContainText("Reflet 9.0.0 est disponible");
+  await page.goto("/#journal");
+  await expect(page.locator("#lignes")).toContainText("Réussi (200)");
+  await expect(page.locator("#lignes")).toContainText("60 s");
+});
+
+test("bilan : pages, registres, comptes et liens y figurent, adresses de courriel masquées", async ({ page }) => {
+  await page.goto("/#rapports");
+  await page.getByRole("button", { name: "Établir mon bilan" }).click();
+  await expect(page.locator("#annonce")).toContainText("Rapport enregistré");
+  const html = await page.evaluate(() => (window as unknown as { dernierRapport?: string }).dernierRapport ?? "");
+  for (const t of ["Pages trouvées", "Registres officiels", "Comptes à vos pseudos", "Ce qui relie vos données", "Demandes de retrait"]) expect(html).toContain(t);
+  expect(html).not.toContain("marie@exemple.nc");
+  expect(html).not.toContain("undefined");
 });

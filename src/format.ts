@@ -104,3 +104,23 @@ export function domaine(hote: string): string {
   const deux = m.length > 2 && m[m.length - 1].length === 2 && ["co", "com", "net", "org", "gouv", "gov", "gob", "ac", "edu", "asso", "nom"].includes(m[m.length - 2]);
   return m.slice(deux ? -3 : -2).join(".");
 }
+
+/** Résultat d'une requête en mots, le code gardé entre parenthèses : « Réussi (200) ». */
+export function resultatLisible(r: string): string {
+  if (!/^\d{3}$/.test(r)) return r.charAt(0).toUpperCase() + r.slice(1);
+  const n = Number(r);
+  let mot = "Panne du site";
+  if (n < 300) mot = "Réussi";
+  else if (n < 400) mot = "Redirigé";
+  else if (n === 404 || n === 410) mot = "Introuvable";
+  else if (n === 401 || n === 403) mot = "Accès refusé";
+  else if (n === 402 || n === 429) mot = "Limite atteinte";
+  else if (n < 500) mot = "Demande refusée";
+  return `${mot} (${r})`;
+}
+
+/** Durée d'une requête : « 0,4 s », « 60 s ». */
+export function duree(ms: number): string {
+  const s = ms / 1000;
+  return `${s < 10 ? s.toFixed(1).replace(".", ",") : Math.round(s)} s`;
+}

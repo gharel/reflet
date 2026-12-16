@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, domaine, lienCourriel } from "./format";
+import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, domaine, lienCourriel, duree, resultatLisible } from "./format";
 
 describe("format", () => {
   it("dates", () => {
@@ -42,5 +42,19 @@ describe("format", () => {
   it("regroupe les sous-domaines", () => {
     const d = ["www.linkedin.com", "fr.linkedin.com", "la1ere.franceinfo.fr", "dass.gouv.nc", "shop.exemple.co.uk", "marie.blogspot.com", "exemple.nc"].map(domaine);
     expect(d).toEqual(["linkedin.com", "linkedin.com", "franceinfo.fr", "dass.gouv.nc", "exemple.co.uk", "marie.blogspot.com", "exemple.nc"]);
+  });
+});
+
+describe("journal en mots", () => {
+  it("dit le résultat et garde le code", () => {
+    expect(resultatLisible("200")).toBe("Réussi (200)");
+    expect(resultatLisible("404")).toBe("Introuvable (404)");
+    expect(resultatLisible("429")).toBe("Limite atteinte (429)");
+    expect(resultatLisible("503")).toBe("Panne du site (503)");
+    expect(resultatLisible("délai dépassé")).toBe("Délai dépassé");
+  });
+  it("donne la durée en secondes", () => {
+    expect(duree(412)).toBe("0,4 s");
+    expect(duree(60000)).toBe("60 s");
   });
 });

@@ -1,4 +1,5 @@
-// Premier lancement (spec 001) : ce que fait Reflet, ce qu'il ne fait pas, ce qui part sur le réseau.
+// Premier lancement (specs 001 et 019) ; la dernière étape, ce qui part, ne se saute pas.
+// ce que fait Reflet, ce qu'il ne fait pas, ce qui part sur le réseau.
 import { api } from "../api";
 import { I } from "../icones";
 import { $, esc } from "../ui";
@@ -17,7 +18,13 @@ const ETAPES = [
   },
   {
     titre: "Ce qui part sur le réseau",
-    corps: `<p>Rien ne part tant que vous ne lancez pas une vérification. Ensuite, seulement vers des sources publiques : registres d’entreprises (RIDET, Recherche d’entreprises de l’État, BODACC), registres de noms de domaine, DNS, journaux de certificats, le site que vous analysez, deux services de fuites connues (XposedOrNot, LeakCheck) un moteur de recherche (Firecrawl), les pages qu’il trouve et des services où un compte peut exister à vos pseudos.</p>
+    corps: `<p><strong>Ce qui part de vous :</strong></p>
+      <ul class="liste"><li>votre nom, vos numéros, vos adresses de courriel et vos pseudos, vers le moteur de recherche Firecrawl, aux États-Unis ;</li>
+      <li>votre nom, vers les registres d’entreprises publics et le Journal officiel de la Nouvelle-Calédonie ;</li>
+      <li>vos adresses de courriel ou leur empreinte, vers les services de fuites connues ;</li>
+      <li>vos pseudos, vers les sites où un compte peut exister.</li></ul>
+      <p>Votre date de naissance et votre adresse postale ne partent jamais.</p>
+      <p>Rien ne part tant que vous ne lancez pas une vérification. Ensuite, seulement vers des sources publiques : registres d’entreprises (RIDET, Recherche d’entreprises de l’État, BODACC), registres de noms de domaine, DNS, journaux de certificats, le site que vous analysez, deux services de fuites connues (XposedOrNot, LeakCheck), un moteur de recherche (Firecrawl), les pages qu’il trouve et des services où un compte peut exister à vos pseudos.</p>
       <p>Chaque requête est notée dans le journal des requêtes. Vos résultats restent chiffrés sur cet ordinateur.</p>`,
   },
 ];
@@ -33,11 +40,11 @@ export async function afficher(main: HTMLElement) {
       <div class="ligne-actions">
         ${i > 0 ? `<button type="button" class="ui-btn ui-btn--outline" id="precedent">${I.retour}Précédent</button>` : ""}
         <button type="button" class="ui-btn" id="suivant">${i < ETAPES.length - 1 ? "Continuer" : "Commencer"}</button>
-        ${i < ETAPES.length - 1 ? `<button type="button" class="ui-btn ui-btn--ghost" id="passer">Passer</button>` : ""}
+        ${i < ETAPES.length - 2 ? `<button type="button" class="ui-btn ui-btn--ghost" id="passer">Aller à l’essentiel</button>` : ""}
       </div></section>`;
     $("#suivant", main).addEventListener("click", () => (i < ETAPES.length - 1 ? (i++, rendre()) : void finir()));
     main.querySelector("#precedent")?.addEventListener("click", () => (i--, rendre()));
-    main.querySelector("#passer")?.addEventListener("click", () => void finir());
+    main.querySelector("#passer")?.addEventListener("click", () => ((i = ETAPES.length - 1), rendre()));
     $("h1", main).focus();
   };
   const finir = async () => {

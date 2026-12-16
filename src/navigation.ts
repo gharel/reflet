@@ -1,6 +1,16 @@
 // Navigation entre écrans, sans dépendre du module de démarrage.
 let routeur: () => Promise<void> = async () => {};
 
+/** Vrai quand l'écran en cours tient une saisie non enregistrée. */
+let saisieEnAttente: () => boolean = () => false;
+
+/** L'écran déclare sa saisie ; le routeur l'oublie à chaque changement d'écran. */
+export function proteger(f: () => boolean = () => false) {
+  saisieEnAttente = f;
+}
+
+export const aProteger = () => saisieEnAttente();
+
 export function enregistrerRouteur(f: () => Promise<void>) {
   routeur = f;
 }

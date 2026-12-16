@@ -51,6 +51,7 @@ export const api = {
   demandeContact: (id: string) => invoke<T.Contact>("demande_contact", { id }),
   cleFirecrawlEnregistrer: (cle: string) => invoke<void>("cle_firecrawl_enregistrer", { cle }),
   cleFirecrawlTester: () => invoke<string>("cle_firecrawl_tester"),
+  versionChercher: () => invoke<T.Nouveaute>("version_chercher"),
   journalLire: () => invoke<T.EntreeJournal[]>("journal_lire"),
   journalEffacer: () => invoke<void>("journal_effacer"),
   donneesExporter: (motDePasse: string) => invoke<string>("donnees_exporter", { motDePasse }),

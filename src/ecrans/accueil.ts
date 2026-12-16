@@ -1,7 +1,7 @@
 // Accueil (specs 001 et 012) : la vérification en un clic, les deux volets, ce qui reste à faire, les dernières fiches.
 import { api } from "../api";
 import { teteEcran } from "../composants";
-import { ilYa, nombre, pluriel } from "../format";
+import { ilYa, pluriel } from "../format";
 import { I } from "../icones";
 import { aller } from "../navigation";
 import { $, esc } from "../ui";
@@ -12,33 +12,33 @@ export async function afficher(main: HTMLElement) {
   const p = e.profil;
   const pct = e.hygiene_total ? Math.round((e.hygiene_faites / e.hygiene_total) * 100) : 0;
   const profilVide = !p.courriels.length && !p.nom && !p.pseudos.length;
+  // Du plus simple à clore au plus long : la première tâche est celle que Reflet conseille.
   const aFaire: string[] = [];
-  const tache = (ancre: string, icone: string, n: number, un: string, plusieurs: string, nouveau = 0) => {
-    if (n) aFaire.push(`<li><a href="#${ancre}">${icone}<span>${esc(pluriel(n, un, plusieurs))}</span>${nouveau ? `<span class="ui-badge">${esc(pluriel(nouveau, "nouvelle", "nouvelles"))}</span>` : ""}</a></li>`);
+  const tache = (ancre: string, icone: string, texte: string, n = 1, nouveau = 0) => {
+    if (!n) return;
+    const neuf = nouveau ? `<span class="ui-badge">${esc(pluriel(nouveau, "nouvelle", "nouvelles"))}</span>` : "";
+    const conseil = aFaire.length ? "" : "<span>Commencez par là</span>";
+    aFaire.push(`<li><a href="#${ancre}">${icone}<span>${esc(texte)}</span>${neuf}<span class="liste-liens__suite">${conseil}${I.chevron}</span></a></li>`);
   };
   const demande = "exposees/demandes";
-  tache(demande, I.enOrdre, e.a_confirmer, "page retirée à confirmer", "pages retirées à confirmer");
-  tache(demande, I.courriel, e.a_relancer, "demande sans réponse depuis un mois", "demandes sans réponse depuis un mois");
-  tache("exposees", I.web, e.pages_exposees, "page montre vos coordonnées", "pages montrent vos coordonnées", e.pages_nouvelles);
-  tache(demande, I.courriel, e.a_demander, "courrier à envoyer", "courriers à envoyer");
-  if (profilVide) aFaire.push(`<li><a href="#profil">${I.profil}Remplir votre profil pour lancer les vérifications</a></li>`);
-  if (e.fuites_a_traiter) aFaire.push(`<li><a href="#fuites">${I.fuite}${esc(nombre(e.fuites_a_traiter))} fuite${e.fuites_a_traiter > 1 ? "s" : ""} de données à traiter</a></li>`);
-  if (e.hygiene_total && e.hygiene_faites < e.hygiene_total)
-    aFaire.push(`<li><a href="#hygiene">${I.hygiene}${esc(nombre(e.hygiene_total - e.hygiene_faites))} réglages d’hygiène numérique restants</a></li>`);
+  const reste = Math.max(e.hygiene_total - e.hygiene_faites, 0);
+  if (profilVide) tache("profil", I.profil, "Remplir votre profil pour lancer les vérifications");
+  tache(demande, I.enOrdre, pluriel(e.a_confirmer, "page retirée à confirmer", "pages retirées à confirmer"), e.a_confirmer);
+  tache(demande, I.courriel, pluriel(e.a_demander, "courrier à envoyer", "courriers à envoyer"), e.a_demander);
+  tache(demande, I.courriel, pluriel(e.a_relancer, "demande sans réponse depuis un mois", "demandes sans réponse depuis un mois"), e.a_relancer);
+  tache("exposees", I.web, pluriel(e.pages_a_traiter, "page montre vos coordonnées, retrait à demander", "pages montrent vos coordonnées, retrait à demander"), e.pages_a_traiter, e.pages_nouvelles);
+  tache("fuites", I.fuite, pluriel(e.fuites_a_traiter, "fuite de données à traiter", "fuites de données à traiter"), e.fuites_a_traiter);
+  tache("hygiene", I.hygiene, pluriel(reste, "réglage d’hygiène numérique restant", "réglages d’hygiène numérique restants"), reste);
   main.innerHTML = `<section class="ecran">
     ${teteEcran(p.prenom ? `Bonjour ${p.prenom}` : "Accueil", "Ce que le web montre de vous, et de ceux à qui vous avez affaire.")}
     ${profilVide ? "" : carteVerification(v.derniere, v.questions, v.moteurs)}
-    ${aFaire.length ? `<section class="ui-card" aria-labelledby="t-afaire"><h2 id="t-afaire">À faire</h2><ul class="liste-liens">${aFaire.join("")}</ul></section>` : ""}
+    ${aFaire.length ? `<section class="ui-card" aria-labelledby="t-afaire"><h2 id="t-afaire">À faire</h2><ul class="liste-liens">${aFaire.join("")}</ul></section>` : `<p class="rappel">${I.enOrdre}<span>Rien n’attend un geste de votre part.</span></p>`}
     <div class="grille grille--2">
       <section class="ui-card volet" aria-labelledby="t-moi">
         <div class="volet__tete">${I.profil}<h2 id="t-moi">Moi</h2></div>
-        <div class="chiffres">
-          <div class="chiffre-bloc"><strong>${esc(nombre(e.fuites_a_traiter))}</strong><span>fuites à traiter</span></div>
-          <div class="chiffre-bloc"><strong>${v.bilan ? esc(nombre(e.pages_exposees)) : "–"}</strong><span>${v.bilan ? "pages avec vos coordonnées" : "pages : pas encore cherchées"}</span></div>
-          <div class="chiffre-bloc"><strong>${v.comptes_le ? esc(nombre(e.comptes)) : "–"}</strong><span>${v.comptes_le ? "comptes à vos pseudos" : "comptes : pas encore cherchés"}</span></div>
-          <div class="chiffre-bloc"><strong>${pct} %</strong><span>du parcours d’hygiène fait</span></div>
-        </div>
-        <div class="jauge" role="img" aria-label="Parcours d’hygiène : ${e.hygiene_faites} sur ${e.hygiene_total}"><span style="width:${pct}%"></span></div>
+        <div class="volet__jauge"><p class="petit"><strong>Hygiène numérique</strong> : ${esc(pluriel(e.hygiene_faites, "réglage fait", "réglages faits"))} sur ${e.hygiene_total}</p>
+          <div class="jauge" aria-hidden="true"><span style="width:${pct}%"></span></div></div>
+        <p class="petit">${v.comptes_le ? `${esc(pluriel(e.comptes, "compte trouvé", "comptes trouvés"))} à vos pseudos.` : "Vos vieux comptes n’ont pas encore été cherchés."}</p>
         <div class="ligne-actions">
           <a class="ui-btn ui-btn--outline" href="#exposees">${I.web}Mes données exposées</a>
           <a class="ui-btn ui-btn--outline" href="#hygiene">${I.hygiene}Hygiène numérique</a>
@@ -48,8 +48,8 @@ export async function afficher(main: HTMLElement) {
         <div class="volet__tete">${I.batiment}<h2 id="t-ent">Entreprises et domaines</h2></div>
         <form class="barre-recherche" id="form-accueil" role="search">
           <label class="sr" for="saisie-accueil">Entreprise, numéro, site ou domaine</label>
-          <input class="ui-input" id="saisie-accueil" placeholder="Nom, RIDET, SIREN, site ou domaine" autocomplete="off">
-          <button class="ui-btn" type="submit">${I.recherche}Rechercher</button>
+          <input class="ui-input" id="saisie-accueil" placeholder="Société, RIDET ou site" autocomplete="off">
+          <button class="ui-btn ui-btn--outline" type="submit">${I.recherche}Rechercher</button>
         </form>
         <p class="aide-saisie">Exemples\u00a0: 0132720, 552100554, opt.nc. Raccourci\u00a0: Ctrl+K, depuis n’importe quel écran.</p>
         ${

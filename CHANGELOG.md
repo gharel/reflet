@@ -2,6 +2,16 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.6.0 (à publier)
+
+- **Profil** : le bouton « Enregistrer » reste visible, et Reflet demande avant de quitter une saisie non enregistrée.
+- **Mes données exposées** : un sommaire, un filtre « À traiter » et moins de blocs ouverts. « Mes données » s’appelle « État par donnée ».
+- **Accueil** : une seule liste « À faire », avec la tâche par laquelle commencer. La pastille du menu compte les mêmes pages.
+- **Bilan** : les pages, les registres, les comptes trouvés et ce qui les relie y figurent.
+- **Réglages** : rangés par usage, avec un bouton pour chercher une nouvelle version. Rien n’est cherché sans votre clic.
+- **Premier lancement** : ce qui part, et vers qui, est dit en entier et ne se saute plus.
+- **Journal** : des mots et des secondes à la place des codes.
+
 ## 2.5.0 (16 décembre 2026)
 
 - **Registres d’entreprises** : « Tout vérifier » cherche aussi votre nom dans la Recherche d’entreprises, le BODACC et le RIDET, et montre ce qu’ils publient de vous. Un homonyme d’une autre année de naissance est écarté ; les démarches pour masquer ce qui peut l’être sont jointes.

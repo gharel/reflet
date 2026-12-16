@@ -110,6 +110,8 @@ struct EtatInitial {
     /// Pages gardées qui montrent des coordonnées, et celles jamais vues avant.
     pages_exposees: usize,
     pages_nouvelles: usize,
+    /// Celles dont le retrait n'est pas encore demandé.
+    pages_a_traiter: usize,
     comptes: usize,
     /// Demandes : à envoyer, sans réponse depuis un mois, page disparue à confirmer.
     a_demander: usize,
@@ -147,6 +149,14 @@ fn etat_initial(s: State<'_, Service>) -> R<EtatInitial> {
             historique: d.historique.clone(),
             pages_exposees: d.memoire.pages().filter(|p| veille::sensible(p)).count(),
             pages_nouvelles: d.memoire.pages().filter(|p| veille::sensible(p) && p.nouvelle).count(),
+            pages_a_traiter: {
+                let demandees: std::collections::HashSet<String> =
+                    d.trouvailles.iter().map(|t| veille::cle_page(&t.adresse)).collect();
+                d.memoire
+                    .pages()
+                    .filter(|p| veille::sensible(p) && !demandees.contains(&veille::cle_page(&p.adresse)))
+                    .count()
+            },
             comptes: d.memoire.comptes.iter().filter(|c| !d.memoire.ecartee(&c.adresse)).count(),
             a_demander: d.trouvailles.iter().filter(|t| t.etat == "a-demander").count(),
             a_relancer: d.trouvailles.iter().filter(|t| a_relancer(t)).count(),
@@ -1090,6 +1100,14 @@ fn reglages_lire(s: State<'_, Service>) -> R<ReglagesVue> {
     })
 }
 
+/// Sur demande seulement : Reflet ne cherche jamais de mise à jour tout seul.
+#[tauri::command]
+async fn version_chercher(s: State<'_, Service>) -> R<reflet_core::version::Nouveaute> {
+    let r = reflet_core::version::chercher(&s.client, env!("CARGO_PKG_VERSION")).await.map_err(texte);
+    s.ecrire(|_| Ok(()))?;
+    r
+}
+
 #[tauri::command]
 fn reglages_conservation(s: State<'_, Service>, jours: u32) -> R<()> {
     if !(1..=90).contains(&jours) {
@@ -1284,6 +1302,7 @@ pub fn lancer() {
             navigateur_dossier,
             cle_firecrawl_enregistrer,
             cle_firecrawl_tester,
+            version_chercher,
             journal_lire,
             journal_effacer,
             donnees_exporter,

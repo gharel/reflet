@@ -22,5 +22,6 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 | 016 | Mes photos ailleurs (ADR 0009) | 6 | codée (2.5.0) |
 | 017 | Carte de mes données | 6 | codée (2.5.0) |
 | 018 | Google et autres moteurs, par une extension compagnon (ADR 0008) | 6 | codée (2.4.0) |
+| 019 | Passe UX, textes et page web | 6 | codée (2.6.0) |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.

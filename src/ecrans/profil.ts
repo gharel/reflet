@@ -2,7 +2,7 @@
 import { api } from "../api";
 import { teteEcran } from "../composants";
 import { I } from "../icones";
-import { aller, signalerChangement } from "../navigation";
+import { aller, proteger, signalerChangement } from "../navigation";
 import type { Profil } from "../types";
 import { $, $$, annoncer, erreur, esc, occupe } from "../ui";
 import { lancerVerification } from "../verification";
@@ -59,7 +59,7 @@ export async function afficher(main: HTMLElement) {
         <p class="ui-field__description">Facultatif. Elles servent à « Mes données exposées » : Reflet cherche vos numéros à côté de votre nom, jamais seuls.</p>
         <div class="ui-field"><label class="ui-label" for="graphie-1">Autres écritures de votre nom</label>
           <div class="champs-2"><input class="ui-input" id="graphie-1" data-graphie value="${esc(p.graphies[0] ?? "")}" placeholder="Nom d’usage, nom de naissance" autocomplete="off">
-          <input class="ui-input" data-graphie aria-label="Autre écriture de votre nom 2" value="${esc(p.graphies[1] ?? "")}" autocomplete="off"></div></div>
+          <input class="ui-input" data-graphie aria-label="Autre écriture de votre nom 2" placeholder="Seconde écriture, si besoin" value="${esc(p.graphies[1] ?? "")}" autocomplete="off"></div></div>
         ${telephones(p)}
         <div class="champs-2">
           <div class="ui-field"><label class="ui-label" for="naissance">Date de naissance</label><input class="ui-input" id="naissance" type="date" value="${esc(p.naissance)}" autocomplete="bday"></div>
@@ -73,8 +73,8 @@ export async function afficher(main: HTMLElement) {
           .join("")}
       </fieldset>
       <p class="ui-field__description">Les services cochés choisissent les fiches du parcours d’hygiène numérique.</p>
-      <div class="ligne-actions"><button class="ui-btn" type="submit">Enregistrer le profil</button><span class="petit muet" id="etat-profil" aria-live="polite"></span></div>
       <div id="suite-profil"></div>
+      <div class="barre-enregistrer"><button class="ui-btn" type="submit">Enregistrer le profil</button><span class="petit muet" id="etat-profil" aria-live="polite"></span></div>
     </form></section>`;
 
   const zoneTel = $("[data-telephones]", main);
@@ -109,8 +109,14 @@ export async function afficher(main: HTMLElement) {
   }
 
   const form = $<HTMLFormElement>("#form-profil", main);
-  form.addEventListener("input", () => ($("#etat-profil", form).textContent = "Modifications non enregistrées"));
-  form.addEventListener("change", () => ($("#etat-profil", form).textContent = "Modifications non enregistrées"));
+  let modifie = false;
+  const changer = () => {
+    modifie = true;
+    $("#etat-profil", form).textContent = "Modifications non enregistrées";
+  };
+  form.addEventListener("input", changer);
+  form.addEventListener("change", changer);
+  proteger(() => modifie);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const val = (id: string) => $<HTMLInputElement>(`#${id}`, form).value;
@@ -139,6 +145,7 @@ export async function afficher(main: HTMLElement) {
             const t = enregistre.telephones[i];
             if (t) $<HTMLInputElement>("input", l).value = t.numero;
           });
+        modifie = false;
         annoncer("Profil enregistré");
         $("#etat-profil", form).textContent = "Enregistré";
         const pret = profil.nom || profil.courriels.length || profil.pseudos.length;
@@ -149,6 +156,7 @@ export async function afficher(main: HTMLElement) {
           void lancerVerification();
           aller("exposees");
         });
+        $("#suite-profil", form).scrollIntoView({ block: "nearest" });
         signalerChangement();
       } catch (e) {
         annoncer(erreur(e), "erreur");

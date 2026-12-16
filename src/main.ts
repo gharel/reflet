@@ -4,11 +4,12 @@ import "./styles/socle-shadcn.css";
 import "./styles/app.css";
 
 import { api } from "./api";
+import { pluriel } from "./format";
 import { I } from "./icones";
-import { aller, enregistrerRouteur } from "./navigation";
+import { aller, aProteger, enregistrerRouteur, proteger } from "./navigation";
 import { initTheme } from "./theme";
 import { surveiller } from "./typographie";
-import { $, $$, annoncer, erreur, esc } from "./ui";
+import { $, $$, annoncer, confirmer, erreur, esc } from "./ui";
 import * as accueil from "./ecrans/accueil";
 import * as courriel from "./ecrans/courriel";
 import * as domaine from "./ecrans/domaine";
@@ -59,25 +60,35 @@ function construireNav() {
   $("#nav-bas").innerHTML = ENTREES.filter((e) => e.bas).map(lien).join("");
 }
 
-/** Pastille de la navigation (fuites à traiter). */
+/** Pastilles de la navigation : ce qui attend un geste, détaillé au survol. */
 async function rafraichirBadges() {
   try {
     const e = await api.etatInitial();
     const b = $('[data-badge="fuites"]');
     b.textContent = String(e.fuites_a_traiter);
     b.hidden = e.fuites_a_traiter === 0;
-    b.setAttribute("aria-label", `${e.fuites_a_traiter} à traiter`);
+    b.title = pluriel(e.fuites_a_traiter, "fuite à traiter", "fuites à traiter");
+    b.setAttribute("aria-label", b.title);
     const x = $('[data-badge="exposees"]');
-    const suites = e.pages_nouvelles + e.a_confirmer + e.a_relancer;
+    const suites = e.pages_a_traiter + e.a_demander + e.a_confirmer + e.a_relancer;
     x.textContent = String(suites);
     x.hidden = suites === 0;
-    x.setAttribute("aria-label", `${suites} à voir`);
+    x.title = [
+      e.pages_a_traiter && pluriel(e.pages_a_traiter, "page à traiter", "pages à traiter"),
+      e.a_demander && pluriel(e.a_demander, "courrier à envoyer", "courriers à envoyer"),
+      e.a_confirmer && pluriel(e.a_confirmer, "retrait à confirmer", "retraits à confirmer"),
+      e.a_relancer && pluriel(e.a_relancer, "demande à relancer", "demandes à relancer"),
+    ]
+      .filter(Boolean)
+      .join(", ");
+    x.setAttribute("aria-label", x.title);
     const h = $('[data-badge="hygiene"]');
     const restant = e.hygiene_total - e.hygiene_faites;
     h.textContent = String(restant);
     h.hidden = restant <= 0;
     h.classList.add("nav__badge--neutre");
-    h.setAttribute("aria-label", `${restant} à faire`);
+    h.title = pluriel(restant, "réglage à faire", "réglages à faire");
+    h.setAttribute("aria-label", h.title);
   } catch {
     /* la pastille attendra */
   }
@@ -90,6 +101,9 @@ async function router() {
   const [id, ...reste] = brut.split("/");
   let cle = id in ECRANS ? id : "accueil";
   if (!premierFait && cle !== "premier") cle = "premier";
+  // Pendant le premier lancement, les autres écrans ne s'ouvrent pas : leur menu attend aussi.
+  document.body.classList.toggle("est-premier", cle === "premier");
+  proteger();
   const actif = PARENT[cle] ?? cle;
   for (const a of $$<HTMLAnchorElement>("#nav a, #nav-bas a")) {
     if (a.dataset.ecran === actif) a.setAttribute("aria-current", "page");
@@ -109,6 +123,18 @@ async function router() {
   window.scrollTo(0, 0);
 }
 
+/** Change d'écran, après accord si une saisie serait perdue. */
+async function changerEcran(ev: HashChangeEvent) {
+  if (!aProteger()) return router();
+  const voulu = location.hash;
+  const ici = new URL(ev.oldURL).hash;
+  if (voulu === ici) return;
+  history.replaceState(null, "", ici || "#accueil");
+  if (document.querySelector("dialog[open]")) return;
+  if (!(await confirmer("Quitter sans enregistrer ?", "Les changements faits dans votre profil seront perdus.", "Quitter", true))) return;
+  proteger();
+  aller(voulu.slice(1) || "accueil");
+}
 
 async function demarrer() {
   $("#version").textContent = __VERSION__;
@@ -138,7 +164,7 @@ async function demarrer() {
     annoncer(erreur(e), "erreur");
   }
   enregistrerRouteur(router);
-  window.addEventListener("hashchange", () => void router());
+  window.addEventListener("hashchange", (ev) => void changerEcran(ev));
   window.addEventListener("reflet:changement", () => void rafraichirBadges());
   window.addEventListener("reflet:premier-fait", () => {
     premierFait = true;

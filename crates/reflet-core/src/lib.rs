@@ -28,6 +28,7 @@ pub mod suivi;
 pub mod telephones;
 pub mod variantes;
 pub mod veille;
+pub mod version;
 
 /// Erreurs du cœur, en français, prêtes à afficher.
 #[derive(Debug, thiserror::Error)]

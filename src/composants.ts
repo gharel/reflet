@@ -57,3 +57,22 @@ export function teteEcran(titre: string, intro?: string, actions = ""): string {
     actions ? `<div class="ecran__actions">${actions}</div>` : ""
   }</header>`;
 }
+
+/** Liens vers les parties d'un écran long ; `brancherSommaire` les fait défiler. */
+export function sommaire(titre: string, parties: [string, string][]): string {
+  return `<nav class="sommaire" aria-label="${esc(titre)}">${parties.map(([id, t]) => `<a href="#${esc(id)}" data-ancre="${esc(id)}">${esc(t)}</a>`).join("")}</nav>`;
+}
+
+/** Les ancres internes défilent sans changer l'adresse de l'écran. */
+export function brancherSommaire(zone: HTMLElement) {
+  zone.addEventListener("click", (ev) => {
+    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>("[data-ancre]");
+    if (!a) return;
+    ev.preventDefault();
+    const cible = document.getElementById(a.dataset.ancre!);
+    if (cible instanceof HTMLDetailsElement) cible.open = true;
+    cible?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    cible?.setAttribute("tabindex", "-1");
+    cible?.focus({ preventScroll: true });
+  });
+}
