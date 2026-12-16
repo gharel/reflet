@@ -1,6 +1,6 @@
 # 020 : Recherches en deux passes
 
-Statut : **codée (2.6.1, à publier)**, demandée par l’utilisateur le 16 décembre 2026 (« requête généraliste puis tu affines au fur et à mesure avec des requêtes plus précises, pour trouver email ou numéro de tel »)
+Statut : **codée (2.6.1)**, demandée par l’utilisateur le 16 décembre 2026 (« requête généraliste puis tu affines au fur et à mesure avec des requêtes plus précises, pour trouver email ou numéro de tel »)
 
 **Constat** : la limite du jour de Firecrawl coupait la recherche après les questions sur le nom. Les numéros et les adresses, posés ensuite, ne partaient pas.
 
