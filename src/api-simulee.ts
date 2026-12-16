@@ -108,6 +108,9 @@ const recherches: T.Recherche[] = [
 
 // « ?vierge=1 » : aucune vérification encore faite.
 const vierge = new URLSearchParams(location.search).get("vierge") === "1";
+const MOTEURS: [string, string][] = [["google", "Google"], ["bing", "Bing"], ["duckduckgo", "DuckDuckGo"], ["brave", "Brave Search"], ["qwant", "Qwant"], ["ecosia", "Ecosia"]];
+// « ?navigateur=1 » : extension compagnon activée.
+let moteurs: string[] = new URLSearchParams(location.search).get("navigateur") === "1" ? ["google", "bing", "duckduckgo"] : [];
 const pageDe = (p: Partial<T.PageTrouvee>): T.PageTrouvee => ({
   adresse: "", hote: new URL(p.adresse ?? "https://x.example").hostname, titre: "", extrait: "", montre: [], cles: [], numero: "",
   autre_numero: false, lue: true, dans_page: true, nouvelle: false, pdf: (p.adresse ?? "").endsWith(".pdf"), vue_le: jour(-7), ...p,
@@ -317,12 +320,13 @@ export const api: Api = {
     };
   },
   historiqueEffacer: async () => void historique.splice(0),
-  reglagesLire: async () => ({ conservation_jours: 7, veille_hebdo: hebdo, a_cle_firecrawl: false, taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "api.xposedornot.com", "leakcheck.io", "api.firecrawl.dev"] }),
+  reglagesLire: async () => ({ conservation_jours: 7, veille_hebdo: hebdo, a_cle_firecrawl: false, moteurs: [...moteurs], moteurs_proposes: MOTEURS, dossier_extension: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\extension", taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "api.xposedornot.com", "leakcheck.io", "api.firecrawl.dev"] }),
   reglagesConservation: async () => {},
   veilleLire: async () => structuredClone({
     questions: 18, bilan: bilan && { ...bilan, pages: pagesVues() }, ecartees: (bilan?.pages ?? []).filter((p) => ecartees.has(p.adresse)),
     comptes: comptes.filter((c) => !ecartees.has(c.adresse)), comptes_ecartes: comptes.filter((c) => ecartees.has(c.adresse)),
     comptes_le: derniere?.le ?? "", derniere, en_cours: false,
+    moteurs: MOTEURS.filter(([m]) => moteurs.includes(m)).map(([, n]) => n),
   }),
   veilleEcarter: async (a, oui) => void (oui ? ecartees.add(a) : ecartees.delete(a)),
   veilleOublier: async () => {
@@ -330,6 +334,12 @@ export const api: Api = {
     comptes = [];
     ecartees.clear();
   },
+  navigateurRegler: async (m) => void (moteurs = m),
+  navigateurTester: async () => {
+    await attendre(200);
+    return true;
+  },
+  navigateurDossier: async () => {},
   veilleHebdoRegler: async (a) => void (hebdo = a),
   suivre: async (f) => void (suiveur = f),
   verificationArreter: async () => void (arretDemande = true),
@@ -337,12 +347,12 @@ export const api: Api = {
     arretDemande = false;
     const premiere = !bilan;
     const pages = [{ ...pageNouvelle, nouvelle: !premiere }, ...pagesConnues];
-    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["comptes", 12], ["demandes", 2]];
+    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["comptes", 12], ["demandes", 2], ...(moteurs.length ? ([["navigateur", 23 * moteurs.length], ["liens", 30]] as [string, number][]) : [])];
     // « ?lent=1 » : le temps de regarder la progression.
     const pas = new URLSearchParams(location.search).get("lent") === "1" ? 250 : 12;
     for (const [etape, total] of etapes)
       for (let fait = 0; fait <= total && !arretDemande; fait++) {
-        suiveur({ etape, fait, total, page: etape === "lecture" && fait >= 1 && fait <= 4 ? pages[fait - 1] : null });
+        suiveur({ etape, fait, total, page: etape === "lecture" && fait >= 1 && fait <= 4 ? pages[fait - 1] : null, controles: etape === "navigateur" && fait > 8 && fait < 40 ? ["Google"] : [] });
         await attendre(pas);
       }
     const le = maintenant();

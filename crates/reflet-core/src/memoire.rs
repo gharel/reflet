@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::comptes::Compte;
 use crate::moi::Profil;
-use crate::veille::{Bilan, Page, cle_page, est_renvoi, sensible};
+use crate::veille::{Bilan, Page, cle_page, est_renvoi, sensible, trier};
 
 const MAX_CONNUES: usize = 3000;
 
@@ -75,7 +75,7 @@ impl Memoire {
     /// Garde un bilan ; rend le nombre de pages nouvelles qui montrent des coordonnées.
     pub fn retenir(&mut self, mut bilan: Bilan) -> usize {
         // La toute première recherche ne distingue rien : tout serait « nouveau ».
-        let premiere = self.bilan.is_none() && self.connues.keys().all(|c| c.starts_with("compte:"));
+        let premiere = self.vierge();
         for p in &mut bilan.pages {
             // Un renvoi du moteur change d'adresse à chaque recherche : jamais « nouveau ».
             if est_renvoi(&p.adresse) {
@@ -90,6 +90,30 @@ impl Memoire {
         }
         bilan.restantes = bilan.attendues.iter().filter(|q| !self.posees.contains_key(*q)).count();
         let n = bilan.pages.iter().filter(|p| p.nouvelle && sensible(p) && !self.ecartee(&p.adresse)).count();
+        self.bilan = Some(bilan);
+        n
+    }
+
+    /// Aucune recherche n'a encore été gardée : rien ne peut être dit « nouveau ».
+    pub fn vierge(&self) -> bool {
+        self.bilan.is_none() && self.connues.keys().all(|c| c.starts_with("compte:"))
+    }
+
+    /// Ajoute au bilan les pages venues du navigateur ; rend le nombre de nouvelles qui montrent des
+    /// coordonnées.
+    pub fn completer(&mut self, pages: Vec<Page>, le: &str, premiere: bool) -> usize {
+        let mut bilan = self.bilan.take().unwrap_or_else(|| Bilan { le: le.into(), ..Default::default() });
+        let mut n = 0;
+        for mut p in pages {
+            let cle = cle_page(&p.adresse);
+            if bilan.pages.iter().any(|x| cle_page(&x.adresse) == cle) {
+                continue;
+            }
+            (p.vue_le, p.nouvelle) = self.dater(cle, le, premiere);
+            n += usize::from(p.nouvelle && sensible(&p) && !self.ecartee(&p.adresse));
+            bilan.pages.push(p);
+        }
+        trier(&mut bilan.pages);
         self.bilan = Some(bilan);
         n
     }
@@ -167,6 +191,16 @@ mod tests {
         m.retenir(b("2026-12-17", &["b", "c"]));
         assert_eq!(m.bilan.as_ref().unwrap().restantes, 0);
         assert_eq!(m.posees["a"], "2026-12-16");
+    }
+
+    #[test]
+    fn pages_du_navigateur_ajoutees() {
+        let mut m = Memoire::default();
+        assert!(m.vierge());
+        m.retenir(bilan("2026-12-01", &["https://a.example/x"]));
+        assert_eq!(m.completer(vec![page("https://a.example/x/"), page("https://b.example/")], "2026-12-02", false), 1);
+        assert_eq!(m.pages().count(), 2);
+        assert_eq!(m.completer(vec![page("https://b.example/")], "2026-12-03", false), 0);
     }
 
     #[test]

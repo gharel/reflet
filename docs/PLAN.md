@@ -57,6 +57,7 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | Moi | XposedOrNot et LeakCheck, fuites par adresse (ADR 0006) | API sans clé | gratuits |
 | Moi | Pwned Passwords | API par plage (k-anonymat : seuls 5 caractères de l’empreinte SHA-1 partent) | gratuite |
 | Moi | Leginova : recherche du Journal officiel NC, au nom du profil | `leginova.gouv.nc/api/recherche`, sans clé ; `llms.txt` et `robots.txt` lus le 16 décembre 2026 | gratuit |
+| Moi | Google, Bing, DuckDuckGo, Brave Search, Qwant, Ecosia : les recherches du profil (ADR 0008) | extension compagnon, dans le navigateur de l’utilisateur, désactivée par défaut | gratuit |
 | Moi | Firecrawl, puis une lecture de chaque page trouvée (ADR 0005 et 0006) | API sans compte, limitée par jour ; clé gratuite facultative | gratuit |
 | Moi | Comptes publics par pseudo : GitHub, GitLab, Codeberg, Docker Hub, Bluesky, Mastodon, Lichess, Chess.com, Scratch, Wikipédia, Hacker News ; Gravatar par empreinte (ADR 0007) | API sans clé | gratuits |
 | Moi | Moteurs de recherche, recherche d’images inversée, outil « Résultats vous concernant » de Google | liens préparés ouverts dans le navigateur de l’utilisateur | gratuit |

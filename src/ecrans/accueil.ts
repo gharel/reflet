@@ -27,7 +27,7 @@ export async function afficher(main: HTMLElement) {
     aFaire.push(`<li><a href="#hygiene">${I.hygiene}${esc(nombre(e.hygiene_total - e.hygiene_faites))} réglages d’hygiène numérique restants</a></li>`);
   main.innerHTML = `<section class="ecran">
     ${teteEcran(p.prenom ? `Bonjour ${p.prenom}` : "Accueil", "Ce que le web montre de vous, et de ceux à qui vous avez affaire.")}
-    ${profilVide ? "" : carteVerification(v.derniere, v.questions)}
+    ${profilVide ? "" : carteVerification(v.derniere, v.questions, v.moteurs)}
     ${aFaire.length ? `<section class="ui-card" aria-labelledby="t-afaire"><h2 id="t-afaire">À faire</h2><ul class="liste-liens">${aFaire.join("")}</ul></section>` : ""}
     <div class="grille grille--2">
       <section class="ui-card volet" aria-labelledby="t-moi">

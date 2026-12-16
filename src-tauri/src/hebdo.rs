@@ -73,7 +73,7 @@ fn schtasks(arguments: &[&str]) -> io::Result<Output> {
 /// Nom affiché par les notifications : la version portable n'a pas de raccourci qui le donne.
 const NOM_NOTIFICATIONS: &str = r"HKCU\Software\Classes\AppUserModelId\io.github.gharel.reflet";
 
-fn windows(programme: &str, arguments: &[&str]) -> io::Result<Output> {
+pub(crate) fn windows(programme: &str, arguments: &[&str]) -> io::Result<Output> {
     use std::os::windows::process::CommandExt;
     const SANS_FENETRE: u32 = 0x0800_0000;
     Command::new(programme).args(arguments).creation_flags(SANS_FENETRE).output()

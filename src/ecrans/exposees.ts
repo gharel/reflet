@@ -246,7 +246,7 @@ export async function afficher(main: HTMLElement, param = "") {
     <nav class="ui-tabs ui-tabs--block onglets" aria-label="Mes données exposées">${onglets
       .map(([id, h, t]) => `<a class="ui-tabs__trigger" href="${h}" ${id === onglet ? 'aria-current="true"' : ""} data-onglet="${id}">${esc(t)}</a>`)
       .join("")}</nav>
-    ${onglet === "trouve" ? carteVerification(veille.derniere, veille.questions) + trouve(veille, dem, [...v.recherches, ...recherches]) : ""}
+    ${onglet === "trouve" ? carteVerification(veille.derniere, veille.questions, veille.moteurs) + trouve(veille, dem, [...v.recherches, ...recherches]) : ""}
     ${onglet === "donnees" ? donnees(v) : ""}
     ${onglet === "demandes" ? `<div data-demandes></div>` : ""}</section>`;
 

@@ -2,6 +2,11 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.4.0 (16 décembre 2026)
+
+- **Recherches dans votre navigateur** : une extension pour Chrome, Brave et Edge, désactivée par défaut, fait les recherches de Reflet dans Google, Bing, DuckDuckGo, Brave Search, Qwant et Ecosia, au choix. Reflet lit ensuite les pages et les PDF trouvés.
+- Une recherche toutes les 20 à 40 secondes par moteur. Si un moteur demande un contrôle, Reflet vous prévient et ne le contourne pas.
+
 ## 2.3.5 (16 décembre 2026)
 
 - **Journal officiel de la Nouvelle-Calédonie** : Reflet interroge directement Leginova à votre nom, puis vérifie chaque numéro trouvé.

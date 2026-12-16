@@ -33,6 +33,7 @@ Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://g
 | Source | Pour |
 | --- | --- |
 | Firecrawl, puis les pages trouvées | Recherche à partir de votre profil |
+| Google, Bing, DuckDuckGo, Brave Search, Qwant, Ecosia | Les mêmes recherches, dans votre navigateur, par une extension désactivée par défaut |
 | Leginova | Journal officiel de la Nouvelle-Calédonie, à votre nom |
 | GitHub, GitLab, Codeberg, Docker Hub, Bluesky, Mastodon, Lichess, Chess.com, Scratch, Wikipédia, Hacker News, Gravatar | Existence d’un compte à vos pseudos ou à vos adresses |
 | RIDET, données ouvertes de l’ISEE (data.gouv.nc) | Entreprises et établissements actifs de Nouvelle-Calédonie |

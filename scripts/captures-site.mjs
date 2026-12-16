@@ -19,6 +19,7 @@ const ECRANS = [
   { nom: "exposees", ancre: "exposees", geste: async (p) => { await p.getByRole("button", { name: "Tout vérifier" }).click(); await p.getByText("Nouveau", { exact: true }).first().waitFor(); await p.locator("#annonce").waitFor({ state: "hidden" }); } },
   { nom: "journal", ancre: "journal" },
   { nom: "reglages", ancre: "reglages" },
+  { nom: "navigateur", ancre: "reglages", requete: "?navigateur=1", geste: async (p) => { await p.locator("#t-nav").evaluate((e) => e.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -20)); } },
   { nom: "hygiene", ancre: "hygiene", geste: async (p) => { await p.locator('details[data-id="2fa-google"] > summary').click(); } },
   { nom: "domaine", ancre: "domaine/exemple.nc" },
   { nom: "entreprise", ancre: "entreprise/1234567" },

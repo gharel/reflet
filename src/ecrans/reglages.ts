@@ -4,7 +4,7 @@ import { teteEcran } from "../composants";
 import { octets } from "../format";
 import { I } from "../icones";
 import { signalerChangement } from "../navigation";
-import { $, annoncer, confirmer, erreur, esc, occupe } from "../ui";
+import { $, $$, annoncer, confirmer, erreur, esc, occupe } from "../ui";
 
 export async function afficher(main: HTMLElement) {
   const r = await api.reglagesLire();
@@ -35,6 +35,31 @@ export async function afficher(main: HTMLElement) {
     <section class="ui-card" aria-labelledby="t-hebdo"><h2 id="t-hebdo">Vérification automatique</h2>
       <label class="case"><input type="checkbox" id="hebdo" ${r.veille_hebdo ? "checked" : ""}>Tout vérifier chaque semaine, même Reflet fermé</label>
       <p class="petit muet">Le lundi à midi, ou dès que l’ordinateur s’allume. Windows vous prévient seulement s’il y a du nouveau. Votre nom, vos numéros, vos adresses de courriel et vos pseudos partent alors chaque semaine vers les mêmes services que « Tout vérifier ». C’est une tâche planifiée de votre compte, sans droits particuliers ; décocher la retire.</p></section>
+    <section class="ui-card" aria-labelledby="t-nav"><h2 id="t-nav">Recherches dans mon navigateur</h2>
+      <p class="petit">Une petite extension fait les recherches de Reflet dans votre navigateur, une toutes les 20 à 40 secondes par moteur. Reflet lit ensuite les pages et les PDF trouvés.</p>
+      <div class="ui-alert" role="note">${I.aSurveiller}<div><p class="ui-alert__title">À savoir avant d’activer</p><p class="ui-alert__description">Google et d’autres moteurs interdisent les recherches automatiques dans leurs conditions. Ils peuvent demander un contrôle ou limiter votre connexion pour un temps. L’extension s’arrête alors et vous prévient ; elle ne contourne rien.</p></div></div>
+      <form class="formulaire" id="form-nav">
+        <fieldset class="moteurs"><legend class="ui-label">Moteurs à utiliser</legend>${r.moteurs_proposes
+          .map(([m, n]) => `<label class="case"><input type="checkbox" name="moteur" value="${esc(m)}" ${r.moteurs.includes(m) ? "checked" : ""}>${esc(n)}</label>`)
+          .join("")}</fieldset>
+        <div class="ligne-actions"><button class="ui-btn ${r.moteurs.length ? "ui-btn--outline" : ""}" type="submit">${r.moteurs.length ? "Enregistrer" : "Activer"}</button>
+          ${r.moteurs.length ? `<button type="button" class="ui-btn ui-btn--ghost" id="nav-retirer">${I.supprimer}Désactiver</button>` : ""}</div>
+      </form>
+      ${
+        r.moteurs.length
+          ? `<h3 class="moteurs__installer">Installer l’extension, une seule fois</h3>
+      <ol class="liste petit">
+        <li>Ouvrez la page des extensions : <span class="mono">chrome://extensions</span> dans Chrome, <span class="mono">brave://extensions</span> dans Brave, <span class="mono">edge://extensions</span> dans Edge.</li>
+        <li>Activez « Mode développeur ».</li>
+        <li>Cliquez sur « Charger l’extension non empaquetée » (Edge : « Charger l’élément décompressé »), puis collez le chemin du dossier : <span class="mono page__adresse">${esc(r.dossier_extension)}</span></li>
+        <li>Revenez ici et testez la liaison.</li>
+      </ol>
+      <div class="ligne-actions"><button type="button" class="ui-btn ui-btn--outline" id="nav-copier">${I.copier}Copier le chemin</button>
+        <button type="button" class="ui-btn ui-btn--outline" id="nav-tester">Tester la liaison</button>
+        <button type="button" class="ui-btn ui-btn--ghost" id="nav-dossier">Ouvrir le dossier</button></div>
+      <p class="petit" id="nav-etat" role="status"></p>`
+          : ""
+      }</section>
     <section class="ui-card" aria-labelledby="t-memoire"><h2 id="t-memoire">Résultats gardés</h2>
       <p class="petit">Reflet garde, chiffrés ici, les pages et les comptes trouvés, et ceux que vous avez écartés : c’est ainsi qu’il reconnaît les nouveautés. Il ne garde jamais le texte complet des pages.</p>
       <p><button type="button" class="ui-btn ui-btn--outline" id="oublier">${I.supprimer}Oublier ces résultats</button></p></section>
@@ -71,6 +96,47 @@ export async function afficher(main: HTMLElement) {
     }
     c.disabled = false;
   });
+  const reglerMoteurs = async (moteurs: string[], dit: string) => {
+    try {
+      await api.navigateurRegler(moteurs);
+      annoncer(dit);
+      await afficher(main);
+      main.querySelector("#t-nav")?.scrollIntoView({ block: "start" });
+    } catch (e) {
+      annoncer(erreur(e), "erreur");
+    }
+  };
+  $("#form-nav", main).addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const choix = $$<HTMLInputElement>('#form-nav [name="moteur"]:checked', main).map((c) => c.value);
+    if (!choix.length && !r.moteurs.length) return annoncer("Choisissez au moins un moteur", "erreur");
+    await reglerMoteurs(choix, choix.length ? "Moteurs enregistrés" : "Recherches dans le navigateur désactivées");
+  });
+  main.querySelector("#nav-retirer")?.addEventListener("click", async () => {
+    if (await confirmer("Désactiver l’extension ?", "Reflet retire sa liaison avec le navigateur et le dossier de l’extension. Vous pourrez ensuite la supprimer de la page des extensions.", "Désactiver", true))
+      await reglerMoteurs([], "Recherches dans le navigateur désactivées");
+  });
+  main.querySelector("#nav-copier")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(r.dossier_extension);
+      annoncer("Chemin copié");
+    } catch (e) {
+      annoncer(erreur(e), "erreur");
+    }
+  });
+  main.querySelector("#nav-dossier")?.addEventListener("click", () => void api.navigateurDossier().catch((e) => annoncer(erreur(e), "erreur")));
+  main.querySelector("#nav-tester")?.addEventListener("click", (ev) =>
+    occupe(ev.currentTarget as HTMLButtonElement, "Test…", async () => {
+      const etat = $("#nav-etat", main);
+      try {
+        etat.textContent = (await api.navigateurTester())
+          ? "L’extension répond. « Tout vérifier » s’en servira."
+          : "Pas de réponse. Vérifiez que le navigateur est ouvert et l’extension activée, attendez une minute, puis recommencez.";
+      } catch (e) {
+        etat.textContent = erreur(e);
+      }
+    }),
+  );
   $("#oublier", main).addEventListener("click", async () => {
     if (!(await confirmer("Oublier les résultats ?", "La prochaine vérification repartira de zéro, sans nouveautés signalées. Vos demandes et vos fuites restent.", "Oublier", true))) return;
     try {

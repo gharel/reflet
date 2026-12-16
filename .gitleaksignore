@@ -1,0 +1,2 @@
+# Clé publique qui fixe l'identifiant de l'extension compagnon (spec 018) : pas un secret.
+extension/manifest.json:generic-api-key:7

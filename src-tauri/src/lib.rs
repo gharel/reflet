@@ -5,6 +5,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 mod hebdo;
+mod navigateur;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -44,6 +45,8 @@ struct Service {
     /// Tient la veille hebdomadaire à l'écart tant que Reflet est ouvert.
     _verrou: Option<std::fs::File>,
 }
+
+pub use navigateur::{ORIGINE as ORIGINE_EXTENSION, relayer};
 
 pub use hebdo::ARGUMENT as ARGUMENT_VEILLE;
 
@@ -612,6 +615,8 @@ struct VeilleVue {
     comptes_le: String,
     derniere: Option<Resume>,
     en_cours: bool,
+    /// Moteurs de l'extension compagnon, par leur nom.
+    moteurs: Vec<String>,
 }
 
 #[tauri::command]
@@ -634,6 +639,11 @@ fn veille_lire(s: State<'_, Service>) -> R<VeilleVue> {
             comptes_le: m.comptes_le.clone(),
             derniere: m.derniere.clone(),
             en_cours,
+            moteurs: navigateur::MOTEURS
+                .iter()
+                .filter(|(m, _)| d.reglages.moteurs.iter().any(|x| x == m))
+                .map(|(_, n)| (*n).into())
+                .collect(),
         }
     })
 }
@@ -658,12 +668,13 @@ fn veille_oublier(s: State<'_, Service>) -> R<()> {
 
 /// Fuites, recherche, comptes, puis relecture des demandes. Une étape en échec n'arrête pas les
 /// autres : elle laisse un avertissement.
-async fn tout_verifier_avec(s: &Service, suivi: &Suivi) -> R<Resume> {
+async fn tout_verifier_avec(s: &Service, suivi: &Suivi, avec_navigateur: bool) -> R<Resume> {
     let profil = s.lire(|d| d.profil.clone())?;
     if veille::questions(&profil).is_empty() {
         return Err("Ajoutez d’abord votre nom ou une adresse à votre profil".into());
     }
     let mut r = Resume { le: maintenant(), ..Default::default() };
+    let premiere = s.lire(|d| d.memoire.vierge())?;
     for x in verifier_fuites(s, suivi).await? {
         r.nouvelles_fuites += x.nouvelles;
         if x.statut != "deja" && !x.message.is_empty() {
@@ -705,6 +716,10 @@ async fn tout_verifier_avec(s: &Service, suivi: &Suivi) -> R<Resume> {
         suivi.avancer("demandes", i, ouvertes.len(), None);
         r.demandes_disparues += usize::from(relire_demande(s, id, adresse).await?);
     }
+    let moteurs = s.lire(|d| d.reglages.moteurs.clone())?;
+    if avec_navigateur && !moteurs.is_empty() && !suivi.arret.demande() {
+        chercher_par_le_navigateur(s, suivi, &profil, &moteurs, premiere, &mut r).await?;
+    }
     r.arretee = suivi.arret.demande();
     s.ecrire(|d| {
         // Le profil a pu changer pendant la vérification.
@@ -714,6 +729,41 @@ async fn tout_verifier_avec(s: &Service, suivi: &Suivi) -> R<Resume> {
         Ok(())
     })?;
     Ok(r)
+}
+
+/// Recherches de l'extension compagnon (spec 018). En dernier : elles durent, et le reste est déjà gardé.
+async fn chercher_par_le_navigateur(
+    s: &Service,
+    suivi: &Suivi,
+    profil: &Profil,
+    moteurs: &[String],
+    premiere: bool,
+    r: &mut Resume,
+) -> R<()> {
+    suivi.avancer("navigateur", 0, 0, None);
+    let avance = Mutex::new((0, 0, Vec::new()));
+    let recolte = navigateur::chercher(moteurs, veille::questions_navigateur(profil), &suivi.arret, |n| {
+        let Ok(mut a) = avance.lock() else { return };
+        match n {
+            navigateur::Nouvelle::Avance(fait, total) => (a.0, a.1) = (fait, total),
+            navigateur::Nouvelle::Controle(c) => a.2 = c,
+        }
+        suivi.controler(a.0, a.1, a.2.clone());
+    })
+    .await;
+    r.avertissements.extend(recolte.avertissements);
+    s.client.journal.noter(
+        "Extension du navigateur",
+        &moteurs.join(", "),
+        &format!("{} liens reçus", recolte.liens.len()),
+        Duration::ZERO,
+    );
+    let connues = s.lire(|d| d.memoire.bilan.as_ref().map(|b| b.pages.clone()).unwrap_or_default())?;
+    let pages = veille::lire_liens(&s.client, profil, recolte.liens, &connues, suivi).await;
+    if !pages.is_empty() {
+        r.nouvelles_pages += s.ecrire(|d| Ok(d.memoire.completer(pages, &r.le, premiere)))?;
+    }
+    Ok(())
 }
 
 /// Relit la page d'une demande ; vrai si elle vient de disparaître.
@@ -734,7 +784,7 @@ async fn tout_verifier(app: tauri::AppHandle, s: State<'_, Service>) -> R<Resume
     let suivi = Suivi::nouveau(s.arret.clone(), move |p| {
         let _ = app.emit("progression", p);
     });
-    let r = tout_verifier_avec(&s, &suivi).await;
+    let r = tout_verifier_avec(&s, &suivi, true).await;
     s.en_cours.store(false, Ordering::Release);
     r
 }
@@ -786,6 +836,36 @@ fn veille_hebdo_regler(s: State<'_, Service>, active: bool) -> R<()> {
         d.reglages.veille_hebdo = active;
         Ok(())
     })
+}
+
+// ---------- Extension compagnon (spec 018) ----------
+
+/// Active les moteurs choisis ; une liste vide retire l'extension.
+#[tauri::command]
+fn navigateur_regler(s: State<'_, Service>, moteurs: Vec<String>) -> R<()> {
+    s.au_repos()?;
+    let choisis: Vec<String> =
+        navigateur::MOTEURS.iter().map(|(m, _)| (*m).to_string()).filter(|m| moteurs.contains(m)).collect();
+    if choisis.is_empty() {
+        navigateur::retirer().map_err(texte)?;
+    } else {
+        navigateur::installer(&std::env::current_exe().map_err(texte)?).map_err(texte)?;
+    }
+    s.ecrire(|d| {
+        d.reglages.moteurs = choisis;
+        Ok(())
+    })
+}
+
+#[tauri::command]
+async fn navigateur_tester(s: State<'_, Service>) -> R<bool> {
+    s.au_repos()?;
+    Ok(navigateur::tester().await)
+}
+
+#[tauri::command]
+fn navigateur_dossier(app: tauri::AppHandle) -> R<()> {
+    app.opener().open_path(navigateur::dossier().display().to_string(), None::<&str>).map_err(texte)
 }
 
 /// Fichier posé par la fenêtre pour que la veille en cours lui laisse la place.
@@ -848,7 +928,7 @@ pub fn veiller() {
             std::future::pending::<()>().await;
         };
         tokio::select! {
-            r = tout_verifier_avec(&s, &suivi) => r.ok(),
+            r = tout_verifier_avec(&s, &suivi, false) => r.ok(),
             () = guet => None,
         }
     });
@@ -882,6 +962,10 @@ struct ReglagesVue {
     conservation_jours: u32,
     veille_hebdo: bool,
     a_cle_firecrawl: bool,
+    /// Moteurs activés dans l'extension, et moteurs proposés (clé, nom).
+    moteurs: Vec<String>,
+    moteurs_proposes: Vec<(String, String)>,
+    dossier_extension: String,
     taille: u64,
     dossier: String,
     hotes: Vec<String>,
@@ -892,6 +976,9 @@ fn reglages_lire(s: State<'_, Service>) -> R<ReglagesVue> {
     s.lire(|d| ReglagesVue {
         conservation_jours: d.reglages.conservation_jours,
         veille_hebdo: d.reglages.veille_hebdo,
+        moteurs: d.reglages.moteurs.clone(),
+        moteurs_proposes: navigateur::MOTEURS.iter().map(|(m, n)| ((*m).into(), (*n).into())).collect(),
+        dossier_extension: navigateur::dossier().display().to_string(),
         a_cle_firecrawl: stockage::lire_cle_firecrawl().is_some(),
         taille: s.coffre.taille(),
         dossier: s.coffre.chemin().display().to_string(),
@@ -964,6 +1051,7 @@ fn donnees_importer(s: State<'_, Service>, contenu: String, mot_de_passe: String
 fn tout_effacer(s: State<'_, Service>) -> R<()> {
     s.au_repos()?;
     hebdo::supprimer().map_err(texte)?;
+    navigateur::retirer().map_err(texte)?;
     s.coffre.tout_effacer().map_err(texte)?;
     stockage::effacer_cles().map_err(texte)?;
     s.client.journal.vider();
@@ -1035,6 +1123,12 @@ pub fn lancer() {
                     service(documents, stockage::verrou(&stockage::dossier_donnees()))?
                 }
             };
+            // Nouvelle version ou version portable déplacée : l'extension suit.
+            if s.lire(|d| !d.reglages.moteurs.is_empty()).unwrap_or(false)
+                && let Ok(exe) = std::env::current_exe()
+            {
+                let _ = navigateur::installer(&exe);
+            }
             app.manage(s);
             Ok(())
         })
@@ -1075,6 +1169,9 @@ pub fn lancer() {
             demande_relire,
             demande_contact,
             veille_hebdo_regler,
+            navigateur_regler,
+            navigateur_tester,
+            navigateur_dossier,
             cle_firecrawl_enregistrer,
             cle_firecrawl_tester,
             journal_lire,

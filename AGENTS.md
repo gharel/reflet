@@ -17,6 +17,7 @@ crates/reflet-core/   Cœur sans interface : sources (rdap, dns, crtsh, ridet, s
                       recherches (memoire), suivi et arrêt (suivi), liste blanche
                       d’hôtes, constats, base chiffrée, journal des requêtes
 src-tauri/            Colle Tauri : commandes, événements ; hebdo.rs (tâche planifiée, notification), `--veille`
+extension/            Extension compagnon Chrome, Brave et Edge (spec 018, ADR 0008) ; écrite dans %APPDATA%\Reflet par navigateur.rs
 src/                  Interface Vite + TypeScript sans framework ; src/styles/socle-shadcn.css (copie exacte de perso/socle) ;
                       src/api-simulee.ts : faux cœur du mode essai (npm run essai), données fictives
 tests-ui/             Playwright (muet) et axe-core

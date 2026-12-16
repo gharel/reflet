@@ -21,6 +21,6 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 | 015 | Registres d’entreprises à mon nom | 6 | à valider |
 | 016 | Mes photos ailleurs | 6 | à valider |
 | 017 | Carte de mes données | 6 | à valider |
-| 018 | Google et autres moteurs, par une extension compagnon | 6 | à valider |
+| 018 | Google et autres moteurs, par une extension compagnon (ADR 0008) | 6 | codée (2.4.0) |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.

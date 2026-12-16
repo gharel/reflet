@@ -57,9 +57,9 @@ export interface Resume {
 }
 export interface VeilleVue {
   questions: number; bilan: Bilan | null; ecartees: PageTrouvee[]; comptes: Compte[]; comptes_ecartes: Compte[];
-  comptes_le: string; derniere: Resume | null; en_cours: boolean;
+  comptes_le: string; derniere: Resume | null; en_cours: boolean; moteurs: string[];
 }
-export interface Progression { etape: string; fait: number; total: number; page: PageTrouvee | null }
+export interface Progression { etape: string; fait: number; total: number; page: PageTrouvee | null; controles?: string[] }
 export interface Contact { courriels: string[]; formulaire: string; source: string; le: string }
 
 export interface LigneDonnee {
@@ -110,5 +110,5 @@ export interface AnalyseCourriel {
   spf: string; dkim: string; dmarc: string; relais: number; constats: Constat[];
 }
 
-export interface ReglagesVue { conservation_jours: number; veille_hebdo: boolean;  a_cle_firecrawl: boolean; taille: number; dossier: string; hotes: string[] }
+export interface ReglagesVue { conservation_jours: number; veille_hebdo: boolean;  a_cle_firecrawl: boolean; moteurs: string[]; moteurs_proposes: [string, string][]; dossier_extension: string; taille: number; dossier: string; hotes: string[] }
 export interface EntreeJournal { heure: string; source: string; adresse: string; resultat: string; duree_ms: number }

@@ -15,7 +15,13 @@ const ETAPES: Record<string, { de: number; a: number; texte: string }> = {
   comptes: { de: 82, a: 94, texte: "Comptes à vos pseudos" },
   demandes: { de: 94, a: 100, texte: "Relecture de vos demandes" },
 };
-const ORDRE = Object.keys(ETAPES);
+/** Avec l'extension compagnon, les recherches du navigateur prennent l'essentiel du temps. */
+const AVEC_NAVIGATEUR: typeof ETAPES = {
+  ...Object.fromEntries(Object.entries(ETAPES).map(([k, e]) => [k, { ...e, de: e.de * 0.3, a: e.a * 0.3 }])),
+  navigateur: { de: 30, a: 90, texte: "Recherches dans votre navigateur" },
+  liens: { de: 90, a: 100, texte: "Lecture des liens reçus" },
+};
+let moteursActifs: string[] = [];
 
 let enCours = false;
 let arret = false;
@@ -36,11 +42,15 @@ export function phraseResume(r: Resume): string {
 }
 
 function suivi(): string {
-  const e = ETAPES[etat.etape] ?? ETAPES.fuites;
+  const etapes = moteursActifs.length ? AVEC_NAVIGATEUR : ETAPES;
+  const ordre = Object.keys(etapes);
+  const e = etapes[etat.etape] ?? etapes.fuites;
+  const controles = etat.controles ?? [];
   const part = etat.total ? etat.fait / etat.total : 0;
   const pct = Math.round(e.de + (e.a - e.de) * part);
-  return `<p class="petit"><strong>Étape ${ORDRE.indexOf(etat.etape) + 1} sur ${ORDRE.length}</strong> : ${esc(e.texte.toLowerCase())}${etat.total ? `, ${etat.fait} sur ${etat.total}` : ""}</p>
+  return `<p class="petit"><strong>Étape ${ordre.indexOf(etat.etape) + 1} sur ${ordre.length}</strong> : ${esc(e.texte.toLowerCase())}${etat.total ? `, ${etat.fait} sur ${etat.total}` : ""}</p>
     <div class="jauge jauge--large" role="progressbar" aria-label="Avancement de la vérification" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+    ${controles.length ? `<div class="ui-alert" role="alert">${I.aSurveiller}<div><p class="ui-alert__title">${esc(controles.join(", "))} ${controles.length > 1 ? "demandent" : "demande"} un contrôle</p><p class="ui-alert__description">Passez-le vous-même dans la fenêtre de recherche du navigateur : la suite repart toute seule. Sans réponse en trois minutes, ce moteur est laissé de côté.</p></div></div>` : etat.etape === "navigateur" ? `<p class="petit muet">Une fenêtre de recherche est ouverte dans votre navigateur. Laissez-la ouverte, vous pouvez travailler à côté.</p>` : ""}
     ${
       vues.length
         ? `<ul class="au-fil">${vues
@@ -65,7 +75,8 @@ function repos(derniere: Resume | null): string {
 }
 
 /** Carte à poser dans un écran ; `brancherVerification` l'anime. */
-export function carteVerification(derniere: Resume | null, questions: number): string {
+export function carteVerification(derniere: Resume | null, questions: number, moteurs: string[] = []): string {
+  moteursActifs = moteurs;
   const pret = questions > 0;
   return `<section class="ui-card" aria-labelledby="t-verif" data-verification>
     <div class="section__tete"><h2 id="t-verif">Vérification</h2>
@@ -87,6 +98,7 @@ export function carteVerification(derniere: Resume | null, questions: number): s
       pret && !enCours
         ? `<details class="replie"><summary>Ce qui part, et vers qui</summary><ul class="liste petit">
         <li>Firecrawl, moteur de recherche aux États-Unis : votre nom, vos numéros, vos adresses de courriel et vos pseudos, en ${questions} recherche${questions > 1 ? "s" : ""}. Il ne dit pas combien de temps il les garde.</li>
+        ${moteurs.length ? `<li>${esc(moteurs.join(", "))}, par l’extension de votre navigateur : les mêmes recherches, une toutes les 20 à 40 secondes. Comptez 10 à 20 minutes. Vos comptes ouverts dans ce navigateur y sont visibles des moteurs.</li>` : ""}
         <li>Leginova, le Journal officiel de la Nouvelle-Calédonie : votre nom, si votre profil est en Nouvelle-Calédonie.</li>
         <li>XposedOrNot : vos adresses de courriel. LeakCheck et Gravatar : leur empreinte seulement.</li>
         <li>GitHub, Bluesky, Wikipédia et huit autres services : vos pseudos, pour savoir si un compte existe.</li>

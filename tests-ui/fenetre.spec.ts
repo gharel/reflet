@@ -226,6 +226,20 @@ test("numéro inconnu à côté du nom : signalé, masqué, avec la suite à don
   expect(await axe(page)).toEqual([]);
 });
 
+test("navigateur : activation, mise en garde, contrôle signalé", async ({ page }) => {
+  await page.goto("/#reglages");
+  await expect(page.getByText("À savoir avant d’activer")).toBeVisible();
+  await page.getByLabel("Google").check();
+  await page.getByLabel("DuckDuckGo").check();
+  await page.getByRole("button", { name: "Activer" }).click();
+  await page.getByRole("button", { name: "Tester la liaison" }).click();
+  await expect(page.getByText("L’extension répond.")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.goto("/?navigateur=1&lent=1#exposees");
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  await expect(page.getByText("sur 7")).toBeVisible();
+});
+
 test("PDF seulement : les documents à part", async ({ page }) => {
   await page.goto("/#exposees");
   await page.getByRole("button", { name: "Tout vérifier" }).click();

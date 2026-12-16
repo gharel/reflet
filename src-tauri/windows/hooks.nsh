@@ -4,6 +4,8 @@
   ${If} $UpdateMode <> 1
     nsExec::Exec 'schtasks.exe /Delete /F /TN "Reflet - veille hebdomadaire"'
     Pop $0
+    DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\io.github.gharel.reflet"
+    DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\io.github.gharel.reflet"
     DeleteRegKey HKCU "Software\Classes\AppUserModelId\io.github.gharel.reflet"
   ${EndIf}
 !macroend

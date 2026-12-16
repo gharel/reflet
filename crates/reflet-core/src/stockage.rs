@@ -31,11 +31,13 @@ pub struct Reglages {
     pub conservation_jours: u32,
     /// Vérification hebdomadaire par une tâche planifiée (spec 014).
     pub veille_hebdo: bool,
+    /// Extension compagnon (spec 018) : moteurs activés ; vide, elle est désactivée.
+    pub moteurs: Vec<String>,
 }
 
 impl Default for Reglages {
     fn default() -> Self {
-        Self { premier_lancement_fait: false, conservation_jours: 7, veille_hebdo: false }
+        Self { premier_lancement_fait: false, conservation_jours: 7, veille_hebdo: false, moteurs: Vec::new() }
     }
 }
 

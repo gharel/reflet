@@ -49,6 +49,8 @@ const PDF: &str = " filetype:pdf";
 /// PDF liés depuis les pages qui citent le profil : par page, et en tout.
 const LIES_PAR_PAGE: usize = 8;
 const MAX_LIES: usize = 60;
+/// Liens lus par vérification quand ils viennent de l'extension compagnon.
+const MAX_LIENS: usize = 400;
 
 /// Une page trouvée et ce qu'elle montre du profil.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -158,6 +160,28 @@ pub fn questions(p: &Profil) -> Vec<String> {
     }
     v.truncate(MAX_QUESTIONS);
     v
+}
+
+/// Les mêmes questions pour l'extension compagnon, avec le nombre de pages de résultats à lire : deux
+/// pour les documents à votre nom.
+pub fn questions_navigateur(p: &Profil) -> Vec<(String, usize)> {
+    let du_nom: Vec<String> = noms(p).into_iter().chain(inverse(p)).map(|n| format!("\"{n}\"{PDF}")).collect();
+    questions(p)
+        .into_iter()
+        .map(|q| {
+            let pages = if du_nom.contains(&q) { 2 } else { 1 };
+            (q, pages)
+        })
+        .collect()
+}
+
+/// Lien lu par l'extension dans une page de résultats.
+#[derive(Debug, Clone, Deserialize, PartialEq, Default)]
+#[serde(default)]
+pub struct Lien {
+    pub url: String,
+    pub titre: String,
+    pub extrait: String,
 }
 
 /// Minuscules, sans accents, espaces réduites : pour comparer sans dépendre de la mise en page.
@@ -745,6 +769,11 @@ fn poids(p: &Page) -> usize {
         + if p.autre_numero { 4 } else { 0 }
 }
 
+/// Les pages qui exposent le plus d'abord.
+pub(crate) fn trier(pages: &mut [Page]) {
+    pages.sort_by_key(|x| std::cmp::Reverse(poids(x)));
+}
+
 /// Page trouvée par une question entre guillemets, mais que Reflet n'a pas pu lire (réseau social,
 /// accès refusé) : gardée à part, l'utilisateur la vérifie.
 fn a_verifier(p: &Profil, r: &Resultat, hote: String) -> Page {
@@ -1045,8 +1074,63 @@ pub async fn chercher(
         bilan.pages.extend(connues.into_iter().filter(|x| !bilan.disparues.contains(&x.adresse)));
     }
     bilan.pages = sans_doublon(std::mem::take(&mut bilan.pages));
-    bilan.pages.sort_by_key(|x| std::cmp::Reverse(poids(x)));
+    trier(&mut bilan.pages);
     Ok(bilan)
+}
+
+/// Lit les liens rendus par l'extension compagnon et garde les pages où le profil figure. Les pages
+/// déjà gardées ne sont pas relues.
+pub async fn lire_liens(client: &Client, p: &Profil, liens: Vec<Lien>, connues: &[Page], suivi: &Suivi) -> Vec<Page> {
+    let mut vus: std::collections::HashSet<String> = connues.iter().map(|x| cle_page(&x.adresse)).collect();
+    let mut a_lire: Vec<(Resultat, String)> = liens
+        .into_iter()
+        .filter_map(|l| {
+            let hote = hote_public(&l.url)?;
+            // Un moteur oublie parfois les guillemets : illisible, seul un PDF reste à vérifier.
+            let a_prouver = !adresse_pdf(&l.url);
+            vus.insert(cle_page(&l.url))
+                .then_some((Resultat { title: l.titre, url: l.url, description: l.extrait, a_prouver }, hote))
+        })
+        .take(MAX_LIENS)
+        .collect();
+    let mut pages = Vec::new();
+    // Deux tours : les pages, puis les PDF vers lesquels elles pointent.
+    for tour in 0..2 {
+        let total = a_lire.len();
+        let mut lies: Vec<String> = Vec::new();
+        let mut flux = futures::stream::iter(a_lire)
+            .map(|(r, hote)| async move {
+                let lue = lire(client, &r.url, &hote).await;
+                let page = retenir(p, &r, hote, &lue, !r.a_prouver);
+                let lies = if tour == 0 && page.as_ref().is_some_and(|x| x.dans_page) { lue.lies } else { Vec::new() };
+                (page, lies)
+            })
+            .buffer_unordered(PAGES_A_LA_FOIS);
+        let mut fait = 0;
+        loop {
+            let suivant = tokio::select! {
+                biased;
+                () = suivi.arret.attendre() => return pages,
+                x = flux.next() => x,
+            };
+            let Some((page, l)) = suivant else { break };
+            fait += 1;
+            suivi.avancer("liens", fait, total, page.clone().filter(sensible));
+            pages.extend(page);
+            lies.extend(l);
+        }
+        drop(flux);
+        a_lire = lies
+            .into_iter()
+            .filter(|a| vus.insert(cle_page(a)))
+            .take(MAX_LIES)
+            .filter_map(|url| {
+                let hote = hote_public(&url)?;
+                Some((Resultat { title: nom_de_fichier(&url), url, a_prouver: true, ..Default::default() }, hote))
+            })
+            .collect();
+    }
+    sans_doublon(pages)
 }
 
 #[cfg(test)]
@@ -1252,6 +1336,15 @@ mod tests {
         assert!(garde(Lecture::Texte("Page 1".into()), false).is_none());
         assert!(garde(texte("Rien ici"), true).is_none());
         assert_eq!(defaire_ligatures("o\u{fb03}ce Andre\u{301} cou\u{ad}pe"), "office Andre coupe");
+    }
+
+    #[test]
+    fn questions_pour_le_navigateur() {
+        let q = questions_navigateur(&profil());
+        assert_eq!(q.len(), questions(&profil()).len());
+        assert!(q.contains(&("\"Exemple Marie\" filetype:pdf".into(), 2)));
+        // Vingt minutes au plus par moteur, à une recherche toutes les 30 secondes.
+        assert!(q.iter().map(|(_, n)| n).sum::<usize>() <= 40);
     }
 
     #[test]

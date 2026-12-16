@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Reflet, compagnon",
+  "version": "0.0.0",
+  "minimum_chrome_version": "116",
+  "description": "Lance dans ce navigateur les recherches que Reflet prépare sur vos données, et lui rend les liens trouvés.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAp0Nt1zU7aa/uHKSKgtgwiPjht61jDwcwYYbaY88QHy5JuCDZ6ePoWqeH/Jdz3NodvY4LiNrYXdSNVKNAA4scQKIQBs5JtoVAPkfG22u4OPGeIid2XsxVmgdnXy8+UenD7m9DeWUkA3KdCX76DYwtVTBIRiIvVvgNylzzMLKvqZEdlqd4WhmW7AMkw+VmWkL5Nvt0sEaQ2jS58DMPIZzut+c3IMf3nFQmbV0GzkZQikkpGvP9+HffyuH33l259EY5yE+bus2/PYtMVJl6gkVtFxd/X7E9UV0qYZsBDmOQ8zPkn1oKCn9d0v+AghqFlB4W3j0PKntSXJqmeIoQU6JypwIDAQAB",
+  "icons": {
+    "32": "icone-32.png",
+    "128": "icone-128.png"
+  },
+  "background": {
+    "service_worker": "fond.js",
+    "type": "module"
+  },
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.google.com/search*",
+    "https://www.google.com/sorry/*",
+    "https://consent.google.com/*",
+    "https://www.bing.com/search*",
+    "https://duckduckgo.com/*",
+    "https://search.brave.com/search*",
+    "https://www.qwant.com/*",
+    "https://www.ecosia.org/search*"
+  ]
+}
