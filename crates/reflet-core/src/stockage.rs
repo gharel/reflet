@@ -10,14 +10,16 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use serde::{Deserialize, Serialize};
 
-use crate::moi::{Fuite, Profil};
+use crate::fuites::Fuite;
+use crate::moi::Profil;
 use crate::reseau::EntreeJournal;
 use crate::{Erreur, maintenant};
 
 pub const SERVICE_TROUSSEAU: &str = "Reflet";
 const COMPTE_CLE: &str = "cle-donnees";
-const COMPTE_HIBP: &str = "cle-hibp";
-const COMPTE_BRAVE: &str = "cle-brave";
+const COMPTE_FIRECRAWL: &str = "cle-firecrawl";
+/// Clés que les versions 2.1 et antérieures rangeaient ; « Tout effacer » les retire aussi.
+const COMPTES_ANCIENS: &[&str] = &["cle-hibp", "cle-brave"];
 const FICHIER: &str = "donnees.bin";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -312,22 +314,19 @@ pub fn fusionner(mut actuel: Donnees, import: Donnees) -> Donnees {
     actuel
 }
 
-// ---------- Clés d'API de Have I Been Pwned et de Brave Search ----------
+// ---------- Clé d'API facultative de Firecrawl ----------
 
-pub fn lire_cle_hibp() -> Option<String> {
-    lire_cle(COMPTE_HIBP)
+pub fn lire_cle_firecrawl() -> Option<String> {
+    lire_cle(COMPTE_FIRECRAWL)
 }
 
-pub fn ecrire_cle_hibp(cle: &str) -> Result<(), Erreur> {
-    ecrire_cle(COMPTE_HIBP, cle)
+pub fn ecrire_cle_firecrawl(cle: &str) -> Result<(), Erreur> {
+    ecrire_cle(COMPTE_FIRECRAWL, cle)
 }
 
-pub fn lire_cle_brave() -> Option<String> {
-    lire_cle(COMPTE_BRAVE)
-}
-
-pub fn ecrire_cle_brave(cle: &str) -> Result<(), Erreur> {
-    ecrire_cle(COMPTE_BRAVE, cle)
+pub fn effacer_cles() -> Result<(), Erreur> {
+    ecrire_cle(COMPTE_FIRECRAWL, "")?;
+    COMPTES_ANCIENS.iter().try_for_each(|c| ecrire_cle(c, ""))
 }
 
 fn lire_cle(compte: &str) -> Option<String> {

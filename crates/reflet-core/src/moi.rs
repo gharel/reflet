@@ -1,14 +1,12 @@
-//! Volet Moi (spec 002) : un seul profil, le vôtre ; fuites de données par Have I Been Pwned ;
+//! Volet Moi (spec 002) : un seul profil, le vôtre (ses fuites : `fuites.rs`) ;
 //! mot de passe vérifié par k-anonymat (seuls 5 caractères de l'empreinte SHA-1 partent).
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use sha1::{Digest, Sha1};
 
+use crate::Erreur;
 use crate::reseau::Client;
-use crate::{Erreur, maintenant};
 
-pub const SOURCE_HIBP: &str = "Have I Been Pwned";
 pub const SOURCE_MDP: &str = "Pwned Passwords";
 pub const MAX_COURRIELS: usize = 5;
 pub const MAX_PSEUDOS: usize = 5;
@@ -89,105 +87,6 @@ impl Profil {
         self.nom = self.nom.trim().to_string();
         self.commune = self.commune.trim().to_string();
         Ok(self)
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
-#[serde(default)]
-pub struct Fuite {
-    pub courriel: String,
-    pub nom: String,
-    pub titre: String,
-    pub domaine: String,
-    pub date: String,
-    pub donnees: Vec<String>,
-    pub description: String,
-    pub verifiee: bool,
-    /// « a-traiter » ou « traitee ».
-    pub etat: String,
-    pub vue_le: String,
-}
-
-/// Classes de données de HIBP, en français.
-pub fn traduire_classe(c: &str) -> String {
-    match c {
-        "Email addresses" => "Adresses de courriel",
-        "Passwords" => "Mots de passe",
-        "Usernames" => "Pseudos",
-        "Names" => "Noms",
-        "Phone numbers" => "Numéros de téléphone",
-        "Physical addresses" => "Adresses postales",
-        "Dates of birth" => "Dates de naissance",
-        "IP addresses" => "Adresses IP",
-        "Genders" => "Genres",
-        "Geographic locations" => "Lieux",
-        "Credit cards" | "Partial credit card data" => "Données de carte bancaire",
-        "Bank account numbers" => "Numéros de compte bancaire",
-        "Security questions and answers" => "Questions de sécurité",
-        "Password hints" => "Indices de mot de passe",
-        "Job titles" => "Postes",
-        "Employers" => "Employeurs",
-        "Social media profiles" => "Profils de réseaux sociaux",
-        "Website activity" => "Activité sur le site",
-        "Purchases" => "Achats",
-        "Government issued IDs" => "Pièces d’identité",
-        "Auth tokens" => "Jetons de connexion",
-        "Device information" => "Informations sur l’appareil",
-        "Private messages" => "Messages privés",
-        "Photos" => "Photos",
-        "Spoken languages" => "Langues",
-        "Salutations" => "Civilités",
-        autre => autre,
-    }
-    .to_string()
-}
-
-fn sans_html(s: &str) -> String {
-    regex::Regex::new(r"<[^>]+>").map(|r| r.replace_all(s, "").into_owned()).unwrap_or_else(|_| s.to_string())
-}
-
-pub fn lire_fuites(courriel: &str, v: &[Value]) -> Vec<Fuite> {
-    v.iter()
-        .map(|b| {
-            let t = |k: &str| b.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
-            Fuite {
-                courriel: courriel.to_string(),
-                nom: t("Name"),
-                titre: t("Title"),
-                domaine: t("Domain"),
-                date: t("BreachDate"),
-                donnees: b
-                    .get("DataClasses")
-                    .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).map(traduire_classe).collect())
-                    .unwrap_or_default(),
-                description: sans_html(&t("Description")),
-                verifiee: b.get("IsVerified").and_then(Value::as_bool).unwrap_or(false),
-                etat: "a-traiter".into(),
-                vue_le: maintenant(),
-            }
-        })
-        .collect()
-}
-
-/// Fuites d'une adresse du profil. `cle` : clé d'API de l'utilisateur.
-pub async fn fuites(client: &Client, courriel: &str, cle: &str) -> Result<Vec<Fuite>, Erreur> {
-    let adresse = format!(
-        "https://haveibeenpwned.com/api/v3/breachedaccount/{}?truncateResponse=false",
-        url::form_urlencoded::byte_serialize(courriel.as_bytes()).collect::<String>()
-    );
-    let r = client
-        .get(SOURCE_HIBP, &adresse, &[("hibp-api-key", cle), ("accept", "application/json")], &Default::default())
-        .await?;
-    match r.statut {
-        200 => {
-            let v: Vec<Value> = serde_json::from_str(&r.corps).map_err(|e| Erreur::Format(e.to_string()))?;
-            Ok(lire_fuites(courriel, &v))
-        }
-        404 => Ok(Vec::new()),
-        401 => Err(Erreur::Refus("clé d’API refusée par Have I Been Pwned".into())),
-        429 => Err(Erreur::Refus("trop de vérifications : réessayez dans une minute".into())),
-        s => Err(Erreur::Statut { origine: SOURCE_HIBP.into(), statut: s }),
     }
 }
 
@@ -281,17 +180,7 @@ mod tests {
     #[test]
     fn une_fois_par_jour() {
         assert!(peut_verifier(None));
-        assert!(!peut_verifier(Some(&maintenant())));
+        assert!(!peut_verifier(Some(&crate::maintenant())));
         assert!(peut_verifier(Some("2020-01-01T00:00:00")));
-    }
-
-    #[test]
-    fn fuites_traduites() {
-        let v = vec![
-            serde_json::json!({"Name": "Adobe", "Title": "Adobe", "Domain": "adobe.com", "BreachDate": "2013-10-04", "DataClasses": ["Email addresses", "Passwords"], "Description": "In <a href=\"x\">October</a> 2013", "IsVerified": true}),
-        ];
-        let f = lire_fuites("a@x.nc", &v);
-        assert_eq!(f[0].donnees, vec!["Adresses de courriel", "Mots de passe"]);
-        assert_eq!(f[0].description, "In October 2013");
     }
 }

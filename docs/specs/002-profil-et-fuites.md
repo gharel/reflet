@@ -10,7 +10,7 @@ Statut : codée (1.0.0), validée par l’utilisateur le 15 décembre 2026 (« v
 - **Vérifier un mot de passe** : champ masqué, résultat « Trouvé dans N fuites » ou « Absent des fuites connues ».
 
 **Règles**
-- Adresses vérifiées une par une auprès de Have I Been Pwned avec la clé de l’utilisateur (spec 008) ; sans clé, le bouton ouvre la page de recherche du site dans le navigateur.
+- Adresses vérifiées une par une auprès de XposedOrNot et de LeakCheck, gratuits et sans clé (ADR 0006, 2.2.0 ; auparavant Have I Been Pwned, avec une clé payante).
 - Mot de passe : empreinte SHA-1 calculée sur l’ordinateur, seuls les 5 premiers caractères partent (API par plage), le mot de passe n’est jamais enregistré ni journalisé.
 - Une adresse ajoutée au profil ne peut pas être vérifiée plus d’une fois par 24 h (au-delà : « Déjà vérifiée aujourd’hui »), pour ne pas servir d’outil de vérification en série.
 - Aucun import de liste d’adresses, aucune vérification hors du profil.

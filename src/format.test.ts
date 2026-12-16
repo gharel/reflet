@@ -4,6 +4,8 @@ import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir } fr
 describe("format", () => {
   it("dates", () => {
     expect(dateLongue("2026-12-01")).toBe("1er décembre 2026");
+    expect(dateLongue("2024-06")).toBe("juin 2024");
+    expect(dateLongue("2024")).toBe("2024");
     expect(dateLongue("2026-03-15T10:00:00")).toBe("15 mars 2026");
     expect(ilYa("2026-12-14", new Date(2026, 11, 15))).toBe("hier");
     expect(ilYa("2026-12-15", new Date(2026, 11, 15))).toBe("aujourd’hui");

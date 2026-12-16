@@ -5,7 +5,7 @@ Statut : codée (1.0.0), validée par l’utilisateur le 15 décembre 2026 (« v
 **Objectif** : savoir et maîtriser ce qui sort de l’ordinateur.
 
 **Écrans**
-- **Réglages** : clés d’API (Have I Been Pwned ; champ masqué, « Tester la clé »), DNS sur HTTPS (désactivé par défaut), durée de conservation des fiches (7 jours par défaut), thème, « Tout effacer ».
+- **Réglages** : clé d’API facultative (Firecrawl, ADR 0006 ; champ masqué, « Tester la clé »), DNS sur HTTPS (désactivé par défaut), durée de conservation des fiches (7 jours par défaut), thème, « Tout effacer ».
 - **Journal des requêtes** : chaque requête envoyée, avec l’heure, la source, l’adresse appelée (clés masquées) et le résultat ; filtrable par source ; effaçable.
 - **Données** : taille de la base, export chiffré par mot de passe, import.
 

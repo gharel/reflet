@@ -1,5 +1,5 @@
 //! Cœur de Reflet, sans interface : sources publiques (registres d'entreprises, RDAP et WHOIS,
-//! DNS, transparence des certificats, Have I Been Pwned), constats, données chiffrées et journal
+//! DNS, transparence des certificats, fuites connues, moteur de recherche), constats, données chiffrées et journal
 //! des requêtes. Périmètre : l'utilisateur lui-même et les personnes morales (ADR 0002).
 
 #![forbid(unsafe_code)]
@@ -10,6 +10,7 @@ pub mod courriel;
 pub mod domaine;
 pub mod entreprise;
 pub mod exposition;
+pub mod fuites;
 pub mod hygiene;
 pub mod moi;
 pub mod numeros;

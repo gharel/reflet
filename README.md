@@ -10,9 +10,9 @@ Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://g
 ## Fonctions
 
 - **Mon profil** : vos prénom, nom, commune, jusqu’à 5 adresses de courriel et 5 pseudos, les services que vous utilisez, et vos données à surveiller (autres écritures du nom, 5 numéros de téléphone, date de naissance, adresse postale). Un seul profil, le vôtre.
-- **Fuites de données** : vérification de vos adresses auprès de Have I Been Pwned (avec votre clé d’API), une fois par jour au plus ; pour chaque fuite, ce qui a fuité et que faire. Vérification d’un mot de passe par k-anonymat : seuls les 5 premiers caractères de son empreinte partent.
+- **Fuites de données** : vérification de vos adresses auprès de XposedOrNot et de LeakCheck, gratuitement et sans clé, une fois par jour au plus ; pour chaque fuite, ce qui a fuité et que faire. Vérification d’un mot de passe par k-anonymat : seuls les 5 premiers caractères de son empreinte partent.
 - **Mes données exposées** : chacune de vos données avec son état, des recherches qui associent votre nom à vos numéros (sous toutes leurs écritures) et à vos adresses, votre fiche dans l’annuaire, et les démarches pour effacer ou se protéger (liste rouge, rectification d’un numéro erroné, fuite, pièce d’identité, coordonnées bancaires).
-- **Recherche automatique** : un bouton lance toutes les recherches de votre profil sur Brave Search (avec votre clé), lit les pages trouvées et montre celles qui exposent vos coordonnées. Rien n’est enregistré.
+- **Recherche automatique** : un bouton lance toutes les recherches de votre profil sur Firecrawl (gratuit, sans compte, limité par jour), lit les pages trouvées et montre celles qui exposent vos coordonnées. Rien n’est enregistré.
 - **Ce que le web montre** : les pages dont vous demandez le retrait se suivent jusqu’à leur retrait, avec des modèles de courrier (retrait, déréférencement, relance) adaptés à la Nouvelle-Calédonie ou à la métropole.
 - **Hygiène numérique** : 77 fiches en 6 thèmes (mots de passe, double authentification, confidentialité des comptes, appareils, arnaques, traces en ligne), filtrées par les services cochés. Chaque fiche dit le risque, le geste et le chemin dans les menus. Ni note ni score.
 - **Fiche entreprise** : par nom, RIDET, SIREN ou SIRET ; identité, forme, activité, établissements, dirigeants tels que le registre les publie, annonces légales, et des constats (fermée, très récente, procédure collective…).
@@ -26,20 +26,21 @@ Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://g
 
 - **Jamais de recherche sur une autre personne.** Le volet Moi ne travaille que sur votre profil ; le volet Entreprises ne cherche que des sociétés, des sites et des domaines. Reflet ne retrouve ni numéro de téléphone, ni adresse personnelle, ni compte de réseau social d’un tiers, même sur demande (ADR 0002).
 - **Sources publiques seulement**, et une liste blanche d’hôtes : toute autre requête est refusée, sauf le site que vous analysez et les pages trouvées par la recherche automatique. Lecture passive des sites, aucun balayage.
-- **Vos données restent sur cet ordinateur**, chiffrées (AES-256-GCM) dans `%APPDATA%\Reflet` ; la clé de chiffrement et vos clés d’API sont dans le Gestionnaire d’identification de Windows. Aucune télémétrie. Les mots de passe ne sont ni enregistrés ni journalisés.
+- **Vos données restent sur cet ordinateur**, chiffrées (AES-256-GCM) dans `%APPDATA%\Reflet` ; la clé de chiffrement et votre éventuelle clé Firecrawl sont dans le Gestionnaire d’identification de Windows. Aucune télémétrie. Les mots de passe ne sont ni enregistrés ni journalisés.
 
 ## Sources
 
 | Source | Pour |
 | --- | --- |
-| Brave Search, puis les pages trouvées | Recherche automatique à partir de votre profil |
+| Firecrawl, puis les pages trouvées | Recherche automatique à partir de votre profil |
 | RIDET, données ouvertes de l’ISEE (data.gouv.nc) | Entreprises et établissements actifs de Nouvelle-Calédonie |
 | Recherche d’entreprises (recherche-entreprises.api.gouv.fr) | Entreprises françaises (SIRENE, RNE) |
 | BODACC (bodacc-datadila.opendatasoft.com) | Annonces légales |
 | RDAP (amorçage IANA), WHOIS (whois.nc…) | Enregistrement des domaines |
 | DNS, rdap.org | Serveurs, messagerie, hébergeur |
 | crt.sh | Historique des certificats |
-| Have I Been Pwned | Fuites de données, mots de passe exposés |
+| XposedOrNot, LeakCheck | Fuites de données |
+| Pwned Passwords (Have I Been Pwned) | Mots de passe exposés |
 
 ## Installer
 

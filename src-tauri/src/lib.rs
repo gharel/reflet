@@ -8,7 +8,6 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde::Serialize;
-use serde_json::Value;
 use tauri::{Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -16,8 +15,9 @@ use reflet_core::courriel::{self, AnalyseCourriel};
 use reflet_core::domaine;
 use reflet_core::entreprise::{self, Candidat, FicheEntreprise};
 use reflet_core::exposition::{self, Demarche};
+use reflet_core::fuites::{self, Fuite};
 use reflet_core::hygiene::{self, Courriers, Theme};
-use reflet_core::moi::{self, Fuite, Profil};
+use reflet_core::moi::{self, Profil};
 use reflet_core::numeros::{self, Requete};
 use reflet_core::recherches::{self, Recherche};
 use reflet_core::reseau::{Client, EntreeJournal, Journal};
@@ -74,7 +74,6 @@ struct EtatInitial {
     premier_lancement_fait: bool,
     profil: Profil,
     services: Vec<(String, String)>,
-    a_cle_hibp: bool,
     fuites_a_traiter: usize,
     derniere_verification: String,
     hygiene_faites: usize,
@@ -97,7 +96,6 @@ fn etat_initial(s: State<'_, Service>) -> R<EtatInitial> {
             premier_lancement_fait: d.reglages.premier_lancement_fait,
             profil: d.profil.clone(),
             services: moi::SERVICES.iter().map(|(a, b)| ((*a).into(), (*b).into())).collect(),
-            a_cle_hibp: stockage::lire_cle_hibp().is_some(),
             fuites_a_traiter: d.fuites.iter().filter(|f| f.etat != "traitee").count(),
             derniere_verification: d.verifications.values().max().cloned().unwrap_or_default(),
             hygiene_faites: fiches.iter().filter(|f| d.hygiene.get(&f.id).is_some_and(|e| e.etat == "fait")).count(),
@@ -134,7 +132,7 @@ fn profil_enregistrer(s: State<'_, Service>, profil: Profil) -> R<Profil> {
 #[derive(Serialize)]
 struct ResultatVerification {
     courriel: String,
-    /// « verifiee », « deja », « erreur », « sans-cle ».
+    /// « verifiee », « deja », « erreur ».
     statut: String,
     message: String,
     nouvelles: usize,
@@ -143,17 +141,6 @@ struct ResultatVerification {
 #[tauri::command]
 async fn fuites_verifier(s: State<'_, Service>) -> R<Vec<ResultatVerification>> {
     let (courriels, verifications) = s.lire(|d| (d.profil.courriels.clone(), d.verifications.clone()))?;
-    let Some(cle) = stockage::lire_cle_hibp() else {
-        return Ok(courriels
-            .into_iter()
-            .map(|c| ResultatVerification {
-                courriel: c,
-                statut: "sans-cle".into(),
-                message: "Aucune clé d’API : vérifiez sur le site de Have I Been Pwned".into(),
-                nouvelles: 0,
-            })
-            .collect());
-    };
     let mut sortie = Vec::new();
     for (i, c) in courriels.iter().enumerate() {
         if !moi::peut_verifier(verifications.get(c).map(String::as_str)) {
@@ -166,26 +153,23 @@ async fn fuites_verifier(s: State<'_, Service>) -> R<Vec<ResultatVerification>> 
             continue;
         }
         if i > 0 {
-            // Limite de la clé gratuite la plus basse de HIBP : 10 requêtes par minute.
-            tokio::time::sleep(std::time::Duration::from_millis(6500)).await;
+            // LeakCheck : une requête par seconde.
+            tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
         }
-        match moi::fuites(&s.client, c, &cle).await {
-            Ok(trouvees) => {
+        match fuites::chercher(&s.client, c).await {
+            Ok((trouvees, message)) => {
                 let nouvelles = s.ecrire(|d| {
-                    let mut n = 0;
-                    for f in trouvees {
-                        if !d.fuites.iter().any(|x| x.courriel == f.courriel && x.nom == f.nom) {
-                            d.fuites.push(f);
-                            n += 1;
-                        }
+                    let n = fuites::ajouter(&mut d.fuites, trouvees);
+                    // Une vérification partielle peut être relancée tout de suite.
+                    if message.is_empty() {
+                        d.verifications.insert(c.clone(), maintenant());
                     }
-                    d.verifications.insert(c.clone(), maintenant());
                     Ok(n)
                 })?;
                 sortie.push(ResultatVerification {
                     courriel: c.clone(),
                     statut: "verifiee".into(),
-                    message: String::new(),
+                    message,
                     nouvelles,
                 });
             }
@@ -204,7 +188,6 @@ async fn fuites_verifier(s: State<'_, Service>) -> R<Vec<ResultatVerification>> 
 struct EtatFuites {
     fuites: Vec<Fuite>,
     verifications: std::collections::BTreeMap<String, String>,
-    a_cle_hibp: bool,
 }
 
 #[tauri::command]
@@ -212,11 +195,7 @@ fn fuites_liste(s: State<'_, Service>) -> R<EtatFuites> {
     s.lire(|d| {
         let mut f = d.fuites.clone();
         f.sort_by(|a, b| (a.etat == "traitee").cmp(&(b.etat == "traitee")).then(b.date.cmp(&a.date)));
-        EtatFuites {
-            fuites: f,
-            verifications: d.verifications.clone(),
-            a_cle_hibp: stockage::lire_cle_hibp().is_some(),
-        }
+        EtatFuites { fuites: f, verifications: d.verifications.clone() }
     })
 }
 
@@ -573,37 +552,33 @@ fn historique_effacer(s: State<'_, Service>) -> R<()> {
 
 #[derive(Serialize)]
 struct VeilleEtat {
-    a_cle: bool,
     /// Nombre de requêtes qu'une recherche envoie au plus.
     questions: usize,
 }
 
 #[tauri::command]
 fn veille_etat(s: State<'_, Service>) -> R<VeilleEtat> {
-    s.lire(|d| VeilleEtat {
-        a_cle: stockage::lire_cle_brave().is_some(),
-        questions: veille::questions(&d.profil).len(),
-    })
+    s.lire(|d| VeilleEtat { questions: veille::questions(&d.profil).len() })
 }
 
 /// Le bilan va à l'écran et nulle part ailleurs : ni base, ni cache.
 #[tauri::command]
 async fn veille_chercher(s: State<'_, Service>) -> R<Bilan> {
-    let cle = stockage::lire_cle_brave().ok_or("Ajoutez votre clé Brave Search dans les Réglages")?;
+    let cle = stockage::lire_cle_firecrawl();
     let profil = s.lire(|d| d.profil.clone())?;
-    let r = veille::chercher(&s.client, &profil, &cle).await.map_err(texte);
+    let r = veille::chercher(&s.client, &profil, cle.as_deref()).await.map_err(texte);
     s.ecrire(|_| Ok(()))?;
     r
 }
 
 #[tauri::command]
-fn cle_brave_enregistrer(cle: String) -> R<()> {
-    stockage::ecrire_cle_brave(&cle).map_err(texte)
+fn cle_firecrawl_enregistrer(cle: String) -> R<()> {
+    stockage::ecrire_cle_firecrawl(&cle).map_err(texte)
 }
 
 #[tauri::command]
-async fn cle_brave_tester(s: State<'_, Service>) -> R<String> {
-    let cle = stockage::lire_cle_brave().ok_or("Aucune clé enregistrée")?;
+async fn cle_firecrawl_tester(s: State<'_, Service>) -> R<String> {
+    let cle = stockage::lire_cle_firecrawl().ok_or("Aucune clé enregistrée")?;
     let r = veille::tester(&s.client, &cle).await.map_err(texte);
     s.ecrire(|_| Ok(()))?;
     r.map(|()| "Clé valide".to_string())
@@ -614,8 +589,7 @@ async fn cle_brave_tester(s: State<'_, Service>) -> R<String> {
 #[derive(Serialize)]
 struct ReglagesVue {
     conservation_jours: u32,
-    a_cle_hibp: bool,
-    a_cle_brave: bool,
+    a_cle_firecrawl: bool,
     taille: u64,
     dossier: String,
     hotes: Vec<String>,
@@ -625,8 +599,7 @@ struct ReglagesVue {
 fn reglages_lire(s: State<'_, Service>) -> R<ReglagesVue> {
     s.lire(|d| ReglagesVue {
         conservation_jours: d.reglages.conservation_jours,
-        a_cle_hibp: stockage::lire_cle_hibp().is_some(),
-        a_cle_brave: stockage::lire_cle_brave().is_some(),
+        a_cle_firecrawl: stockage::lire_cle_firecrawl().is_some(),
         taille: s.coffre.taille(),
         dossier: s.coffre.chemin().display().to_string(),
         hotes: reflet_core::reseau::HOTES_FIXES.iter().map(|h| (*h).to_string()).collect(),
@@ -643,36 +616,6 @@ fn reglages_conservation(s: State<'_, Service>, jours: u32) -> R<()> {
         d.purger();
         Ok(())
     })
-}
-
-#[tauri::command]
-fn cle_hibp_enregistrer(cle: String) -> R<()> {
-    stockage::ecrire_cle_hibp(&cle).map_err(texte)
-}
-
-#[tauri::command]
-async fn cle_hibp_tester(s: State<'_, Service>) -> R<String> {
-    let cle = stockage::lire_cle_hibp().ok_or("Aucune clé enregistrée")?;
-    let r = s
-        .client
-        .get(
-            moi::SOURCE_HIBP,
-            "https://haveibeenpwned.com/api/v3/subscription/status",
-            &[("hibp-api-key", cle.as_str())],
-            &Default::default(),
-        )
-        .await
-        .map_err(texte)?;
-    s.ecrire(|_| Ok(()))?;
-    match r.statut {
-        200 => {
-            let v: Value = serde_json::from_str(&r.corps).unwrap_or(Value::Null);
-            let offre = v.get("SubscriptionName").and_then(Value::as_str).unwrap_or("active");
-            Ok(format!("Clé valide (offre {offre})"))
-        }
-        401 => Err("Clé refusée par Have I Been Pwned".into()),
-        x => Err(format!("Have I Been Pwned a répondu {x}")),
-    }
 }
 
 #[tauri::command]
@@ -723,8 +666,7 @@ fn donnees_importer(s: State<'_, Service>, contenu: String, mot_de_passe: String
 #[tauri::command]
 fn tout_effacer(s: State<'_, Service>) -> R<()> {
     s.coffre.tout_effacer().map_err(texte)?;
-    stockage::ecrire_cle_hibp("").map_err(texte)?;
-    stockage::ecrire_cle_brave("").map_err(texte)?;
+    stockage::effacer_cles().map_err(texte)?;
     s.client.journal.vider();
     let mut d = s.donnees.lock().map_err(texte)?;
     *d = Donnees { version: 1, ..Default::default() };
@@ -813,12 +755,10 @@ pub fn lancer() {
             historique_effacer,
             reglages_lire,
             reglages_conservation,
-            cle_hibp_enregistrer,
-            cle_hibp_tester,
             veille_etat,
             veille_chercher,
-            cle_brave_enregistrer,
-            cle_brave_tester,
+            cle_firecrawl_enregistrer,
+            cle_firecrawl_tester,
             journal_lire,
             journal_effacer,
             donnees_exporter,

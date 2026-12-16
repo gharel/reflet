@@ -1,6 +1,6 @@
 //! Mes données exposées (spec 010, ADR 0004) : recherches guidées qui associent le nom du profil
 //! à chacune de ses données, ouvertes dans le navigateur ; démarches pour effacer ou se protéger.
-//! Aucune requête : Have I Been Pwned ne vérifie que les adresses de courriel (spec 002), et la
+//! Aucune requête ici (la recherche automatique est dans `veille.rs`), et la
 //! date de naissance comme l'adresse postale n'entrent dans aucune recherche.
 
 use serde::{Deserialize, Serialize};

@@ -5,6 +5,9 @@ const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 /** « 2026-12-15… » → « 15 décembre 2026 ». */
 export function dateLongue(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  // Certaines sources ne donnent que l'année, ou l'année et le mois.
+  const mois = /^(\d{4})-(\d{2})$/.exec(iso ?? "");
+  if (mois) return `${MOIS[Number(mois[2]) - 1] ?? ""} ${mois[1]}`.trim();
   if (!m) return iso ?? "";
   const j = Number(m[3]);
   return `${j === 1 ? "1er" : j} ${MOIS[Number(m[2]) - 1]} ${m[1]}`;

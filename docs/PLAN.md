@@ -54,9 +54,9 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 
 | Volet | Source | Accès | Coût |
 |---|---|---|---|
-| Moi | Have I Been Pwned, recherche par adresse | API v3, clé de l’utilisateur | payante (à défaut : XposedOrNot, à évaluer au benchmark) |
+| Moi | XposedOrNot et LeakCheck, fuites par adresse (ADR 0006) | API sans clé | gratuits |
 | Moi | Pwned Passwords | API par plage (k-anonymat : seuls 5 caractères de l’empreinte SHA-1 partent) | gratuite |
-| Moi | Brave Search, puis une lecture de chaque page trouvée (ADR 0005) | API, clé de l’utilisateur | 5 $ offerts par mois, puis 5 $ les 1 000 |
+| Moi | Firecrawl, puis une lecture de chaque page trouvée (ADR 0005 et 0006) | API sans compte, limitée par jour ; clé gratuite facultative | gratuit |
 | Moi | Moteurs de recherche, recherche d’images inversée, outil « Résultats vous concernant » de Google | liens préparés ouverts dans le navigateur de l’utilisateur | gratuit |
 | Entreprises | RIDET (ISEE, données ouvertes de Nouvelle-Calédonie) | API Opendatasoft de data.gouv.nc (à confirmer) | gratuite |
 | Entreprises | Recherche d’entreprises (État, SIRENE et RNE) | `recherche-entreprises.api.gouv.fr` | gratuite |

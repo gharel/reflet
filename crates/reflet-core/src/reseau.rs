@@ -11,8 +11,9 @@ use crate::Erreur;
 /// Hôtes fixes joignables (`docs/PLAN.md` § 5). Le domaine analysé par la fiche domaine et les
 /// serveurs RDAP de l'amorce de l'IANA s'y ajoutent au cas par cas ([`Autorisation`]).
 pub const HOTES_FIXES: &[&str] = &[
-    "haveibeenpwned.com",
-    "api.search.brave.com",
+    "api.xposedornot.com",
+    "leakcheck.io",
+    "api.firecrawl.dev",
     "api.pwnedpasswords.com",
     "data.gouv.nc",
     "recherche-entreprises.api.gouv.fr",
@@ -29,11 +30,11 @@ pub const HOTES_FIXES: &[&str] = &[
 ];
 
 /// Recherche automatique (spec 011) : le journal ne garde ni la question ni la page trouvée.
-pub const SOURCE_BRAVE: &str = "Brave Search";
+pub const SOURCE_RECHERCHE: &str = "Firecrawl";
 pub const SOURCE_PAGE: &str = "Page trouvée";
 
 /// Sources qui ont droit à 60 s au lieu de 25.
-pub const SOURCES_LENTES: &[&str] = &["crt.sh (transparence des certificats)"];
+pub const SOURCES_LENTES: &[&str] = &["crt.sh (transparence des certificats)", SOURCE_RECHERCHE];
 
 /// Une requête envoyée, telle que le journal la montre.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -59,7 +60,7 @@ impl Journal {
         let entree = EntreeJournal {
             heure: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
             source: source.to_string(),
-            adresse: if source == SOURCE_BRAVE || source == SOURCE_PAGE {
+            adresse: if source == SOURCE_RECHERCHE || source == SOURCE_PAGE {
                 sans_detail(adresse)
             } else {
                 masquer(adresse)
@@ -193,7 +194,7 @@ impl Client {
     ) -> Result<Reponse, Erreur> {
         let mut courante = adresse.to_string();
         for _ in 0..=5 {
-            let reponse = self.un_get(source, &courante, entetes, autorisation).await?;
+            let reponse = self.envoyer(source, &courante, entetes, None, autorisation).await?;
             if (300..400).contains(&reponse.statut)
                 && let Some(cible) = reponse.entete("location")
             {
@@ -213,11 +214,23 @@ impl Client {
         Err(Erreur::Reseau("trop de redirections".into()))
     }
 
-    async fn un_get(
+    /// POST d'un JSON vers un hôte fixe ; aucune redirection suivie.
+    pub async fn post(
         &self,
         source: &str,
         adresse: &str,
         entetes: &[(&str, &str)],
+        corps: &serde_json::Value,
+    ) -> Result<Reponse, Erreur> {
+        self.envoyer(source, adresse, entetes, Some(corps), &Autorisation::default()).await
+    }
+
+    async fn envoyer(
+        &self,
+        source: &str,
+        adresse: &str,
+        entetes: &[(&str, &str)],
+        corps_envoye: Option<&serde_json::Value>,
         autorisation: &Autorisation,
     ) -> Result<Reponse, Erreur> {
         let url = url::Url::parse(adresse).map_err(|e| Erreur::Entree(e.to_string()))?;
@@ -231,7 +244,10 @@ impl Client {
         }
         let debut = Instant::now();
         let client = if SOURCES_LENTES.contains(&source) { &self.lent } else { &self.http };
-        let mut requete = client.get(url.clone());
+        let mut requete = match corps_envoye {
+            Some(c) => client.post(url.clone()).json(c),
+            None => client.get(url.clone()),
+        };
         for (k, v) in entetes {
             requete = requete.header(*k, *v);
         }
@@ -312,10 +328,10 @@ mod tests {
     #[test]
     fn recherche_automatique_sans_detail_au_journal() {
         let j = Journal::default();
-        j.noter(SOURCE_BRAVE, "https://api.search.brave.com/res/v1/web/search?q=Marie+Exemple", "200", Duration::ZERO);
+        j.noter(SOURCE_RECHERCHE, "https://api.firecrawl.dev/v2/search?q=Marie+Exemple", "200", Duration::ZERO);
         j.noter(SOURCE_PAGE, "https://club.example/marie-exemple", "200", Duration::ZERO);
         let e = j.entrees();
-        assert_eq!(e[0].adresse, "https://api.search.brave.com/…");
+        assert_eq!(e[0].adresse, "https://api.firecrawl.dev/…");
         assert_eq!(e[1].adresse, "https://club.example/…");
     }
 

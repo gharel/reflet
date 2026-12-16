@@ -15,17 +15,17 @@ export interface Historique { genre: "entreprise" | "domaine" | string; cle: str
 
 export interface EtatInitial {
   version: string; premier_lancement_fait: boolean; profil: Profil;
-  services: [string, string][]; a_cle_hibp: boolean;
+  services: [string, string][]; 
   fuites_a_traiter: number; derniere_verification: string;
   hygiene_faites: number; hygiene_total: number; historique: Historique[];
 }
 
 export interface Fuite {
   courriel: string; nom: string; titre: string; domaine: string; date: string;
-  donnees: string[]; description: string; verifiee: boolean; etat: "a-traiter" | "traitee" | string; vue_le: string;
+  donnees: string[]; description: string; verifiee: boolean; etat: "a-traiter" | "traitee" | string; vue_le: string; source: string;
 }
-export interface EtatFuites { fuites: Fuite[]; verifications: Record<string, string>; a_cle_hibp: boolean }
-export interface ResultatVerification { courriel: string; statut: "verifiee" | "deja" | "erreur" | "sans-cle"; message: string; nouvelles: number }
+export interface EtatFuites { fuites: Fuite[]; verifications: Record<string, string> }
+export interface ResultatVerification { courriel: string; statut: "verifiee" | "deja" | "erreur"; message: string; nouvelles: number }
 
 export interface Fiche { id: string; titre: string; services: string[]; risque: string; geste: string; chemin: string; lien: string; verifie: string }
 export interface Theme { id: string; titre: string; ordre: number; intro: string; fiches: Fiche[] }
@@ -47,7 +47,7 @@ export interface PageTrouvee {
   numero: string; autre_numero: boolean; lue: boolean;
 }
 export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; avertissement: string; le: string }
-export interface VeilleEtat { a_cle: boolean; questions: number }
+export interface VeilleEtat { questions: number }
 
 export interface LigneDonnee {
   cle: string; genre: "nom" | "telephone" | "courriel" | "naissance" | "adresse" | string; libelle: string; valeur: string;
@@ -97,5 +97,5 @@ export interface AnalyseCourriel {
   spf: string; dkim: string; dmarc: string; relais: number; constats: Constat[];
 }
 
-export interface ReglagesVue { conservation_jours: number; a_cle_hibp: boolean; a_cle_brave: boolean; taille: number; dossier: string; hotes: string[] }
+export interface ReglagesVue { conservation_jours: number;  a_cle_firecrawl: boolean; taille: number; dossier: string; hotes: string[] }
 export interface EntreeJournal { heure: string; source: string; adresse: string; resultat: string; duree_ms: number }

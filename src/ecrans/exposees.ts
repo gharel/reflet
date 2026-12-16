@@ -95,7 +95,7 @@ export async function afficher(main: HTMLElement) {
         <table class="tableau tableau--donnees"><thead><tr><th scope="col">Donnée</th><th scope="col">État</th><th scope="col">Après vérification</th></tr></thead><tbody>${v.lignes.map(ligne).join("")}</tbody></table>`
           : `<p class="rappel">${I.profil}<span>Ajoutez votre nom, vos numéros et vos adresses dans <a class="lien" href="#profil">votre profil</a>, rubrique « Données à surveiller ».</span></p>`
       }
-      <p class="petit muet">Have I Been Pwned ne vérifie que les adresses de courriel : vos numéros passent par la recherche automatique.</p>
+      <p class="petit muet">Les services de fuites ne vérifient que les adresses de courriel : vos numéros passent par la recherche automatique.</p>
     </section>
     <details class="ui-card replie" id="a-la-main"><summary>Chercher à la main dans votre navigateur (Google, Bing, annuaires)</summary><div class="section">
       <p class="petit muet">Chaque recherche associe votre nom à l’une de vos données. Une page gênante : notez-la dans <a class="lien" href="#web/nouvelle">Ce que le web montre</a> pour préparer le courrier.</p>

@@ -72,9 +72,9 @@ const demarches: T.Demarche[] = [
 ];
 
 const fuites: T.Fuite[] = [
-  { courriel: "marie@exemple.nc", nom: "BoutiqueFictive", titre: "Boutique fictive", domaine: "boutique-fictive.example", date: "2024-03-02", donnees: ["Adresses de courriel", "Mots de passe", "Noms"], description: "In March 2024, a fictitious shop suffered a data breach.", verifiee: true, etat: "a-traiter", vue_le: jour(-2) },
-  { courriel: "marie@exemple.nc", nom: "ForumFictif", titre: "Forum fictif", domaine: "forum-fictif.example", date: "2019-07-14", donnees: ["Adresses de courriel", "Numéros de téléphone"], description: "", verifiee: true, etat: "a-traiter", vue_le: jour(-2) },
-  { courriel: "m.exemple@exemple.com", nom: "JeuFictif", titre: "Jeu fictif", domaine: "", date: "2016-01-20", donnees: ["Adresses de courriel", "Pseudos"], description: "", verifiee: false, etat: "traitee", vue_le: jour(-40) },
+  { courriel: "marie@exemple.nc", nom: "BoutiqueFictive", titre: "Boutique fictive", domaine: "boutique-fictive.example", date: "2024-03-02", donnees: ["Adresses de courriel", "Mots de passe", "Noms"], description: "In March 2024, a fictitious shop suffered a data breach.", verifiee: true, etat: "a-traiter", vue_le: jour(-2), source: "XposedOrNot" },
+  { courriel: "marie@exemple.nc", nom: "ForumFictif", titre: "Forum fictif", domaine: "forum-fictif.example", date: "2019-07-14", donnees: ["Adresses de courriel", "Numéros de téléphone"], description: "", verifiee: true, etat: "a-traiter", vue_le: jour(-2), source: "XposedOrNot" },
+  { courriel: "m.exemple@exemple.com", nom: "JeuFictif", titre: "Jeu fictif", domaine: "", date: "2016-01", donnees: [], description: "", verifiee: false, etat: "traitee", vue_le: jour(-40), source: "LeakCheck" },
 ];
 const verifications: Record<string, string> = { "marie@exemple.nc": `${jour(-2)}T08:30:00` };
 
@@ -105,9 +105,6 @@ const recherches: T.Recherche[] = [
   { groupe: "Outils des moteurs", titre: "Résultats vous concernant (Google)", moteur: "Google", adresse: "https://myactivity.google.com/results-about-you" },
   { groupe: "Vos photos", titre: "Recherche par image", moteur: "Google Lens", adresse: "https://lens.google.com/" },
 ];
-
-/** « ?sanscle=1 » montre l'écran sans clé Brave Search. */
-const cleBrave = () => !new URLSearchParams(location.search).has("sanscle");
 
 const bilan: T.Bilan = {
   questions: 18, ecartees: 41, non_lues: 0, avertissement: "", le: maintenant(),
@@ -151,7 +148,7 @@ const historique: T.Historique[] = [
 
 const journal: T.EntreeJournal[] = [
   { heure: `${jour(-1)}T10:00:01`, source: "RIDET", adresse: "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/entreprises-actives-au-ridet/records?where=rid7%3D%221234567%22", resultat: "200", duree_ms: 412 },
-  { heure: `${jour(-1)}T10:00:02`, source: "Have I Been Pwned", adresse: "https://haveibeenpwned.com/api/v3/breachedaccount/marie%40exemple.nc (clé masquée)", resultat: "200", duree_ms: 380 },
+  { heure: `${jour(-1)}T10:00:02`, source: "LeakCheck", adresse: "https://leakcheck.io/api/public?check=6b1c0f0a52de4c19a7be3d11", resultat: "200", duree_ms: 380 },
   { heure: `${jour(-1)}T10:00:03`, source: "crt.sh", adresse: "https://crt.sh/?q=exemple.nc&output=json", resultat: "délai dépassé", duree_ms: 60000 },
 ];
 
@@ -202,7 +199,7 @@ export const api: Api = {
     await attendre(20);
     const tout = themes.flatMap((t) => t.fiches).filter((f) => !f.services.length || f.services.some((s) => profil.services.includes(s)));
     return {
-      version: "essai", premier_lancement_fait: premierFait(), profil: structuredClone(profil), services, a_cle_hibp: true,
+      version: "essai", premier_lancement_fait: premierFait(), profil: structuredClone(profil), services,
       fuites_a_traiter: fuites.filter((f) => f.etat !== "traitee").length, derniere_verification: Object.values(verifications).sort().pop() ?? "",
       hygiene_faites: tout.filter((f) => etatsHygiene[f.id]?.etat === "fait").length, hygiene_total: tout.length, historique: structuredClone(historique),
     };
@@ -213,7 +210,7 @@ export const api: Api = {
     await attendre(400);
     return profil.courriels.map((c) => ((verifications[c] = maintenant()), { courriel: c, statut: "verifiee" as const, message: "", nouvelles: 0 }));
   },
-  fuitesListe: async () => ({ fuites: structuredClone(fuites), verifications: { ...verifications }, a_cle_hibp: true }),
+  fuitesListe: async () => ({ fuites: structuredClone(fuites), verifications: { ...verifications } }),
   fuiteMarquer: async (courriel, nom, etat) => {
     const f = fuites.find((x) => x.courriel === courriel && x.nom === nom);
     if (f) f.etat = etat;
@@ -300,14 +297,12 @@ export const api: Api = {
     };
   },
   historiqueEffacer: async () => void historique.splice(0),
-  reglagesLire: async () => ({ conservation_jours: 7, a_cle_hibp: true, a_cle_brave: cleBrave(), taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "haveibeenpwned.com", "api.search.brave.com"] }),
+  reglagesLire: async () => ({ conservation_jours: 7, a_cle_firecrawl: false, taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "api.xposedornot.com", "leakcheck.io", "api.firecrawl.dev"] }),
   reglagesConservation: async () => {},
-  veilleEtat: async () => ({ a_cle: cleBrave(), questions: 18 }),
+  veilleEtat: async () => ({ questions: 18 }),
   veilleChercher: async () => (await attendre(400), structuredClone(bilan)),
-  cleBraveEnregistrer: async () => {},
-  cleBraveTester: async () => "Clé valide",
-  cleHibpEnregistrer: async () => {},
-  cleHibpTester: async () => "Clé valide : abonnement actif",
+  cleFirecrawlEnregistrer: async () => {},
+  cleFirecrawlTester: async () => "Clé valide",
   journalLire: async () => structuredClone(journal),
   journalEffacer: async () => void journal.splice(0),
   donneesExporter: async () => "C:\\Users\\vous\\Documents\\Reflet\\reflet-export.json",

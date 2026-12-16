@@ -1,6 +1,6 @@
 # ADR 0005 : recherche automatique à partir du profil
 
-- Statut : **accepté** le 16 décembre 2026, à la demande de l’utilisateur (« fais les recherches et affiche ce que tu trouves », « automatise un maximum »). Codé en 2.2.0. Modifie les ADR 0002 et 0004 sur un point.
+- Statut : **accepté** le 16 décembre 2026, à la demande de l’utilisateur (« fais les recherches et affiche ce que tu trouves », « automatise un maximum »). Codé en 2.2.0. Modifie les ADR 0002 et 0004 sur un point. **Le moteur a changé avant publication : Firecrawl, sans clé, remplace Brave Search (ADR 0006).** Le reste de la décision tient.
 
 ## Contexte
 

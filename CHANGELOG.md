@@ -4,11 +4,11 @@ Ce qui change pour vous, version par version. Les versions sont publiées sur la
 
 ## 2.2.0 (16 décembre 2026)
 
-Reflet cherche à votre place (spec 011, ADR 0005).
+Reflet cherche à votre place, gratuitement et sans clé (spec 011, ADR 0005 et 0006).
 
-- **Recherche automatique** : un bouton lance toutes les recherches de votre profil (nom, numéros, adresses, pseudos, documents), lit chaque page trouvée et montre celles qui exposent vos coordonnées, les plus graves d’abord. Rien n’est enregistré : le bilan disparaît à la fermeture. Il faut une clé Brave Search, à coller une fois dans les Réglages (carte bancaire demandée par Brave, environ 1 000 recherches offertes par mois).
+- **Recherche automatique** : un bouton lance toutes les recherches de votre profil (nom, numéros, adresses, pseudos, documents), lit chaque page trouvée et montre celles qui exposent vos coordonnées, les plus graves d’abord. Rien n’est enregistré : le bilan disparaît à la fermeture. Le moteur est Firecrawl, sans compte, dans une limite par jour.
 - **Demander le retrait** ou la correction d’une page trouvée en un clic : la page rejoint vos demandes et le courrier s’ouvre, rempli.
-- **Fuites de données** : un bouton copie chaque adresse, pour la coller dans Have I Been Pwned quand vous n’avez pas de clé.
+- **Fuites de données** : vos adresses se vérifient d’un clic, sans abonnement, auprès de XposedOrNot et de LeakCheck. Have I Been Pwned ne sert plus que pour les mots de passe (gratuit, seuls 5 caractères de l’empreinte partent).
 - **Corrigé** : l’écran Hygiène numérique ne s’affichait pas dans l’application (« Cannot read properties of undefined »). Le même défaut empêchait de préparer un courrier.
 
 ## 2.1.1 (16 décembre 2026)

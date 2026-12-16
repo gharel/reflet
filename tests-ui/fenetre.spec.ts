@@ -168,22 +168,16 @@ test("recherche automatique : un clic, les pages, puis le courrier", async ({ pa
   await expect(page.locator("#veille-bilan")).toHaveCount(0);
 });
 
-test("recherche automatique sans clé : renvoie aux Réglages", async ({ page }) => {
-  await page.goto("/?sanscle=1#web");
-  await expect(page.getByText("Il faut une clé Brave Search")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tout chercher" })).toHaveCount(0);
-  await page.goto("/?sanscle=1#reglages");
-  await expect(page.getByRole("textbox", { name: "Clé Brave Search" })).toBeVisible();
-});
-
-test("fuites : chaque adresse se copie", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("tout marche sans clé : recherche et fuites", async ({ page }) => {
+  await page.goto("/#reglages");
+  await expect(page.getByText("Aucune clé, rien à faire")).toBeVisible();
   await page.goto("/#fuites");
-  const b = page.locator("[data-copier-adresse]").first();
-  const adresse = await b.getAttribute("data-copier-adresse");
-  await b.click();
-  await expect(page.locator("#annonce")).toContainText("Adresse copiée");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(adresse);
+  await expect(page.getByText("Gratuit, sans compte ni clé")).toBeVisible();
+  await expect(page.locator('[data-lien="https://leakcheck.io/"]')).toContainText("Powered by LeakCheck");
+  await page.getByRole("button", { name: "Vérifier mes adresses" }).click();
+  await expect(page.locator("#annonce")).toContainText("fuite");
+  await page.getByText("1 fuite traitée").click();
+  await expect(page.getByText("LeakCheck signale cette fuite")).toBeVisible();
 });
 
 test("mes données exposées : un numéro sous toutes ses écritures, jamais la date de naissance", async ({ page }) => {

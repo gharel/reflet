@@ -1,4 +1,4 @@
-// Réglages (spec 008) : clé Have I Been Pwned, conservation, export et import, tout effacer.
+// Réglages (spec 008) : clé Firecrawl facultative, conservation, export et import, tout effacer.
 import { api } from "../api";
 import { teteEcran } from "../composants";
 import { octets } from "../format";
@@ -10,30 +10,6 @@ export async function afficher(main: HTMLElement) {
   const r = await api.reglagesLire();
   main.innerHTML = `<section class="ecran">
     ${teteEcran("Réglages")}
-    <section class="ui-card" aria-labelledby="t-brave"><h2 id="t-brave">Clé Brave Search</h2>
-      <p class="petit">Permet la recherche automatique. La clé s’obtient sur le site de Brave (offre « Search »), qui demande une carte bancaire : 5 dollars de crédit sont offerts chaque mois, soit environ 1 000 recherches, puis 5 dollars les 1 000. Une recherche complète en compte 40 au plus. Tarifs lus le 16 décembre 2026.</p>
-      <p class="petit">${r.a_cle_brave ? `<span class="ui-badge ui-badge--success">Clé enregistrée</span>` : `<span class="ui-badge ui-badge--outline">Aucune clé</span>`}</p>
-      <form class="barre-recherche" id="form-cle-brave">
-        <label class="sr" for="cle-brave">Clé Brave Search</label>
-        <input class="ui-input" type="password" id="cle-brave" autocomplete="off" placeholder="${r.a_cle_brave ? "Remplacer la clé" : "Coller la clé"}">
-        <button class="ui-btn ui-btn--outline" type="submit">${I.cle}Enregistrer</button>
-      </form>
-      <div class="ligne-actions">
-        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-lien="https://api-dashboard.search.brave.com/">Obtenir une clé</button>
-        ${r.a_cle_brave ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="tester-brave">Tester la clé</button><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="retirer-brave">Retirer la clé</button>` : ""}
-      </div></section>
-    <section class="ui-card" aria-labelledby="t-hibp"><h2 id="t-hibp">Clé Have I Been Pwned</h2>
-      <p class="petit">Permet de vérifier vos adresses depuis Reflet. La clé s’obtient par un abonnement payant sur haveibeenpwned.com et se range dans le Gestionnaire d’identification de Windows, jamais dans un fichier.</p>
-      <p class="petit">${r.a_cle_hibp ? `<span class="ui-badge ui-badge--success">Clé enregistrée</span>` : `<span class="ui-badge ui-badge--outline">Aucune clé</span>`}</p>
-      <form class="barre-recherche" id="form-cle">
-        <label class="sr" for="cle">Clé d’API</label>
-        <input class="ui-input" type="password" id="cle" autocomplete="off" placeholder="${r.a_cle_hibp ? "Remplacer la clé" : "Coller la clé"}">
-        <button class="ui-btn ui-btn--outline" type="submit">${I.cle}Enregistrer</button>
-      </form>
-      <div class="ligne-actions">
-        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-lien="https://haveibeenpwned.com/API/Key">Obtenir une clé</button>
-        ${r.a_cle_hibp ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="tester">Tester la clé</button><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="retirer-cle">Retirer la clé</button>` : ""}
-      </div></section>
     <section class="ui-card" aria-labelledby="t-cons"><h2 id="t-cons">Fiches gardées en mémoire</h2>
       <form class="barre-recherche" id="form-cons" style="max-width:420px">
         <label class="sr" for="jours">Durée en jours</label>
@@ -56,48 +32,32 @@ export async function afficher(main: HTMLElement) {
         <label class="case"><input type="checkbox" id="fusion" checked>Ajouter aux données actuelles plutôt que les remplacer</label>
         <div class="ligne-actions"><button class="ui-btn ui-btn--outline" type="submit">${I.importer}Importer</button></div>
       </form></section>
+    <section class="ui-card" aria-labelledby="t-firecrawl"><h2 id="t-firecrawl">Clé Firecrawl, facultative</h2>
+      <p class="petit">La recherche automatique marche sans clé, dans une limite par jour. Si vous l’atteignez, une clé gratuite la prolonge : un compte Firecrawl, sans carte bancaire, donne 1 000 crédits par mois, soit environ 500 recherches. Offre lue le 16 décembre 2026.</p>
+      <p class="petit">${r.a_cle_firecrawl ? `<span class="ui-badge ui-badge--success">Clé enregistrée</span>` : `<span class="ui-badge ui-badge--outline">Aucune clé, rien à faire</span>`}</p>
+      <form class="barre-recherche" id="form-cle">
+        <label class="sr" for="cle">Clé d’API Firecrawl</label>
+        <input class="ui-input" type="password" id="cle" autocomplete="off" placeholder="${r.a_cle_firecrawl ? "Remplacer la clé" : "Coller la clé"}">
+        <button class="ui-btn ui-btn--outline" type="submit">${I.cle}Enregistrer</button>
+      </form>
+      <div class="ligne-actions">
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-lien="https://www.firecrawl.dev/app/api-keys">Obtenir une clé</button>
+        ${r.a_cle_firecrawl ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="tester">Tester la clé</button><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="retirer-cle">Retirer la clé</button>` : ""}
+      </div></section>
     <section class="ui-card" aria-labelledby="t-hotes"><h2 id="t-hotes">Sources autorisées</h2>
       <p class="petit">Reflet refuse toute requête vers un autre hôte, sauf le site que vous analysez vous-même et les pages trouvées par la recherche automatique.</p>
       <details><summary class="petit">${r.hotes.length} hôtes</summary><p class="petit mono">${r.hotes.map(esc).join(", ")}</p></details></section>
     <section class="ui-card" aria-labelledby="t-effacer"><h2 id="t-effacer">Tout effacer</h2>
-      <p class="petit">Efface le profil, les fuites, le parcours, les trouvailles, l’historique, le journal et vos clés d’API. Les rapports enregistrés dans Documents restent.</p>
+      <p class="petit">Efface le profil, les fuites, le parcours, les trouvailles, l’historique, le journal et votre clé d’API. Les rapports enregistrés dans Documents restent.</p>
       <p><button type="button" class="ui-btn ui-btn--destructive" id="effacer">${I.supprimer}Tout effacer</button></p></section>
   </section>`;
 
-  $("#form-cle-brave", main).addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const c = $<HTMLInputElement>("#cle-brave", main);
-    if (!c.value.trim()) return;
-    try {
-      await api.cleBraveEnregistrer(c.value.trim());
-      c.value = "";
-      annoncer("Clé enregistrée");
-      await afficher(main);
-    } catch (e) {
-      annoncer(erreur(e), "erreur");
-    }
-  });
-  main.querySelector("#tester-brave")?.addEventListener("click", (ev) =>
-    occupe(ev.currentTarget as HTMLButtonElement, "Test…", async () => {
-      try {
-        annoncer(await api.cleBraveTester());
-      } catch (e) {
-        annoncer(erreur(e), "erreur");
-      }
-    }),
-  );
-  main.querySelector("#retirer-brave")?.addEventListener("click", async () => {
-    if (await confirmer("Retirer la clé ?", "Elle sera effacée du Gestionnaire d’identification de Windows.", "Retirer", true)) {
-      await api.cleBraveEnregistrer("");
-      await afficher(main);
-    }
-  });
   $("#form-cle", main).addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const c = $<HTMLInputElement>("#cle", main);
     if (!c.value.trim()) return;
     try {
-      await api.cleHibpEnregistrer(c.value.trim());
+      await api.cleFirecrawlEnregistrer(c.value.trim());
       c.value = "";
       annoncer("Clé enregistrée");
       await afficher(main);
@@ -108,7 +68,7 @@ export async function afficher(main: HTMLElement) {
   main.querySelector("#tester")?.addEventListener("click", (ev) =>
     occupe(ev.currentTarget as HTMLButtonElement, "Test…", async () => {
       try {
-        annoncer(await api.cleHibpTester());
+        annoncer(await api.cleFirecrawlTester());
       } catch (e) {
         annoncer(erreur(e), "erreur");
       }
@@ -116,7 +76,7 @@ export async function afficher(main: HTMLElement) {
   );
   main.querySelector("#retirer-cle")?.addEventListener("click", async () => {
     if (await confirmer("Retirer la clé ?", "Elle sera effacée du Gestionnaire d’identification de Windows.", "Retirer", true)) {
-      await api.cleHibpEnregistrer("");
+      await api.cleFirecrawlEnregistrer("");
       await afficher(main);
     }
   });

@@ -1,4 +1,4 @@
-// Fuites de données (spec 002) : adresses du profil vérifiées auprès de Have I Been Pwned,
+// Fuites de données (spec 002) : adresses du profil vérifiées auprès de XposedOrNot et de LeakCheck,
 // mot de passe vérifié par k-anonymat.
 import { api } from "../api";
 import { chargement, lienExterne, teteEcran } from "../composants";
@@ -11,17 +11,20 @@ import { $, $$, annoncer, erreur, esc, occupe } from "../ui";
 function carteFuite(f: Fuite): string {
   const traitee = f.etat === "traitee";
   const mdp = f.donnees.includes("Mots de passe");
+  const changer = mdp || !f.donnees.length;
   return `<li class="ui-card" data-fuite="${esc(f.nom)}" data-courriel="${esc(f.courriel)}">
     <div class="section__tete"><h3 class="ui-card__title">${esc(f.titre || f.nom)}</h3>
       <span class="ui-badge ${traitee ? "ui-badge--success" : mdp ? "ui-badge--destructive" : "ui-badge--warning"}">${traitee ? "Traitée" : mdp ? "Mot de passe exposé" : "À traiter"}</span></div>
-    <p class="petit muet">${esc(f.courriel)} · fuite du ${esc(dateLongue(f.date))}${f.domaine ? ` · ${esc(f.domaine)}` : ""}</p>
+    <p class="petit muet">${esc(f.courriel)} ${f.date ? ` · fuite ${f.date.length > 7 ? "du" : "de"} ${esc(dateLongue(f.date))}` : ""}${f.domaine ? ` · ${esc(f.domaine)}` : ""}</p>
+    ${f.donnees.length ? "" : `<p class="petit">LeakCheck signale cette fuite sans dire ce qu’elle contient. Par prudence, faites comme si le mot de passe en faisait partie.</p>`}
     <div class="pastilles">${f.donnees.map((d) => `<span class="ui-badge ui-badge--outline">${esc(d)}</span>`).join("")}</div>
     ${f.description ? `<details><summary class="petit">Ce qui s’est passé (en anglais, d’après la source)</summary><p class="petit muet">${esc(f.description)}</p></details>` : ""}
     <div class="petit"><strong>Que faire</strong><ul class="liste">
-      ${mdp ? `<li>Changez le mot de passe de ${esc(f.titre || f.nom)}, et partout où vous utilisiez le même.</li>` : ""}
+      ${changer ? `<li>Changez le mot de passe de ${esc(f.titre || f.nom)}, et partout où vous utilisiez le même.</li>` : ""}
       <li>Activez la double authentification sur ce service s’il la propose (voir le <a class="lien" href="#hygiene">parcours d’hygiène</a>).</li>
       ${f.donnees.some((d) => /téléphone|postales|naissance/i.test(d)) ? "<li>Attendez-vous à des appels ou messages qui citent ces informations pour gagner votre confiance.</li>" : ""}
     </ul></div>
+    ${f.source ? `<p class="tres-petit muet">Source : ${esc(f.source)}</p>` : ""}
     <div class="ligne-actions">
       ${f.domaine ? lienExterne(`https://${f.domaine}`, `Aller sur ${f.domaine}`) : ""}
       <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-marquer="${traitee ? "a-traiter" : "traitee"}">${traitee ? "Remettre à traiter" : "Marquer comme traitée"}</button>
@@ -40,19 +43,15 @@ export async function afficher(main: HTMLElement) {
         ${courriels.length ? `<button type="button" class="ui-btn" id="verifier">${I.fuite}Vérifier mes adresses</button>` : ""}</div>
       ${
         courriels.length
-          ? `<table class="tableau"><thead><tr><th>Adresse</th><th>Dernière vérification</th><th class="nombre">Fuites</th><th><span class="sr">Copier</span></th></tr></thead><tbody>${courriels
+          ? `<table class="tableau"><thead><tr><th>Adresse</th><th>Dernière vérification</th><th class="nombre">Fuites</th></tr></thead><tbody>${courriels
               .map(
                 (c) =>
-                  `<tr><td class="mono">${esc(c)}</td><td>${etat.verifications[c] ? esc(ilYa(etat.verifications[c])) : "jamais"}</td><td class="nombre">${esc(nombre(etat.fuites.filter((f) => f.courriel === c).length))}</td><td class="nombre"><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-copier-adresse="${esc(c)}" aria-label="Copier ${esc(c)}">${I.copier}Copier</button></td></tr>`,
+                  `<tr><td class="mono">${esc(c)}</td><td>${etat.verifications[c] ? esc(ilYa(etat.verifications[c])) : "jamais"}</td><td class="nombre">${esc(nombre(etat.fuites.filter((f) => f.courriel === c).length))}</td></tr>`,
               )
               .join("")}</tbody></table>`
           : `<p class="petit">Ajoutez vos adresses de courriel dans <a class="lien" href="#profil">votre profil</a> pour les vérifier.</p>`
       }
-      ${
-        etat.a_cle_hibp
-          ? `<p class="petit muet">Chaque adresse se vérifie une fois par jour au plus, auprès de Have I Been Pwned.</p>`
-          : `<p class="rappel">${I.cle}<span>Sans clé d’API, copiez une adresse avec son bouton, puis collez-la dans la recherche de Have I Been Pwned, que « Vérifier mes adresses » ouvre dans votre navigateur. Pour vérifier depuis Reflet, ajoutez votre clé dans les <a class="lien" href="#reglages">Réglages</a> (abonnement payant de Have I Been Pwned).</span></p>`
-      }
+      <p class="petit muet">Gratuit, sans compte ni clé, une fois par jour et par adresse. Données : ${lienExterne("https://xposedornot.com/", "XposedOrNot")}, qui reçoit l’adresse et dit ne pas la garder, et ${lienExterne("https://leakcheck.io/", "Powered by LeakCheck")}, qui n’en reçoit qu’une empreinte.</p>
       <div id="resultat-verif"></div>
     </section>
     <section class="section" aria-labelledby="t-fuites">
@@ -79,33 +78,15 @@ export async function afficher(main: HTMLElement) {
       <p id="resultat-mdp" class="petit" role="status"></p>
     </section></section>`;
 
-  for (const b of $$<HTMLButtonElement>("[data-copier-adresse]", main))
-    b.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(b.dataset.copierAdresse!);
-        annoncer("Adresse copiée");
-      } catch {
-        annoncer("Copie impossible : sélectionnez l’adresse à la main", "erreur");
-      }
-    });
-
   main.querySelector("#verifier")?.addEventListener("click", async (ev) => {
     const b = ev.currentTarget as HTMLButtonElement;
     const zone = $("#resultat-verif", main);
-    if (!etat.a_cle_hibp) {
-      if (courriels.length === 1) {
-        await navigator.clipboard.writeText(courriels[0]).catch(() => undefined);
-        annoncer("Adresse copiée : collez-la dans la recherche de Have I Been Pwned");
-      }
-      await api.ouvrirLien("https://haveibeenpwned.com/");
-      return;
-    }
     zone.innerHTML = chargement("Vérification en cours, quelques secondes par adresse…");
     await occupe(b, "Vérification…", async () => {
       try {
         const r = await api.fuitesVerifier();
         const nouvelles = r.reduce((n, x) => n + x.nouvelles, 0);
-        const erreurs = r.filter((x) => x.statut === "erreur");
+        const erreurs = r.filter((x) => x.statut === "erreur" || (x.statut === "verifiee" && x.message));
         annoncer(nouvelles ? `${pluriel(nouvelles, "nouvelle fuite", "nouvelles fuites")}` : "Aucune nouvelle fuite");
         signalerChangement();
         await afficher(main);

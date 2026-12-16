@@ -1,6 +1,6 @@
 # ADR 0004 : votre propre numéro de téléphone dans le volet Moi
 
-- Statut : **accepté** le 16 décembre 2026 (codé en 2.1.0). Modifie l’ADR 0002 sur un point. Modifié par l’ADR 0005 : les numéros du profil partent vers Brave Search avec le nom, et les résultats sont lus sans être enregistrés.
+- Statut : **accepté** le 16 décembre 2026 (codé en 2.1.0). Modifie l’ADR 0002 sur un point. Modifié par l’ADR 0005 : les numéros du profil partent vers le moteur de recherche avec le nom, et les résultats sont lus sans être enregistrés.
 
 ## Contexte
 

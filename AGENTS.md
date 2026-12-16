@@ -6,14 +6,14 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-Version 2.1.1 publiée le 16 décembre 2026, 2.2.0 prête et non publiée (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008, 010 et 011 codées, ADR 0001 à 0005 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
+Version 2.1.1 publiée le 16 décembre 2026, 2.2.0 prête et non publiée (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008, 010 et 011 codées, ADR 0001 à 0006 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
 
-Recherche automatique (spec 011) : jamais essayée avec une vraie clé Brave Search.
+Services gratuits et sans clé (ADR 0006) : XposedOrNot et LeakCheck (fuites), Firecrawl (recherche), Pwned Passwords. Ne pas réintroduire un service payant ou à carte bancaire.
 
 ## Organisation prévue
 
 ```
-crates/reflet-core/   Cœur sans interface : sources (rdap, dns, crtsh, ridet, sirene, bodacc, hibp), liste blanche
+crates/reflet-core/   Cœur sans interface : sources (rdap, dns, crtsh, ridet, sirene, bodacc, fuites, veille), liste blanche
                       d’hôtes, constats, base chiffrée, journal des requêtes
 src-tauri/            Colle Tauri : commandes, événements
 src/                  Interface Vite + TypeScript sans framework ; src/styles/socle-shadcn.css (copie exacte de perso/socle) ;

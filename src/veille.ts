@@ -54,12 +54,10 @@ function resultats(b: Bilan): string {
 export function carteVeille(e: VeilleEtat): string {
   const corps = !e.questions
     ? `<p class="rappel">${I.profil}<span>Ajoutez votre nom, vos numéros et vos adresses dans <a class="lien" href="#profil">votre profil</a> : les recherches en partent.</span></p>`
-    : !e.a_cle
-      ? `<p class="rappel">${I.cle}<span>Il faut une clé Brave Search, à ajouter une seule fois dans les <a class="lien" href="#reglages">Réglages</a>. Google et Bing n’ouvrent pas leurs résultats aux logiciels.</span></p>`
-      : `<p class="petit muet">${esc(pluriel(e.questions, "recherche part", "recherches partent"))} vers Brave Search avec votre nom, vos numéros, vos adresses de courriel et vos pseudos. Jamais votre date de naissance ni votre adresse postale.</p>`;
+    : `<p class="petit muet">${esc(pluriel(e.questions, "recherche part", "recherches partent"))} vers Firecrawl, gratuit et sans compte, avec votre nom, vos numéros, vos adresses de courriel et vos pseudos. Firecrawl, aux États-Unis, ne dit pas combien de temps il garde les recherches. Votre date de naissance et votre adresse postale ne partent jamais.</p>`;
   return `<section class="ui-card" aria-labelledby="t-veille">
     <div class="section__tete"><h2 id="t-veille">Recherche automatique</h2>
-      ${e.questions && e.a_cle ? `<button type="button" class="ui-btn" id="veille-lancer">${I.recherche}${bilan ? "Relancer" : "Tout chercher"}</button>` : ""}</div>
+      ${e.questions ? `<button type="button" class="ui-btn" id="veille-lancer">${I.recherche}${bilan ? "Relancer" : "Tout chercher"}</button>` : ""}</div>
     <p class="petit">Reflet lance toutes les recherches à votre place, lit chaque page trouvée et vous dit ce qu’elle montre de vous.</p>
     ${corps}
     <div id="veille-zone" aria-live="polite">${bilan ? resultats(bilan) : ""}</div></section>`;
@@ -67,7 +65,7 @@ export function carteVeille(e: VeilleEtat): string {
 
 /** Branche la carte ; `redessiner` réaffiche l'écran une fois le bilan reçu. */
 export function brancherVeille(main: HTMLElement, redessiner: () => Promise<void>) {
-  const attente = () => ($("#veille-zone", main).innerHTML = chargement("Recherche et lecture des pages en cours, une à deux minutes…"));
+  const attente = () => ($("#veille-zone", main).innerHTML = chargement("Recherche et lecture des pages en cours, environ une minute…"));
   const bouton = main.querySelector<HTMLButtonElement>("#veille-lancer");
   if (enCours && bouton) {
     bouton.disabled = true;

@@ -100,7 +100,7 @@ export function rapportMoi(prenom: string, f: EtatFuites, h: HygieneVue, trouvai
   corps += f.fuites.length
     ? `<p>${ouvertes.length} à traiter sur ${f.fuites.length}.</p><table><tr><th>Service</th><th>Adresse</th><th>Date</th><th>Données</th><th>État</th></tr>${f.fuites
         .map((x) => `<tr><td>${esc(x.titre || x.nom)}</td><td>${esc(masquerCourriel(x.courriel))}</td><td>${esc(dateLongue(x.date))}</td><td>${esc(x.donnees.join(", "))}</td><td>${x.etat === "traitee" ? "Traitée" : "À traiter"}</td></tr>`)
-        .join("")}</table><p class="src">Source : Have I Been Pwned</p>`
+        .join("")}</table><p class="src">Sources : XposedOrNot, LeakCheck</p>`
     : "<p>Aucune fuite enregistrée.</p>";
   corps += `<h2>Hygiène numérique</h2><table><tr><th>Thème</th><th>Faites</th><th>Restantes</th></tr>${h.themes
     .map((t) => {
