@@ -16,7 +16,7 @@ let choisie = "";
 /** Une seule graphie du nom suffit à la reconnaître. */
 const valeur = (d: Donnee) => (d.cle === "naissance" ? dateLongue(d.valeur) : d.cle === "nom" ? d.valeur.split(", ")[0] : d.valeur);
 const libelle = (d: Donnee) => (estErrone(d) ? "Numéro erroné" : d.libelle).replace("Numéro de téléphone", "Téléphone").replace("Adresse de courriel", "Courriel");
-const couper = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+const couper = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).replace(/[\s.,-]+$/, "")}…` : t);
 
 function dessin(c: Carte): string {
   const { gauche, droite } = disposer(c.sources, c.donnees);
@@ -33,7 +33,7 @@ function dessin(c: Carte): string {
         const arrivee = droit ? centre + COL : centre;
         const milieu = (bord + arrivee) / 2;
         const traits = s.cles.map((k) => `<path data-trait="${esc(k)}" d="M${bord} ${y}C${milieu} ${y} ${milieu} ${yd.get(k)} ${arrivee} ${yd.get(k)}"/>`).join("");
-        return `<g class="carte__source" data-cles="${esc(s.cles.join(" "))}">${traits}<rect x="${x + 0.5}" y="${y - 14}" width="${COL - 1}" height="28" rx="8"/><text x="${x + 10}" y="${y + 4}">${esc(couper(s.nom, 21))}</text></g>`;
+        return `<g class="carte__source" data-cles="${esc(s.cles.join(" "))}">${traits}<rect x="${x + 0.5}" y="${y - 14}" width="${COL - 1}" height="28" rx="8"/><text x="${x + 10}" y="${y + 4}">${esc(couper(s.nom, 23))}</text></g>`;
       })
       .join("");
   const coeur = c.donnees

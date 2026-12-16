@@ -17,7 +17,7 @@ const ECRANS = [
   { nom: "limites", ancre: "accueil", requete: "?premier=1", geste: async (p) => { await p.getByRole("button", { name: "Continuer" }).click(); await p.waitForTimeout(300); } },
   { nom: "fuites", ancre: "fuites" },
   { nom: "exposees", ancre: "exposees", geste: async (p) => { await p.getByRole("button", { name: "Tout vérifier" }).click(); await p.getByText("Nouveau", { exact: true }).first().waitFor(); await p.locator("#annonce").waitFor({ state: "hidden" }); } },
-  { nom: "carte", ancre: "exposees/carte", geste: async (p) => { await p.locator('[data-suivre="nom"]').click(); await p.locator("#t-carte").evaluate((e) => e.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -84)); } },
+  { nom: "carte", ancre: "exposees/carte", geste: async (p) => { await p.locator('[data-suivre="nom"]').click(); await p.locator("#t-carte").evaluate((e) => e.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -21)); } },
   { nom: "journal", ancre: "journal" },
   { nom: "reglages", ancre: "reglages" },
   { nom: "navigateur", ancre: "reglages", requete: "?navigateur=1", geste: async (p) => { await p.locator("#t-nav").evaluate((e) => e.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -20)); } },
