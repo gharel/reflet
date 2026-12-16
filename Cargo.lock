@@ -3628,7 +3628,7 @@ dependencies = [
 
 [[package]]
 name = "reflet-app"
-version = "2.6.0"
+version = "2.6.1"
 dependencies = [
  "reflet-core",
  "serde",
@@ -3644,7 +3644,7 @@ dependencies = [
 
 [[package]]
 name = "reflet-core"
-version = "2.6.0"
+version = "2.6.1"
 dependencies = [
  "aes-gcm",
  "argon2",

@@ -651,7 +651,8 @@ struct Lue {
 }
 
 pub async fn lire_page(client: &Client, adresse: &str, hote: &str) -> Lecture {
-    lire(client, adresse, hote).await.lecture
+    let (adresse, hote) = actuelle(adresse.into(), hote.into());
+    lire(client, &adresse, &hote).await.lecture
 }
 
 async fn lire(client: &Client, adresse: &str, hote: &str) -> Lue {
@@ -685,8 +686,33 @@ async fn lire(client: &Client, adresse: &str, hote: &str) -> Lue {
     lue
 }
 
-/// Clé d'une page : sans protocole, « www. », ancre ni barre finale.
+/// Adresse actuelle d'un document déménagé. Juridoc a fermé, et les moteurs rendent encore ses
+/// liens : le même numéro du Journal officiel se lit sur Leginova.
+fn demenagee(adresse: &str) -> Option<String> {
+    let u = url::Url::parse(adresse).ok()?;
+    let h = u.host_str()?;
+    if !h.ends_with("juridoc.gouv.nc") {
+        return None;
+    }
+    let chemin = u.path().to_ascii_lowercase();
+    let n = chemin.contains("/jdjonc.nsf/").then(|| chemin.rsplit('/').next())??.strip_suffix(".pdf")?;
+    (!n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        .then(|| format!("https://leginova.gouv.nc/api/jonc/{n}/pdf"))
+}
+
+/// L'adresse et l'hôte à lire et à montrer.
+fn actuelle(adresse: String, hote: String) -> (String, String) {
+    match demenagee(&adresse) {
+        Some(a) => (a, "leginova.gouv.nc".into()),
+        None => (adresse, hote),
+    }
+}
+
+/// Clé d'une page : sans protocole, « www. », ancre ni barre finale. Un document déménagé garde la
+/// même clé sous ses deux adresses.
 pub fn cle_page(adresse: &str) -> String {
+    let nouvelle = demenagee(adresse);
+    let adresse = nouvelle.as_deref().unwrap_or(adresse);
     let a = adresse.split('#').next().unwrap_or_default().trim_end_matches('/');
     let a = a.strip_prefix("https://").or_else(|| a.strip_prefix("http://")).unwrap_or(a);
     a.strip_prefix("www.").unwrap_or(a).to_string()
@@ -794,6 +820,10 @@ fn scanne(texte: &str) -> bool {
 
 /// Ce que Reflet garde d'une page proposée par le moteur ou liée depuis une autre.
 fn retenir(p: &Profil, r: &Resultat, hote: String, lue: &Lue, proposee: bool) -> Option<Page> {
+    // Le moteur garde longtemps l'extrait d'une page supprimée : son lien ne mène plus à rien.
+    if lue.lecture == Lecture::Absente {
+        return None;
+    }
     let mut page = assembler(p, r, hote.clone(), lue.lecture.texte()).or_else(|| match &lue.lecture {
         Lecture::Illisible => proposee.then(|| a_verifier(p, r, hote)),
         Lecture::Texte(t) if lue.pdf && noms_proches(p, t) => Some(Page { lue: true, ..a_verifier(p, r, hote) }),
@@ -1000,6 +1030,7 @@ pub async fn chercher(
                             None => lisible = false,
                         }
                     }
+                    (r.url, hote) = actuelle(r.url, hote);
                     let lue = if lisible {
                         lire(client, &r.url, &hote).await
                     } else {
@@ -1010,7 +1041,8 @@ pub async fn chercher(
                     let lies = if page.as_ref().is_some_and(|x| x.dans_page) { lue.lies } else { Vec::new() };
                     (rang, page, None, lies)
                 }
-                Alire::Connue(x) => {
+                Alire::Connue(mut x) => {
+                    (x.adresse, x.hote) = actuelle(x.adresse, x.hote);
                     let l = if lisible { lire_page(client, &x.adresse, &x.hote).await } else { Lecture::Illisible };
                     let vue = revoir(p, &x, &l);
                     let partie = (vue.is_none() && !x.montre.is_empty()).then_some(x.adresse);
@@ -1099,7 +1131,9 @@ pub async fn lire_liens(client: &Client, p: &Profil, liens: Vec<Lien>, connues: 
         let total = a_lire.len();
         let mut lies: Vec<String> = Vec::new();
         let mut flux = futures::stream::iter(a_lire)
-            .map(|(r, hote)| async move {
+            .map(|(mut r, ancien)| async move {
+                let hote;
+                (r.url, hote) = actuelle(r.url, ancien);
                 let lue = lire(client, &r.url, &hote).await;
                 let page = retenir(p, &r, hote, &lue, !r.a_prouver);
                 let lies = if tour == 0 && page.as_ref().is_some_and(|x| x.dans_page) { lue.lies } else { Vec::new() };
@@ -1335,6 +1369,12 @@ mod tests {
         assert!(garde(Lecture::Texte("Page 1".into()), true).is_some_and(|x| !x.lue && x.montre.is_empty()));
         assert!(garde(Lecture::Texte("Page 1".into()), false).is_none());
         assert!(garde(texte("Rien ici"), true).is_none());
+        // Page supprimée : écartée même si l'extrait du moteur montre encore le profil.
+        let r = Resultat { title: "Marie Exemple, 12 34 56".into(), ..r.clone() };
+        let morte = Lue { lecture: Lecture::Absente, pdf: true, lies: Vec::new() };
+        assert!(retenir(&p, &r, "x.example".into(), &morte, true).is_none());
+        let muette = Lue { lecture: Lecture::Illisible, ..morte };
+        assert!(retenir(&p, &r, "x.example".into(), &muette, true).is_some());
         assert_eq!(defaire_ligatures("o\u{fb03}ce Andre\u{301} cou\u{ad}pe"), "office Andre coupe");
     }
 
@@ -1364,6 +1404,17 @@ mod tests {
         let x = retenir(&p, &v[0], "leginova.gouv.nc".into(), &lue, false).unwrap();
         assert!(x.adresse.ends_with("/10527/pdf#page=3"));
         assert_eq!(cle_page(&x.adresse), cle_page(&v[0].url));
+    }
+
+    #[test]
+    fn juridoc_mene_a_leginova() {
+        let vieux = "https://mobi-juridoc.gouv.nc/juridoc/jdjonc.nsf/221BD167EB09CD69/$file/9481.pdf?openelement";
+        let neuf = "https://leginova.gouv.nc/api/jonc/9481/pdf";
+        assert_eq!(demenagee(vieux).as_deref(), Some(neuf));
+        assert_eq!(cle_page(vieux), cle_page(neuf));
+        assert_eq!(demenagee("https://juridoc.gouv.nc/JuriDoc/JdTextes.nsf/x/$file/9481.pdf"), None);
+        assert_eq!(demenagee("https://juridoc.gouv.nc/juridoc/jdjonc.nsf/x/$file/table.pdf"), None);
+        assert_eq!(demenagee("https://x.example/jdjonc.nsf/9481.pdf"), None);
     }
 
     #[test]

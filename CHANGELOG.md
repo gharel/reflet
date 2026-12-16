@@ -2,6 +2,11 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.6.1 (à publier)
+
+- **Liens morts** : une page supprimée n’est plus proposée, même si le moteur de recherche en garde l’extrait.
+- **Journal officiel de la Nouvelle-Calédonie** : les anciens liens du site Juridoc, fermé, mènent au même numéro sur Leginova.
+
 ## 2.6.0 (16 décembre 2026)
 
 - **Profil** : le bouton « Enregistrer » reste visible, et Reflet demande avant de quitter une saisie non enregistrée.
