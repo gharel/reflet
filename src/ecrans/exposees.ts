@@ -30,7 +30,7 @@ let ongletClique = false;
 
 const sensible = (p: PageTrouvee) => p.autre_numero || p.montre.some((m) => SENSIBLES.includes(m));
 /** Les pages gardées avant la 2.3.3 ne disent pas encore qu'elles sont des PDF. */
-const estPdf = (p: PageTrouvee) => p.pdf || /\.pdf([?#]|$)/i.test(p.adresse);
+const estPdf = (p: PageTrouvee) => p.pdf || /[./]pdf([?#]|$)/i.test(p.adresse);
 const sansBarre = (a: string) => a.replace(/#.*$/, "").replace(/\/$/, "");
 const erronee = (p: PageTrouvee) => p.montre.includes("Numéro erroné");
 

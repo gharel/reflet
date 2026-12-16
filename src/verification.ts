@@ -87,6 +87,7 @@ export function carteVerification(derniere: Resume | null, questions: number): s
       pret && !enCours
         ? `<details class="replie"><summary>Ce qui part, et vers qui</summary><ul class="liste petit">
         <li>Firecrawl, moteur de recherche aux États-Unis : votre nom, vos numéros, vos adresses de courriel et vos pseudos, en ${questions} recherche${questions > 1 ? "s" : ""}. Il ne dit pas combien de temps il les garde.</li>
+        <li>Leginova, le Journal officiel de la Nouvelle-Calédonie : votre nom, si votre profil est en Nouvelle-Calédonie.</li>
         <li>XposedOrNot : vos adresses de courriel. LeakCheck et Gravatar : leur empreinte seulement.</li>
         <li>GitHub, Bluesky, Wikipédia et huit autres services : vos pseudos, pour savoir si un compte existe.</li>
         <li>Votre date de naissance et votre adresse postale ne partent jamais.</li></ul></details>`

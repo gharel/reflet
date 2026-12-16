@@ -29,3 +29,7 @@ Google et Bing n’offrent pas leurs résultats à un logiciel sans contourner l
 ## Complément (2.3.3) : PDF liés
 
 Reflet ouvre aussi les PDF vers lesquels pointe une page trouvée, si le profil figure dans le texte de cette page et si le PDF est sur le même site : 8 par page, 60 par vérification. Il ne garde que ceux où le profil figure.
+
+## Complément (2.3.5) : Leginova
+
+Le nom du profil part aussi vers la recherche de Leginova (gouvernement de la Nouvelle-Calédonie) si le profil est en Nouvelle-Calédonie. Un numéro du Journal officiel n’est gardé que si le profil figure dans son texte.

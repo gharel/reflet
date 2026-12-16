@@ -2,6 +2,12 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.3.5 (16 décembre 2026)
+
+- **Journal officiel de la Nouvelle-Calédonie** : Reflet interroge directement Leginova à votre nom, puis vérifie chaque numéro trouvé.
+- **Sites du territoire** : recherches réservées aux sites en `.nc` (ou `gouv.fr` en métropole), pour les pages et pour les PDF.
+- **Bonne page** : un PDF s’ouvre à la page où vous figurez.
+
 ## 2.3.4 (16 décembre 2026)
 
 - **Numéros** : reconnus dans toutes leurs écritures (`+687123456`, `00687…`, `12-34-56`, `12/34/56`, `123 456`, `+33 (0)6…`). Un numéro plus long qui contient le vôtre n’est plus confondu avec lui.

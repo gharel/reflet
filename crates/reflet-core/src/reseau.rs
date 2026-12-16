@@ -16,6 +16,8 @@ pub const HOTES_FIXES: &[&str] = &[
     "api.firecrawl.dev",
     "api.pwnedpasswords.com",
     "data.gouv.nc",
+    // Journal officiel de la Nouvelle-Calédonie : sa recherche, au nom du profil (ADR 0005).
+    "leginova.gouv.nc",
     "recherche-entreprises.api.gouv.fr",
     "bodacc-datadila.opendatasoft.com",
     "data.iana.org",
@@ -44,6 +46,7 @@ pub const HOTES_FIXES: &[&str] = &[
 
 /// Recherche automatique (spec 011) : le journal ne garde ni la question ni la page trouvée.
 pub const SOURCE_RECHERCHE: &str = "Firecrawl";
+pub const SOURCE_LEGINOVA: &str = "Leginova (Journal officiel NC)";
 pub const SOURCE_PAGE: &str = "Page trouvée";
 pub const SOURCE_COMPTES: &str = "Comptes publics";
 
@@ -183,7 +186,10 @@ const PDF_MAX: usize = 60 * 1024 * 1024;
 
 /// L'adresse désigne un PDF.
 pub fn adresse_pdf(adresse: &str) -> bool {
-    url::Url::parse(adresse).is_ok_and(|u| u.path().to_ascii_lowercase().ends_with(".pdf"))
+    url::Url::parse(adresse).is_ok_and(|u| {
+        let chemin = u.path().to_ascii_lowercase();
+        chemin.ends_with(".pdf") || chemin.ends_with("/pdf")
+    })
 }
 
 impl Client {

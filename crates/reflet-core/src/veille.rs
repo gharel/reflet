@@ -17,11 +17,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::exposition::noms;
 use crate::moi::Profil;
-use crate::reseau::{Autorisation, Client, SOURCE_PAGE, SOURCE_RECHERCHE, adresse_pdf};
+use crate::reseau::{Autorisation, Client, SOURCE_LEGINOVA, SOURCE_PAGE, SOURCE_RECHERCHE, adresse_pdf};
 use crate::suivi::Suivi;
 use crate::{Erreur, maintenant, site, telephones};
 
 const API: &str = "https://api.firecrawl.dev/v2/search";
+/// Recherche du Journal officiel de la Nouvelle-Calédonie, ouverte aux logiciels (llms.txt du site).
+const LEGINOVA: &str = "https://leginova.gouv.nc/api/recherche";
 /// Plafond de requêtes par recherche : l'accès sans compte est limité par jour.
 pub const MAX_QUESTIONS: usize = 30;
 const QUESTIONS_A_LA_FOIS: usize = 3;
@@ -118,6 +120,12 @@ pub fn questions(p: &Profil) -> Vec<String> {
     let du_nom: Vec<String> = noms.iter().cloned().chain(inverse(p)).collect();
     for n in du_nom.iter().chain(&p.pseudos) {
         v.push(format!("\"{n}\"{PDF}"));
+    }
+    // Journal officiel, listes électorales, registres : les sites du territoire, page ou PDF.
+    let sites = if p.territoire == "metropole" { "site:gouv.fr" } else { "site:nc" };
+    for n in &du_nom {
+        v.push(format!("\"{n}\" {sites}{PDF}"));
+        v.push(format!("\"{n}\" {sites}"));
     }
     if !p.commune.is_empty() {
         for n in &noms {
@@ -351,12 +359,60 @@ struct Resultat {
     title: String,
     url: String,
     description: String,
+    /// Rendue sans guillemets possibles : gardée seulement si le profil y figure.
+    #[serde(skip)]
+    a_prouver: bool,
 }
 
 fn lire_resultats(corps: &str) -> Result<Vec<Resultat>, Erreur> {
     serde_json::from_str::<Reponse>(corps)
         .map(|r| r.data.web)
         .map_err(|e| Erreur::Format(format!("{SOURCE_RECHERCHE} : {e}")))
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ReponseLeginova {
+    list_resultat: Vec<ActeLeginova>,
+    list_meilleure_correspondance: Vec<ActeLeginova>,
+}
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct ActeLeginova {
+    jonc_numero: Option<String>,
+    jonc_date_publication: Option<String>,
+}
+
+/// Les numéros du Journal officiel rendus par Leginova, chacun une fois.
+fn lire_leginova(corps: &str) -> Result<Vec<Resultat>, Erreur> {
+    let r: ReponseLeginova =
+        serde_json::from_str(corps).map_err(|e| Erreur::Format(format!("{SOURCE_LEGINOVA} : {e}")))?;
+    let mut v: Vec<Resultat> = Vec::new();
+    for a in r.list_meilleure_correspondance.into_iter().chain(r.list_resultat) {
+        let Some(n) = a.jonc_numero.filter(|n| n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')) else {
+            continue;
+        };
+        let url = format!("https://leginova.gouv.nc/api/jonc/{n}/pdf");
+        if v.iter().any(|x| x.url == url) {
+            continue;
+        }
+        let date = a.jonc_date_publication.unwrap_or_default();
+        let date = date.get(..10).map(|d| d.split('-').rev().collect::<Vec<_>>().join("/")).unwrap_or_default();
+        let title = format!("Journal officiel de la Nouvelle-Calédonie n° {n} {date}");
+        v.push(Resultat { title: title.trim_end().into(), url, a_prouver: true, ..Default::default() });
+    }
+    Ok(v)
+}
+
+async fn interroger_leginova(client: &Client, nom: &str) -> Result<Vec<Resultat>, Erreur> {
+    let q: String = url::form_urlencoded::byte_serialize(nom.as_bytes()).collect();
+    // Les mots vont sans guillemets : avec, Leginova ne rend pas les annonces légales.
+    let adresse = format!("{LEGINOVA}?query={q}&page=0&size=20");
+    let r = client.get(SOURCE_LEGINOVA, &adresse, &[("accept", "application/json")], &Autorisation::default()).await?;
+    if r.statut != 200 {
+        return Err(Erreur::Statut { origine: SOURCE_LEGINOVA.into(), statut: r.statut });
+    }
+    lire_leginova(&r.corps)
 }
 
 enum Echec {
@@ -493,7 +549,10 @@ impl Lecture {
 
 /// Texte d'un PDF. La bibliothèque peut paniquer sur un fichier abîmé : c'est alors « illisible ».
 async fn texte_pdf(octets: Vec<u8>) -> Option<String> {
-    let tache = tokio::task::spawn_blocking(move || pdf_extract::extract_text_from_mem(&octets).ok());
+    let tache = tokio::task::spawn_blocking(move || {
+        // Un saut de page entre deux pages : il sert à ouvrir le document au bon endroit.
+        pdf_extract::extract_text_from_mem_by_pages(&octets).ok().map(|p| p.join("\u{c}"))
+    });
     let t = tokio::time::timeout(DELAI_PDF, tache).await.ok()?.ok()??;
     // Un PDF fait d'images n'a pas de texte.
     (!t.trim().is_empty()).then(|| defaire_ligatures(&t))
@@ -713,7 +772,28 @@ fn retenir(p: &Profil, r: &Resultat, hote: String, lue: &Lue, proposee: bool) ->
         _ => None,
     })?;
     page.pdf = lue.pdf;
+    if let (true, Some(n)) = (lue.pdf, lue.lecture.texte().and_then(|t| page_du_profil(p, t))) {
+        page.adresse = format!("{}#page={n}", page.adresse.split('#').next().unwrap_or_default());
+    }
     Some(page)
+}
+
+/// La page d'un PDF qui en dit le plus sur le profil, à partir de 2.
+fn page_du_profil(p: &Profil, texte: &str) -> Option<usize> {
+    let noms = noms_plies(p);
+    let mut mieux: Option<(usize, usize)> = None;
+    for (i, t) in texte.split('\u{c}').enumerate() {
+        let plie = plier(t).replace('-', " ");
+        let cite = noms.iter().any(|n| contient(&plie, n))
+            || p.pseudos.iter().chain(&p.courriels).any(|s| contient(&plie, &plier(s).replace('-', " ")));
+        if cite {
+            let n = reconnaitre(p, t).montre.len();
+            if mieux.is_none_or(|(_, m)| n > m) {
+                mieux = Some((i + 1, n));
+            }
+        }
+    }
+    mieux.map(|(i, _)| i).filter(|i| *i > 1)
 }
 
 /// Nom de fichier lisible, pour un PDF dont le moteur ne donne pas le titre.
@@ -842,6 +922,28 @@ pub async fn chercher(
     if echecs > 0 && bilan.avertissement.is_empty() {
         bilan.avertissement = format!("{echecs} recherche(s) sans réponse : résultats peut-être incomplets.");
     }
+    if p.territoire != "metropole" && !suivi.arret.demande() {
+        for n in noms(p).iter().take(3) {
+            let envoi = interroger_leginova(client, n);
+            let r = tokio::select! {
+                biased;
+                () = suivi.arret.attendre() => break,
+                r = envoi => r,
+            };
+            match r {
+                Ok(liste) => {
+                    for r in liste {
+                        let rang = trouves.len();
+                        trouves.entry(cle_page(&r.url)).or_insert((rang, r, "leginova.gouv.nc".into()));
+                    }
+                }
+                Err(_) if bilan.avertissement.is_empty() => {
+                    bilan.avertissement = "Le Journal officiel de la Nouvelle-Calédonie n’a pas répondu.".into();
+                }
+                Err(_) => {}
+            }
+        }
+    }
     let connues: Vec<Page> = connues
         .iter()
         .filter(|x| !est_renvoi(&x.adresse) && !trouves.contains_key(&cle_page(&x.adresse)))
@@ -874,7 +976,7 @@ pub async fn chercher(
                     } else {
                         Lue { lecture: Lecture::Illisible, pdf: adresse_pdf(&r.url), lies: Vec::new() }
                     };
-                    let page = retenir(p, &r, hote, &lue, lisible);
+                    let page = retenir(p, &r, hote, &lue, lisible && !r.a_prouver);
                     // Seule une page où le profil figure vraiment mène à ses documents.
                     let lies = if page.as_ref().is_some_and(|x| x.dans_page) { lue.lies } else { Vec::new() };
                     (rang, page, None, lies)
@@ -918,7 +1020,7 @@ pub async fn chercher(
         .map(|url| async move {
             let hote = hote_public(&url)?;
             let lue = lire(client, &url, &hote).await;
-            let r = Resultat { title: nom_de_fichier(&url), url, description: String::new() };
+            let r = Resultat { title: nom_de_fichier(&url), url, ..Default::default() };
             retenir(p, &r, hote, &lue, false).filter(|x| x.lue)
         })
         .buffer_unordered(PAGES_A_LA_FOIS);
@@ -1007,6 +1109,7 @@ mod tests {
             title: "Profil".into(),
             url: "https://reseau.example/x".into(),
             description: "Tél 55 44 33".into(),
+            ..Default::default()
         };
         let x = a_verifier(&profil(), &r, "reseau.example".into());
         assert!(x.montre.is_empty() && !x.lue && !sensible(&x) && x.extrait.contains("[numéro masqué]"));
@@ -1085,8 +1188,12 @@ mod tests {
 
     #[test]
     fn extrait_tire_de_la_page() {
-        let r =
-            Resultat { title: "Liste".into(), url: "https://x.example/l.pdf".into(), description: "Document".into() };
+        let r = Resultat {
+            title: "Liste".into(),
+            url: "https://x.example/l.pdf".into(),
+            description: "Document".into(),
+            ..Default::default()
+        };
         let texte = "Membres\n Marie  Exemple 12 34 56\n Paul 44 55 66";
         let p = assembler(&profil(), &r, "x.example".into(), Some(texte)).unwrap();
         assert!(p.dans_page && p.extrait.contains("Marie Exemple 12 34 56"), "{}", p.extrait);
@@ -1145,6 +1252,25 @@ mod tests {
         assert!(garde(Lecture::Texte("Page 1".into()), false).is_none());
         assert!(garde(texte("Rien ici"), true).is_none());
         assert_eq!(defaire_ligatures("o\u{fb03}ce Andre\u{301} cou\u{ad}pe"), "office Andre coupe");
+    }
+
+    #[test]
+    fn journal_officiel() {
+        let corps = r#"{"listResultat":[{"joncNumero":"10527","joncDatePublication":"2023-02-17T00:00:00"},
+            {"joncNumero":"10527"},{"slugTexteConsolide":"x"},{"joncNumero":"../x"}],"listMeilleureCorrespondance":[]}"#;
+        let v = lire_leginova(corps).unwrap();
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].url, "https://leginova.gouv.nc/api/jonc/10527/pdf");
+        assert_eq!(v[0].title, "Journal officiel de la Nouvelle-Calédonie n° 10527 17/02/2023");
+        assert!(adresse_pdf(&v[0].url));
+        let p = profil();
+        assert!(questions(&p).iter().any(|q| q == "\"Exemple Marie\" site:nc filetype:pdf"));
+        // Le PDF s'ouvre à la page du profil.
+        let texte = format!("Sommaire {}\u{c}Page 2\u{c}Nouveau : EXEMPLE Marie, gérante", "mot ".repeat(300));
+        let lue = Lue { lecture: Lecture::Texte(texte), pdf: true, lies: Vec::new() };
+        let x = retenir(&p, &v[0], "leginova.gouv.nc".into(), &lue, false).unwrap();
+        assert!(x.adresse.ends_with("/10527/pdf#page=3"));
+        assert_eq!(cle_page(&x.adresse), cle_page(&v[0].url));
     }
 
     #[test]
