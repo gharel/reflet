@@ -11,7 +11,8 @@ import { $$, annoncer, erreur, esc } from "./ui";
 const ETAPES: Record<string, { de: number; a: number; texte: string }> = {
   fuites: { de: 0, a: 8, texte: "Fuites de données" },
   recherche: { de: 8, a: 35, texte: "Recherches sur le web" },
-  lecture: { de: 35, a: 82, texte: "Lecture des pages trouvées" },
+  lecture: { de: 35, a: 70, texte: "Lecture des pages trouvées" },
+  precision: { de: 70, a: 82, texte: "Recherches plus précises" },
   comptes: { de: 82, a: 94, texte: "Comptes à vos pseudos" },
   registres: { de: 94, a: 97, texte: "Registres d’entreprises" },
   demandes: { de: 97, a: 100, texte: "Relecture de vos demandes" },
@@ -99,7 +100,7 @@ export function carteVerification(derniere: Resume | null, questions: number, mo
     ${
       pret && !enCours
         ? `<details class="replie"><summary>Ce qui part, et vers qui</summary><ul class="liste petit">
-        <li>Firecrawl, moteur de recherche aux États-Unis : votre nom, vos numéros, vos adresses de courriel et vos pseudos, en ${questions} recherche${questions > 1 ? "s" : ""}. Il ne dit pas combien de temps il les garde.</li>
+        <li>Firecrawl, moteur de recherche aux États-Unis : votre nom, vos numéros, vos adresses de courriel et vos pseudos, en ${questions} recherche${questions > 1 ? "s" : ""}, du général au précis, puis 8 au plus sur les sites où vous apparaissez. Il ne dit pas combien de temps il les garde.</li>
         ${moteurs.length ? `<li>${esc(moteurs.join(", "))}, par l’extension de votre navigateur : les mêmes recherches, une toutes les 20 à 40 secondes. Comptez 10 à 20 minutes. Vos comptes ouverts dans ce navigateur y sont visibles des moteurs.</li>` : ""}
         <li>Leginova, le Journal officiel de la Nouvelle-Calédonie : votre nom, si votre profil est en Nouvelle-Calédonie.</li>
         <li>XposedOrNot : vos adresses de courriel. LeakCheck et Gravatar : leur empreinte seulement.</li>

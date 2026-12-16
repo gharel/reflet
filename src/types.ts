@@ -47,7 +47,7 @@ export interface TrouvaillesVue { trouvailles: Trouvaille[]; courriers: Courrier
 
 export interface PageTrouvee {
   adresse: string; hote: string; titre: string; extrait: string; montre: string[]; cles: string[];
-  numero: string; autre_numero: boolean; lue: boolean; dans_page: boolean; nouvelle: boolean; pdf: boolean; vue_le: string;
+  numero: string; autre_numero: boolean; autre_courriel: boolean; lue: boolean; dans_page: boolean; nouvelle: boolean; pdf: boolean; vue_le: string;
 }
 export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; restantes: number; disparues: string[]; avertissement: string; le: string }
 export interface Compte { service: string; identifiant: string; adresse: string; vu_le: string; nouveau: boolean; photo: string }

@@ -26,6 +26,8 @@ const API: &str = "https://api.firecrawl.dev/v2/search";
 const LEGINOVA: &str = "https://leginova.gouv.nc/api/recherche";
 /// Plafond de requêtes par recherche : l'accès sans compte est limité par jour.
 pub const MAX_QUESTIONS: usize = 30;
+/// Plafond de la seconde passe.
+const MAX_AFFINEES: usize = 8;
 const QUESTIONS_A_LA_FOIS: usize = 3;
 /// Avec une clé gratuite : 10 requêtes par minute.
 const PAUSE_AVEC_CLE: Duration = Duration::from_millis(6200);
@@ -68,6 +70,8 @@ pub struct Page {
     pub numero: String,
     /// Un numéro absent du profil figure dans l'extrait, à côté du nom (masqué).
     pub autre_numero: bool,
+    /// Une adresse de courriel absente du profil figure à côté du nom, ou le porte (masquée).
+    pub autre_courriel: bool,
     /// La page a pu être lue ; sinon seul l'extrait du moteur a été comparé.
     pub lue: bool,
     /// Les données figurent dans le texte lu, pas seulement dans l'extrait du moteur.
@@ -108,66 +112,121 @@ fn inverse(p: &Profil) -> Option<String> {
     (!p.prenom.is_empty() && !p.nom.is_empty()).then(|| format!("{} {}", p.nom, p.prenom))
 }
 
-/// Questions tirées du profil, les plus parlantes d'abord.
-pub fn questions(p: &Profil) -> Vec<String> {
-    let noms = noms(p);
-    let mut v = Vec::new();
-    for n in &noms {
-        v.push(format!("\"{n}\""));
+/// « ("Marie Exemple" OR "Exemple Marie") » : toutes les écritures du nom en une seule question, car
+/// le moteur gratuit les compte.
+fn nom_groupe(p: &Profil) -> Option<String> {
+    let tous: Vec<String> = noms(p).into_iter().chain(inverse(p)).map(|n| format!("\"{n}\"")).collect();
+    match tous.len() {
+        0 => None,
+        1 => tous.into_iter().next(),
+        _ => Some(format!("({})", tous.join(" OR "))),
     }
-    if let Some(n) = inverse(p) {
-        v.push(format!("\"{n}\""));
+}
+
+/// Les écritures d'un numéro. Toujours envoyées avec le nom complet (ADR 0005).
+fn numeros(t: &telephones::Telephone) -> String {
+    format!(
+        "({})",
+        telephones::ecritures(&t.numero).iter().map(|e| format!("\"{e}\"")).collect::<Vec<_>>().join(" OR ")
+    )
+}
+
+/// Genres de pages où un particulier figure sans le savoir.
+const GENRES: [&str; 5] = [
+    "(association OR bureau OR trésorier OR secrétaire OR \"compte rendu\" OR \"procès-verbal\")",
+    "(gérant OR patenté OR artisan OR SARL OR RIDET OR SIRET)",
+    "(annonce OR \"à vendre\" OR \"petites annonces\" OR forum OR avis)",
+    "(résultats OR admis OR lauréats OR concours OR diplômés)",
+    "(classement OR licence OR club OR course OR tournoi)",
+];
+
+/// Première passe : du général au particulier. Le nom, puis ce qui permet de joindre quelqu'un, puis
+/// les documents, le territoire et les genres de pages. La limite du jour coupe par la fin.
+pub fn questions(p: &Profil) -> Vec<String> {
+    let nc = p.territoire != "metropole";
+    let seuls: Vec<String> = noms(p).into_iter().chain(inverse(p)).map(|n| format!("\"{n}\"")).collect();
+    let groupe = nom_groupe(p);
+    let mut v = seuls.clone();
+    if let Some(qui) = &groupe {
+        v.extend(p.telephones.iter().map(|t| format!("{qui} {}", numeros(t))));
+    }
+    v.extend(p.courriels.iter().map(|c| format!("\"{c}\"")));
+    if let Some(n) = &groupe {
+        // Un numéro ou une adresse que le profil ne connaît pas, publiés à côté du nom.
+        let indicatif = if nc { "+687" } else { "+33" };
+        v.push(format!("{n} (tél OR téléphone OR portable OR mobile OR contact OR \"{indicatif}\")"));
+        let boites = if nc {
+            "\"@gmail.com\" OR \"@hotmail.com\" OR \"@lagoon.nc\" OR \"@mls.nc\" OR \"@canl.nc\" OR \"@offratel.nc\""
+        } else {
+            "\"@gmail.com\" OR \"@hotmail.com\" OR \"@orange.fr\" OR \"@free.fr\" OR \"@yahoo.fr\" OR \"@laposte.net\""
+        };
+        v.push(format!("{n} ({boites})"));
     }
     // Comptes rendus, programmes, listes officielles : beaucoup ne sont qu'en PDF.
-    let du_nom: Vec<String> = noms.iter().cloned().chain(inverse(p)).collect();
-    for n in du_nom.iter().chain(&p.pseudos) {
-        v.push(format!("\"{n}\"{PDF}"));
-    }
-    // Journal officiel, listes électorales, registres : les sites du territoire, page ou PDF.
-    let sites = if p.territoire == "metropole" { "site:gouv.fr" } else { "site:nc" };
-    for n in &du_nom {
-        v.push(format!("\"{n}\" {sites}{PDF}"));
-        v.push(format!("\"{n}\" {sites}"));
-    }
-    if !p.commune.is_empty() {
-        for n in &noms {
-            v.push(format!("\"{n}\" {}{PDF}", p.commune));
-        }
-    }
-    for t in &p.telephones {
-        let ou = telephones::ecritures(&t.numero).iter().map(|e| format!("\"{e}\"")).collect::<Vec<_>>().join(" OR ");
-        for n in &noms {
-            v.push(format!("\"{n}\" ({ou})"));
-        }
-    }
-    // Un numéro que le profil ne connaît pas, publié à côté du nom.
-    let indicatif = if p.territoire == "metropole" { "+33" } else { "+687" };
-    for n in &du_nom {
-        v.push(format!("\"{n}\" (tél OR téléphone OR portable OR mobile OR contact OR \"{indicatif}\")"));
-    }
-    for c in &p.courriels {
-        v.push(format!("\"{c}\""));
-    }
-    for n in &noms {
+    v.extend(seuls.iter().map(|n| format!("{n}{PDF}")));
+    v.extend(p.pseudos.iter().map(|s| format!("\"{s}\"")));
+    if let Some(n) = &groupe {
+        // Journal officiel, listes électorales, registres : les sites du territoire, page ou PDF.
+        let sites = if nc { "site:nc" } else { "site:gouv.fr" };
+        v.push(format!("{n} {sites}"));
+        v.push(format!("{n} {sites}{PDF}"));
         if !p.commune.is_empty() {
-            v.push(format!("\"{n}\" {}", p.commune));
+            v.push(format!("{n} {}", p.commune));
         }
-        v.push(format!("\"{n}\" (site:facebook.com OR site:linkedin.com OR site:instagram.com)"));
-        v.push(format!("\"{n}\" filetype:xls"));
+        v.extend(GENRES.iter().map(|g| format!("{n} {g}")));
+        v.push(format!("{n} (site:facebook.com OR site:linkedin.com OR site:instagram.com)"));
+        v.push(format!("{n} filetype:xls"));
     }
-    for s in &p.pseudos {
-        v.push(format!("\"{s}\""));
-    }
+    v.extend(p.pseudos.iter().map(|s| format!("\"{s}\"{PDF}")));
     v.truncate(MAX_QUESTIONS);
     v
 }
 
-/// Les mêmes questions pour l'extension compagnon, avec le nombre de pages de résultats à lire : deux
-/// pour les documents à votre nom.
-pub fn questions_navigateur(p: &Profil) -> Vec<(String, usize)> {
+/// Sites trop vastes, ou déjà interrogés à part : y chercher le nom à nouveau n'apprend rien.
+const DEJA_VUS: [&str; 8] = [
+    "facebook.com",
+    "linkedin.com",
+    "instagram.com",
+    "leginova.gouv.nc",
+    "google.com",
+    "youtube.com",
+    "x.com",
+    "tiktok.com",
+];
+
+/// Seconde passe, tirée des pages où le profil figure : le reste de ces sites, puis le web sans eux.
+pub fn affiner(p: &Profil, pages: &[Page]) -> Vec<String> {
+    let Some(nom) = nom_groupe(p) else { return Vec::new() };
+    let mut sites: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for x in pages.iter().filter(|x| x.dans_page) {
+        let h = x.hote.strip_prefix("www.").unwrap_or(&x.hote);
+        if h.is_empty() || DEJA_VUS.iter().any(|d| h == *d || h.ends_with(&format!(".{d}"))) {
+            continue;
+        }
+        let s = sites.entry(h).or_default();
+        (s.0, s.1) = (s.0.max(poids(x)), s.1 + 1);
+    }
+    let mut liste: Vec<(&str, (usize, usize))> = sites.into_iter().collect();
+    liste.sort_by_key(|(_, s)| std::cmp::Reverse(*s));
+    let mut v: Vec<String> = liste.iter().take(MAX_AFFINEES - 2).map(|(h, _)| format!("{nom} site:{h}")).collect();
+    if liste.len() >= 2 {
+        let sans: Vec<String> = liste.iter().take(6).map(|(h, _)| format!("-site:{h}")).collect();
+        let sans = sans.join(" ");
+        v.push(format!("{nom} {sans}"));
+        if let Some(t) = p.telephones.first() {
+            v.push(format!("{nom} {} {sans}", numeros(t)));
+        }
+    }
+    v
+}
+
+/// Les deux passes pour l'extension compagnon, avec le nombre de pages de résultats à lire : deux pour
+/// les documents à votre nom.
+pub fn questions_navigateur(p: &Profil, pages: &[Page]) -> Vec<(String, usize)> {
     let du_nom: Vec<String> = noms(p).into_iter().chain(inverse(p)).map(|n| format!("\"{n}\"{PDF}")).collect();
     questions(p)
         .into_iter()
+        .chain(affiner(p, pages))
         .map(|q| {
             let pages = if du_nom.contains(&q) { 2 } else { 1 };
             (q, pages)
@@ -299,6 +358,21 @@ pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
             noter("Adresse postale", "adresse".into());
         }
     }
+    if !nomme {
+        // Une petite annonce dit souvent le nom de famille ou le pseudo seul, tout près du numéro.
+        for tel in &p.telephones {
+            let pres = telephones::reperer(&t).iter().any(|r| {
+                r.numero.starts_with(&tel.numero) && autour(&t, &r.place, 60).is_some_and(|z| porte_un_nom(p, z))
+            });
+            if pres {
+                let libelle = if tel.nature == "errone" { "Numéro erroné" } else { "Numéro de téléphone" };
+                noter(libelle, format!("tel:{}", tel.numero));
+                if numero.is_empty() {
+                    numero = telephones::lisible(&tel.numero);
+                }
+            }
+        }
+    }
     for c in &p.courriels {
         if contient(&t, &plier(c)) {
             noter("Adresse de courriel", format!("courriel:{c}"));
@@ -313,6 +387,60 @@ pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
     r
 }
 
+/// Le texte autour d'un repère, à `n` octets près, sans couper un caractère.
+fn autour<'a>(t: &'a str, place: &Range<usize>, n: usize) -> Option<&'a str> {
+    let mut a = place.start.saturating_sub(n);
+    let mut b = (place.end + n).min(t.len());
+    while !t.is_char_boundary(a) {
+        a -= 1;
+    }
+    while !t.is_char_boundary(b) {
+        b += 1;
+    }
+    t.get(a..b)
+}
+
+/// Nom de famille ou pseudo du profil, assez longs pour ne pas être un mot quelconque.
+fn porte_un_nom(p: &Profil, zone: &str) -> bool {
+    let assez = |x: &&String, n: usize| x.chars().count() >= n;
+    std::iter::once(&p.nom)
+        .filter(|x| assez(x, 3))
+        .chain(p.pseudos.iter().filter(|x| assez(x, 4)))
+        .any(|x| contient(zone, &plier(x)))
+}
+
+static COURRIEL: std::sync::LazyLock<Option<Regex>> =
+    std::sync::LazyLock::new(|| Regex::new(r"(?i)[a-z0-9][a-z0-9._%+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}").ok());
+
+/// Adresses de courriel d'un texte qui ne sont pas au profil.
+fn courriels_inconnus<'a>(p: &'a Profil, texte: &'a str) -> impl Iterator<Item = regex::Match<'a>> {
+    COURRIEL
+        .as_ref()
+        .into_iter()
+        .flat_map(move |re| re.find_iter(texte))
+        .filter(|m| !p.courriels.iter().any(|c| c.eq_ignore_ascii_case(m.as_str())))
+}
+
+/// Une adresse absente du profil suit le nom de près, ou porte le prénom et le nom : sans doute une
+/// vieille adresse de l'utilisateur. Dite, jamais montrée (ADR 0005).
+fn courriel_a_cote(p: &Profil, texte: &str) -> bool {
+    const APRES: usize = 60;
+    let t = plier(texte);
+    let sans_trait = t.replace('-', " ");
+    let fins: Vec<usize> = noms_plies(p)
+        .iter()
+        .flat_map(|n| sans_trait.match_indices(n.as_str()).map(|(i, m)| i + m.len()).collect::<Vec<_>>())
+        .collect();
+    let (prenom, nom) = (plier(&p.prenom), plier(&p.nom));
+    let entier = prenom.len() >= 2 && nom.len() >= 3;
+    !fins.is_empty()
+        && courriels_inconnus(p, &t).any(|m| {
+            let avant = m.as_str().split('@').next().unwrap_or_default();
+            (entier && avant.contains(&prenom) && avant.contains(&nom))
+                || fins.iter().any(|f| m.start() >= *f && m.start() - f <= APRES)
+        })
+}
+
 /// Le numéro est celui du profil ; l'écriture internationale peut avaler les chiffres qui suivent.
 fn connu(p: &Profil, numero: &str) -> bool {
     p.telephones.iter().any(|t| numero.starts_with(&t.numero))
@@ -320,6 +448,11 @@ fn connu(p: &Profil, numero: &str) -> bool {
 
 /// Masque les numéros de téléphone absents du profil ; dit s'il y en avait.
 fn masquer_inconnus(p: &Profil, texte: &str) -> (String, bool) {
+    let mut sans_courriel = texte.to_string();
+    for m in courriels_inconnus(p, texte).collect::<Vec<_>>().into_iter().rev() {
+        sans_courriel.replace_range(m.range(), COURRIEL_MASQUE);
+    }
+    let texte = sans_courriel.as_str();
     let mut propre = String::with_capacity(texte.len());
     let (mut fin, mut autre) = (0, false);
     for r in telephones::reperer(texte) {
@@ -338,6 +471,7 @@ fn masquer_inconnus(p: &Profil, texte: &str) -> (String, bool) {
 }
 
 const MASQUE: &str = "[numéro masqué]";
+const COURRIEL_MASQUE: &str = "[adresse masquée]";
 
 /// Écritures du nom du profil, comparables à un texte plié sans trait d'union.
 fn noms_plies(p: &Profil) -> Vec<String> {
@@ -720,7 +854,7 @@ pub fn cle_page(adresse: &str) -> String {
 
 /// La page montre des coordonnées, pas seulement un nom ou un pseudo.
 pub fn sensible(p: &Page) -> bool {
-    p.autre_numero || p.montre.iter().any(|m| m != "Nom" && m != "Pseudo")
+    p.autre_numero || p.autre_courriel || p.montre.iter().any(|m| m != "Nom" && m != "Pseudo")
 }
 
 /// Le moteur rend parfois un renvoi « google.com/goto » au lieu de la page.
@@ -765,6 +899,7 @@ fn assembler(p: &Profil, r: &Resultat, hote: String, texte: Option<&str>) -> Opt
         brut = sans_markdown(t);
     }
     let autre = numero_a_cote(p, &brut) || texte.is_some_and(|t| numero_a_cote(p, t));
+    let autre_courriel = courriel_a_cote(p, &brut) || texte.is_some_and(|t| courriel_a_cote(p, t));
     let (propre, _) = masquer_inconnus(p, &brut);
     let extrait = passage(p, &propre);
     Some(Page {
@@ -773,6 +908,7 @@ fn assembler(p: &Profil, r: &Resultat, hote: String, texte: Option<&str>) -> Opt
         titre,
         extrait,
         autre_numero: autre,
+        autre_courriel,
         montre: reconnu.montre,
         cles: reconnu.cles,
         numero: reconnu.numero,
@@ -793,6 +929,7 @@ fn poids(p: &Page) -> usize {
         })
         .sum::<usize>()
         + if p.autre_numero { 4 } else { 0 }
+        + if p.autre_courriel { 3 } else { 0 }
 }
 
 /// Les pages qui exposent le plus d'abord.
@@ -878,6 +1015,7 @@ fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
                 (n.montre, n.cles, n.numero) = (r.montre, r.cles, r.numero);
             }
             n.autre_numero = numero_a_cote(p, t) || (n.autre_numero && !ancienne.dans_page);
+            n.autre_courriel = courriel_a_cote(p, t) || (n.autre_courriel && !ancienne.dans_page);
             n.lue = true;
             n.dans_page = true;
             Some(n)
@@ -904,6 +1042,9 @@ pub async fn chercher(
     if questions.is_empty() {
         return Err(Erreur::Refus("Ajoutez d’abord votre nom ou une adresse à votre profil".into()));
     }
+    // Les précisions tirées des pages déjà connues prennent rang avec les autres : jamais posées, elles
+    // passent avant les questions générales de la fois précédente.
+    questions.extend(affiner(p, connues));
     let mut bilan = Bilan { le: maintenant(), attendues: questions.clone(), ..Default::default() };
     // Les questions jamais traitées d'abord, puis les plus anciennes : si la limite du jour coupe la
     // recherche, la suivante reprend là où celle-ci s'arrête.
@@ -1100,6 +1241,9 @@ pub async fn chercher(
     }
     pages.sort_by_key(|(rang, _)| *rang);
     bilan.pages = pages.into_iter().map(|(_, x)| x).collect();
+    if !suivi.arret.demande() && bilan.avertissement.is_empty() {
+        preciser(client, p, cle, avec, &mut bilan, &deja, suivi).await;
+    }
     if suivi.arret.demande() {
         bilan.avertissement = "Recherche arrêtée à votre demande : résultats partiels.".into();
         // Les pages connues pas encore relues restent.
@@ -1110,9 +1254,70 @@ pub async fn chercher(
     Ok(bilan)
 }
 
-/// Lit les liens rendus par l'extension compagnon et garde les pages où le profil figure. Les pages
+/// Seconde passe : affine d'après les pages que la première vient de trouver.
+async fn preciser(
+    client: &Client,
+    p: &Profil,
+    cle: Option<&str>,
+    mut avec: Option<&str>,
+    bilan: &mut Bilan,
+    deja: &std::collections::HashSet<String>,
+    suivi: &Suivi,
+) {
+    let neuves: Vec<String> = affiner(p, &bilan.pages).into_iter().filter(|q| !bilan.attendues.contains(q)).collect();
+    let mut liens: Vec<Lien> = Vec::new();
+    let mut i = 0;
+    while let Some(q) = neuves.get(i) {
+        suivi.avancer("precision", i, neuves.len(), None);
+        if avec.is_some() {
+            tokio::select! {
+                () = suivi.arret.attendre() => return,
+                () = tokio::time::sleep(PAUSE_AVEC_CLE) => {}
+            }
+        }
+        let r = tokio::select! {
+            biased;
+            () = suivi.arret.attendre() => return,
+            r = interroger(client, avec, q, combien(q, cle.is_some())) => r,
+        };
+        match r {
+            Ok(l) => {
+                bilan.questions += 1;
+                bilan.attendues.push(q.clone());
+                bilan.posees.push(q.clone());
+                liens.extend(l.into_iter().filter(|r| !deja.contains(&cle_page(&r.url))).map(|r| Lien {
+                    url: r.url,
+                    titre: r.title,
+                    extrait: r.description,
+                }));
+            }
+            Err(Echec::Plafond) if avec.is_none() && cle.is_some() => {
+                avec = cle;
+                continue;
+            }
+            Err(Echec::Autre(_)) => {}
+            Err(_) => {
+                bilan.avertissement = format!("{LIMITE_DU_JOUR} Les recherches de précision restent à faire.");
+                bilan.attendues.extend(neuves[i..].iter().cloned());
+                break;
+            }
+        }
+        i += 1;
+    }
+    let trouvees = lire_liens(client, p, liens, &bilan.pages, "precision", suivi).await;
+    bilan.pages.extend(trouvees);
+}
+
+/// Lit les liens rendus par l'extension compagnon ou par la seconde passe, et garde les pages où le profil figure. Les pages
 /// déjà gardées ne sont pas relues.
-pub async fn lire_liens(client: &Client, p: &Profil, liens: Vec<Lien>, connues: &[Page], suivi: &Suivi) -> Vec<Page> {
+pub async fn lire_liens(
+    client: &Client,
+    p: &Profil,
+    liens: Vec<Lien>,
+    connues: &[Page],
+    etape: &str,
+    suivi: &Suivi,
+) -> Vec<Page> {
     let mut vus: std::collections::HashSet<String> = connues.iter().map(|x| cle_page(&x.adresse)).collect();
     let mut a_lire: Vec<(Resultat, String)> = liens
         .into_iter()
@@ -1149,7 +1354,7 @@ pub async fn lire_liens(client: &Client, p: &Profil, liens: Vec<Lien>, connues: 
             };
             let Some((page, l)) = suivant else { break };
             fait += 1;
-            suivi.avancer("liens", fait, total, page.clone().filter(sensible));
+            suivi.avancer(etape, fait, total, page.clone().filter(sensible));
             pages.extend(page);
             lies.extend(l);
         }
@@ -1327,7 +1532,7 @@ mod tests {
     fn faux_numero_a_cote_du_nom() {
         // Aucun numéro dans le profil : il est signalé quand même, et jamais montré.
         let p = Profil { telephones: Vec::new(), ..profil() };
-        assert!(questions(&p).iter().any(|q| q.starts_with("\"Exemple Marie\" (tél OR")));
+        assert!(questions(&p).iter().any(|q| q.starts_with("(\"Marie Exemple\" OR \"Exemple Marie\") (tél OR")));
         let r = Resultat {
             url: "https://x.example/l".into(),
             description: "Marie Exemple, tatoueuse".into(),
@@ -1380,7 +1585,7 @@ mod tests {
 
     #[test]
     fn questions_pour_le_navigateur() {
-        let q = questions_navigateur(&profil());
+        let q = questions_navigateur(&profil(), &[]);
         assert_eq!(q.len(), questions(&profil()).len());
         assert!(q.contains(&("\"Exemple Marie\" filetype:pdf".into(), 2)));
         // Vingt minutes au plus par moteur, à une recherche toutes les 30 secondes.
@@ -1397,13 +1602,79 @@ mod tests {
         assert_eq!(v[0].title, "Journal officiel de la Nouvelle-Calédonie n° 10527 17/02/2023");
         assert!(adresse_pdf(&v[0].url));
         let p = profil();
-        assert!(questions(&p).iter().any(|q| q == "\"Exemple Marie\" site:nc filetype:pdf"));
+        assert!(questions(&p).iter().any(|q| q.ends_with("\"Exemple Marie\") site:nc filetype:pdf")));
         // Le PDF s'ouvre à la page du profil.
         let texte = format!("Sommaire {}\u{c}Page 2\u{c}Nouveau : EXEMPLE Marie, gérante", "mot ".repeat(300));
         let lue = Lue { lecture: Lecture::Texte(texte), pdf: true, lies: Vec::new() };
         let x = retenir(&p, &v[0], "leginova.gouv.nc".into(), &lue, false).unwrap();
         assert!(x.adresse.ends_with("/10527/pdf#page=3"));
         assert_eq!(cle_page(&x.adresse), cle_page(&v[0].url));
+    }
+
+    #[test]
+    fn du_general_au_precis() {
+        let p = profil();
+        let q = questions(&p);
+        assert_eq!(q[0], "\"Marie Exemple\"");
+        // Numéros et adresses avant les documents : la limite du jour coupe par la fin.
+        let rang = |x: &str| q.iter().position(|y| y.contains(x)).unwrap();
+        assert!(rang("@gmail.com") < rang("filetype:pdf") && rang("(tél OR") < rang("filetype:pdf"));
+        for t in &p.telephones {
+            let e = &telephones::ecritures(&t.numero)[0];
+            for x in q.iter().filter(|x| x.contains(e.as_str())) {
+                assert!(x.contains("\"Marie Exemple\""), "un numéro ne part jamais seul : {x}");
+            }
+        }
+        assert!(affiner(&p, &[]).is_empty());
+        let vue = |h: &str, n: &str| Page {
+            hote: h.into(),
+            adresse: format!("https://{h}/{n}"),
+            montre: vec![n.into()],
+            dans_page: true,
+            ..Default::default()
+        };
+        let v = affiner(
+            &p,
+            &[
+                vue("www.club.example", "Nom"),
+                vue("fr.linkedin.com", "Nom"),
+                vue("annonces.example", "Numéro de téléphone"),
+            ],
+        );
+        assert_eq!(v[0], "(\"Marie Exemple\" OR \"Exemple Marie\") site:annonces.example");
+        assert!(v[1].ends_with(" site:club.example") && !v.iter().any(|x| x.contains("linkedin")));
+        assert!(v[2].ends_with("-site:annonces.example -site:club.example"));
+        assert!(v.len() <= MAX_AFFINEES);
+        // Vue seulement dans l'extrait du moteur : rien ne prouve que le site parle de vous.
+        assert!(affiner(&p, &[Page { dans_page: false, ..vue("x.example", "Nom") }]).is_empty());
+    }
+
+    #[test]
+    fn numero_pres_du_nom_de_famille_ou_du_pseudo() {
+        let p = profil();
+        let n = telephones::lisible(&p.telephones[0].numero);
+        assert!(
+            reconnaitre(&p, &format!("Vélo à vendre, Mme Exemple, {n}")).montre.contains(&"Numéro de téléphone".into())
+        );
+        assert!(
+            reconnaitre(&p, &format!("Vélo à vendre, marie98, {n}")).montre.contains(&"Numéro de téléphone".into())
+        );
+        assert!(reconnaitre(&p, &format!("Vélo à vendre, {n}")).montre.is_empty());
+        let loin = format!("Mme Exemple {} {n}", "mot ".repeat(50));
+        assert!(reconnaitre(&p, &loin).montre.is_empty());
+    }
+
+    #[test]
+    fn adresse_inconnue_dite_et_masquee() {
+        let p = profil();
+        let r =
+            Resultat { url: "https://x.example/l".into(), description: "Marie Exemple".into(), ..Default::default() };
+        let page = |t: &str| assembler(&p, &r, "x.example".into(), Some(t)).unwrap();
+        let x = page("Trésorière : Marie Exemple, ancienne@boite.example, depuis 2019");
+        assert!(x.autre_courriel && sensible(&x) && !x.extrait.contains("ancienne@"), "{}", x.extrait);
+        assert!(page(&format!("marie.exemple@boite.example {} Marie Exemple", "mot ".repeat(80))).autre_courriel);
+        assert!(!page(&format!("Marie Exemple {} contact@club.example", "mot ".repeat(80))).autre_courriel);
+        assert!(!page(&format!("Marie Exemple, {}", p.courriels[0])).autre_courriel);
     }
 
     #[test]

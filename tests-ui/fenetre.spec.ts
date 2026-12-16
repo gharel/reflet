@@ -227,6 +227,7 @@ test("numéro inconnu à côté du nom : signalé, masqué, avec la suite à don
   await expect(site.getByText("[numéro masqué]")).toBeVisible();
   await expect(site.getByText("Un numéro absent de votre profil")).toBeVisible();
   await expect(site.locator("[data-page]").getByText("Numéro inconnu", { exact: true })).toBeVisible();
+  await expect(site.locator("[data-page]").getByText("Adresse inconnue", { exact: true })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
 
@@ -241,7 +242,7 @@ test("navigateur : activation, mise en garde, contrôle signalé", async ({ page
   expect(await axe(page)).toEqual([]);
   await page.goto("/?navigateur=1&lent=1#exposees");
   await page.getByRole("button", { name: "Tout vérifier" }).click();
-  await expect(page.getByText("sur 8")).toBeVisible();
+  await expect(page.getByText("sur 9")).toBeVisible();
 });
 
 test("PDF seulement : les documents à part", async ({ page }) => {

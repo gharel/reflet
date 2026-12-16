@@ -33,3 +33,7 @@ Reflet ouvre aussi les PDF vers lesquels pointe une page trouvée, si le profil 
 ## Complément (2.3.5) : Leginova
 
 Le nom du profil part aussi vers la recherche de Leginova (gouvernement de la Nouvelle-Calédonie) si le profil est en Nouvelle-Calédonie. Un numéro du Journal officiel n’est gardé que si le profil figure dans son texte.
+
+## Complément (2.6.1) : deux passes
+
+Un numéro du profil n’est toujours cherché qu’avec le nom complet. Dans une page lue, il compte aussi près du nom de famille ou d’un pseudo du profil. Une seconde passe cherche le nom sur les sites où le profil figure déjà : le nom de ces sites part alors vers le moteur. Une adresse de courriel absente du profil suit la règle des numéros : signalée, masquée, jamais révélée.

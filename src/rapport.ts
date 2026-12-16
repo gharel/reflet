@@ -101,7 +101,7 @@ function trouve(v: VeilleVue): string {
   let r = "<h2>Pages trouvées</h2>";
   r += b?.pages.length
     ? `<p>${esc(pluriel(b.pages.length, "page", "pages"))}, à la vérification du ${esc(dateLongue(b.le))}.</p><table><tr><th>Page</th><th>Ce qu’elle montre</th></tr>${b.pages
-        .map((p) => `<tr><td>${esc(p.titre || p.hote)}<br><span class="src">${esc(p.adresse)}</span></td><td>${esc([...p.montre, ...(p.autre_numero ? ["Numéro inconnu"] : [])].join(", ") || "À vérifier")}</td></tr>`)
+        .map((p) => `<tr><td>${esc(p.titre || p.hote)}<br><span class="src">${esc(p.adresse)}</span></td><td>${esc([...p.montre, ...(p.autre_numero ? ["Numéro inconnu"] : []), ...(p.autre_courriel ? ["Adresse inconnue"] : [])].join(", ") || "À vérifier")}</td></tr>`)
         .join("")}</table><p class="src">Source : moteur de recherche Firecrawl${v.moteurs.length ? ` et ${esc(v.moteurs.join(", "))}` : ""}, pages lues par Reflet</p>`
     : `<p>${b ? "Aucune page trouvée." : "Pas encore cherchées."}</p>`;
   r += "<h2>Registres officiels</h2>";

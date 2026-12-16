@@ -4,7 +4,7 @@ import type { LigneDonnee, PageTrouvee, Trouvaille } from "./types";
 
 const ligne = (cle: string, valeur: string, nature = ""): LigneDonnee => ({ cle, genre: "", libelle: cle, valeur, nature, etat: "", pages: 0, registres: 0, le: "", fuites: 0 });
 const page = (adresse: string, cles: string[], plus: Partial<PageTrouvee> = {}): PageTrouvee => ({
-  adresse, hote: new URL(adresse).hostname, titre: "", extrait: "", montre: [], cles, numero: "", autre_numero: false,
+  adresse, hote: new URL(adresse).hostname, titre: "", extrait: "", montre: [], cles, numero: "", autre_numero: false, autre_courriel: false,
   lue: true, dans_page: true, nouvelle: false, pdf: false, vue_le: "", ...plus,
 });
 const demande = (adresse: string, etat: string) => ({ adresse, etat }) as Trouvaille;

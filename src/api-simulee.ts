@@ -115,7 +115,7 @@ const MOTEURS: [string, string][] = [["google", "Google"], ["bing", "Bing"], ["d
 let moteurs: string[] = new URLSearchParams(location.search).get("navigateur") === "1" ? ["google", "bing", "duckduckgo"] : [];
 const pageDe = (p: Partial<T.PageTrouvee>): T.PageTrouvee => ({
   adresse: "", hote: new URL(p.adresse ?? "https://x.example").hostname, titre: "", extrait: "", montre: [], cles: [], numero: "",
-  autre_numero: false, lue: true, dans_page: true, nouvelle: false, pdf: (p.adresse ?? "").endsWith(".pdf"), vue_le: jour(-7), ...p,
+  autre_numero: false, autre_courriel: false, lue: true, dans_page: true, nouvelle: false, pdf: (p.adresse ?? "").endsWith(".pdf"), vue_le: jour(-7), ...p,
 });
 const pagesConnues = [
   pageDe({ adresse: "https://club-fictif.example/contacts", titre: "Contacts du club fictif", extrait: "Marie Exemple, trésorière, 98 76 54.", montre: ["Nom", "Numéro erroné"], cles: ["nom", "tel:+687987654"], numero: "+687 98 76 54" }),
@@ -123,7 +123,7 @@ const pagesConnues = [
   pageDe({ adresse: "https://annonces-fictives.example/table-456", titre: "Table en bois, Nouméa", extrait: "Marie Exemple, 12 34 56, après 17 h.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56" }),
   pageDe({ adresse: "https://reseau-fictif.example/marie98", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], cles: ["pseudo:marie98"], lue: false, dans_page: false }),
   pageDe({ adresse: "https://fr.reseau-fictif.example/groupes/noumea", titre: "Groupe Nouméa", extrait: "Nouveau membre : marie98 (Marie Exemple).", montre: ["Nom", "Pseudo"], cles: ["nom", "pseudo:marie98"] }),
-  pageDe({ adresse: "https://annuaire-fictif.example/e", titre: "Artisans de Nouméa", extrait: "Marie Exemple, couture, [numéro masqué].", montre: ["Nom"], cles: ["nom"], autre_numero: true }),
+  pageDe({ adresse: "https://annuaire-fictif.example/e", titre: "Artisans de Nouméa", extrait: "Marie Exemple, couture, [numéro masqué], [adresse masquée].", montre: ["Nom"], cles: ["nom"], autre_numero: true, autre_courriel: true }),
   pageDe({ adresse: "https://photos-fictives.example/p/123", titre: "Photo partagée", extrait: "", lue: false, dans_page: false }),
 ];
 const pageNouvelle = pageDe({ adresse: "https://association-fictive.example/ag-2026.pdf", titre: "Compte rendu d’assemblée (PDF)", extrait: "Présents : Marie Exemple, 12 34 56, et 14 membres.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56", nouvelle: true, vue_le: jour(0) });
@@ -234,7 +234,7 @@ export const api: Api = {
       fuites_a_traiter: fuites.filter((f) => f.etat !== "traitee").length, derniere_verification: Object.values(verifications).sort().pop() ?? "",
       hygiene_faites: tout.filter((f) => etatsHygiene[f.id]?.etat === "fait").length, hygiene_total: tout.length, historique: structuredClone(historique),
       pages_exposees: pagesVues().filter((p) => p.montre.length > 1).length, pages_nouvelles: pagesVues().filter((p) => p.nouvelle).length,
-      pages_a_traiter: pagesVues().filter((p) => (p.autre_numero || p.montre.some((m) => m !== "Nom" && m !== "Pseudo")) && !trouvailles.some((t) => t.adresse === p.adresse)).length,
+      pages_a_traiter: pagesVues().filter((p) => (p.autre_numero || p.autre_courriel || p.montre.some((m) => m !== "Nom" && m !== "Pseudo")) && !trouvailles.some((t) => t.adresse === p.adresse)).length,
       comptes: comptes.filter((c) => !ecartees.has(c.adresse)).length, a_demander: trouvailles.filter((t) => t.etat === "a-demander").length,
       a_relancer: trouvailles.filter((t) => t.etat === "demandee" && (t.relancee_le || t.demandee_le) < jour(-30)).length,
       a_confirmer: trouvailles.filter((t) => t.etat !== "retiree" && t.releve === "disparue").length, derniere, veille_hebdo: hebdo,
@@ -377,7 +377,7 @@ export const api: Api = {
     arretDemande = false;
     const premiere = !bilan;
     const pages = [{ ...pageNouvelle, nouvelle: !premiere }, ...pagesConnues];
-    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["comptes", 12], ["registres", 3], ["demandes", 2], ...(moteurs.length ? ([["navigateur", 23 * moteurs.length], ["liens", 30]] as [string, number][]) : [])];
+    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["precision", 8], ["comptes", 12], ["registres", 3], ["demandes", 2], ...(moteurs.length ? ([["navigateur", 23 * moteurs.length], ["liens", 30]] as [string, number][]) : [])];
     // « ?lent=1 » : le temps de regarder la progression.
     const pas = new URLSearchParams(location.search).get("lent") === "1" ? 250 : 12;
     for (const [etape, total] of etapes)

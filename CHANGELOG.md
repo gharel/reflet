@@ -6,6 +6,9 @@ Ce qui change pour vous, version par version. Les versions sont publiées sur la
 
 - **Liens morts** : une page supprimée n’est plus proposée, même si le moteur de recherche en garde l’extrait.
 - **Journal officiel de la Nouvelle-Calédonie** : les anciens liens du site Juridoc, fermé, mènent au même numéro sur Leginova.
+- **Recherches en deux passes** : d’abord large, avec vos numéros et vos adresses avant les documents, puis plus précise sur les sites où vous apparaissez et sur le reste du web.
+- **Annonces** : votre numéro est reconnu près de votre nom de famille ou d’un pseudo, même sans le prénom.
+- **Adresse inconnue** : Reflet signale une adresse de courriel absente de votre profil publiée à côté de votre nom, sans la montrer.
 
 ## 2.6.0 (16 décembre 2026)
 

@@ -14,6 +14,8 @@ import * as demandes from "./demandes";
 import * as photos from "./photos";
 
 const SENSIBLES = ["Numéro de téléphone", "Numéro erroné", "Adresse postale", "Date de naissance", "Adresse de courriel"];
+/** Données publiées à côté de votre nom, absentes du profil : dites, jamais montrées. */
+const INCONNUS = ["Numéro inconnu", "Adresse inconnue"];
 const ETATS: Record<string, string> = { "a-demander": "Demande à envoyer", demandee: "Demande envoyée", retiree: "Retirée", refusee: "Refusée" };
 /** Domaines montrés d'emblée ; les suivants se déplient. */
 const MONTREES = 8;
@@ -34,7 +36,7 @@ const CAS: [string, string][] = [
 type Onglet = "trouve" | "carte" | "photos" | "demandes" | "donnees";
 let ongletClique = false;
 
-const sensible = (p: PageTrouvee) => p.autre_numero || p.montre.some((m) => SENSIBLES.includes(m));
+const sensible = (p: PageTrouvee) => p.autre_numero || p.autre_courriel || p.montre.some((m) => SENSIBLES.includes(m));
 /** Les pages gardées avant la 2.3.3 ne disent pas encore qu'elles sont des PDF. */
 const estPdf = (p: PageTrouvee) => p.pdf || /[./]pdf([?#]|$)/i.test(p.adresse);
 const sansBarre = (a: string) => a.replace(/#.*$/, "").replace(/\/$/, "");
@@ -49,11 +51,11 @@ function enTrouvaille(p: PageTrouvee): Trouvaille {
   };
 }
 
-const badgeDonnee = (m: string) => `<span class="ui-badge ${SENSIBLES.includes(m) || m === "Numéro inconnu" ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(m)}</span>`;
+const badgeDonnee = (m: string) => `<span class="ui-badge ${SENSIBLES.includes(m) || INCONNUS.includes(m) ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(m)}</span>`;
 const badges = (l: PageTrouvee[]) => {
-  const vus = [...new Set(l.flatMap((p) => [...p.montre, ...(p.autre_numero ? ["Numéro inconnu"] : []), ...(p.montre.length ? [] : ["À vérifier"])]))];
+  const vus = [...new Set(l.flatMap((p) => [...p.montre, ...(p.autre_numero ? ["Numéro inconnu"] : []), ...(p.autre_courriel ? ["Adresse inconnue"] : []), ...(p.montre.length ? [] : ["À vérifier"])]))];
   // Dans l'en-tête d'un domaine, les données gênantes suffisent quand il y en a.
-  const graves = vus.filter((m) => SENSIBLES.includes(m) || m === "Numéro inconnu");
+  const graves = vus.filter((m) => SENSIBLES.includes(m) || INCONNUS.includes(m));
   return (l.length > 1 && graves.length ? graves : vus).map(badgeDonnee).join("");
 };
 
@@ -79,6 +81,7 @@ function page(p: PageTrouvee, demande: Trouvaille | undefined, dom: string): str
     ${p.extrait ? `<p class="petit">${esc(p.extrait)}</p>` : ""}
     ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : estPdf(p) ? "Le moteur propose ce PDF, mais Reflet n’a pas pu le lire (souvent un document scanné) : ouvrez-le pour vérifier." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}
     ${p.autre_numero ? `<p class="petit muet">Un numéro absent de votre profil figure à côté de votre nom. Ouvrez la page ; s’il est faux, ajoutez-le à <a class="lien" href="#profil">votre profil</a> comme « Numéro erroné » pour demander sa correction.</p>` : ""}
+    ${p.autre_courriel ? `<p class="petit muet">Une adresse de courriel absente de votre profil figure à côté de votre nom, ou le porte. Ouvrez la page ; si c’est une de vos anciennes adresses, ajoutez-la à <a class="lien" href="#profil">votre profil</a> pour la chercher aussi dans les fuites.</p>` : ""}
     ${p.lue && !p.montre.length ? `<p class="petit muet">Votre prénom et votre nom y figurent, mais pas côte à côte : ouvrez-le pour vérifier.</p>` : ""}</li>`;
 }
 

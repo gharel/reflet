@@ -773,7 +773,8 @@ async fn chercher_par_le_navigateur(
 ) -> R<()> {
     suivi.avancer("navigateur", 0, 0, None);
     let avance = Mutex::new((0, 0, Vec::new()));
-    let recolte = navigateur::chercher(moteurs, veille::questions_navigateur(profil), &suivi.arret, |n| {
+    let vues = s.lire(|d| d.memoire.pages().cloned().collect::<Vec<Page>>())?;
+    let recolte = navigateur::chercher(moteurs, veille::questions_navigateur(profil, &vues), &suivi.arret, |n| {
         let Ok(mut a) = avance.lock() else { return };
         match n {
             navigateur::Nouvelle::Avance(fait, total) => (a.0, a.1) = (fait, total),
@@ -790,7 +791,7 @@ async fn chercher_par_le_navigateur(
         Duration::ZERO,
     );
     let connues = s.lire(|d| d.memoire.bilan.as_ref().map(|b| b.pages.clone()).unwrap_or_default())?;
-    let pages = veille::lire_liens(&s.client, profil, recolte.liens, &connues, suivi).await;
+    let pages = veille::lire_liens(&s.client, profil, recolte.liens, &connues, "liens", suivi).await;
     if !pages.is_empty() {
         r.nouvelles_pages += s.ecrire(|d| Ok(d.memoire.completer(pages, &r.le, premiere)))?;
     }
