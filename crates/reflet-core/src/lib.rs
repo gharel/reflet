@@ -5,19 +5,24 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod comptes;
 pub mod constats;
+pub mod contact;
 pub mod courriel;
+pub mod demandes;
 pub mod domaine;
 pub mod entreprise;
 pub mod exposition;
 pub mod fuites;
 pub mod hygiene;
+pub mod memoire;
 pub mod moi;
 pub mod numeros;
 pub mod recherches;
 pub mod reseau;
 pub mod site;
 pub mod stockage;
+pub mod suivi;
 pub mod telephones;
 pub mod variantes;
 pub mod veille;

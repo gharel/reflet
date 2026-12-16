@@ -17,7 +17,7 @@ const ETAPES = [
   },
   {
     titre: "Ce qui part sur le réseau",
-    corps: `<p>Rien ne part tant que vous ne lancez pas une vérification. Ensuite, seulement vers des sources publiques : registres d’entreprises (RIDET, Recherche d’entreprises de l’État, BODACC), registres de noms de domaine, DNS, journaux de certificats, le site que vous analysez, deux services de fuites connues (XposedOrNot, LeakCheck) et un moteur de recherche (Firecrawl).</p>
+    corps: `<p>Rien ne part tant que vous ne lancez pas une vérification. Ensuite, seulement vers des sources publiques : registres d’entreprises (RIDET, Recherche d’entreprises de l’État, BODACC), registres de noms de domaine, DNS, journaux de certificats, le site que vous analysez, deux services de fuites connues (XposedOrNot, LeakCheck) un moteur de recherche (Firecrawl), les pages qu’il trouve et des services où un compte peut exister à vos pseudos.</p>
       <p>Chaque requête est notée dans le journal des requêtes. Vos résultats restent chiffrés sur cet ordinateur.</p>`,
   },
 ];

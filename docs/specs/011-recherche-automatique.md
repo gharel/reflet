@@ -1,5 +1,7 @@
 # 011 : Recherche automatique
 
+Modifiée par la spec 012 (2.3.0) : lancée par « Tout vérifier », et le bilan est gardé (ADR 0007).
+
 Statut : codée (2.2.0), demandée par l’utilisateur le 16 décembre 2026. Dépend des ADR 0005 et 0006.
 
 **Objectif** : un clic au lieu de dizaines de recherches à la main. Reflet cherche, lit les pages et montre celles qui exposent vos données.

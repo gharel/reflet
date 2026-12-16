@@ -1,0 +1,182 @@
+//! Ce que Reflet garde d'une vérification à l'autre (ADR 0007) : le dernier bilan, la date où
+//! chaque page et chaque compte a été vu la première fois, et ce que l'utilisateur a écarté.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::comptes::Compte;
+use crate::moi::Profil;
+use crate::veille::{Bilan, Page, cle_page, est_renvoi, sensible};
+
+const MAX_CONNUES: usize = 3000;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default)]
+pub struct Resume {
+    pub le: String,
+    pub nouvelles_fuites: usize,
+    /// Pages nouvelles qui montrent des coordonnées.
+    pub nouvelles_pages: usize,
+    pub nouveaux_comptes: usize,
+    /// Demandes dont la page ne montre plus les données.
+    pub demandes_disparues: usize,
+    pub avertissements: Vec<String>,
+    pub arretee: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default)]
+pub struct Memoire {
+    pub bilan: Option<Bilan>,
+    /// Clé d'une page ou d'un compte → date où il a été vu la première fois.
+    pub connues: BTreeMap<String, String>,
+    /// « Ce n'est pas moi ».
+    pub ecartees: BTreeSet<String>,
+    pub comptes: Vec<Compte>,
+    pub comptes_le: String,
+    pub derniere: Option<Resume>,
+}
+
+impl Memoire {
+    pub fn ecartee(&self, adresse: &str) -> bool {
+        self.ecartees.contains(&cle_page(adresse))
+    }
+
+    pub fn ecarter(&mut self, adresse: &str, oui: bool) {
+        let cle = cle_page(adresse);
+        if oui {
+            self.ecartees.insert(cle);
+        } else {
+            self.ecartees.remove(&cle);
+        }
+    }
+
+    /// Les pages gardées, sans les écartées.
+    pub fn pages(&self) -> impl Iterator<Item = &Page> {
+        self.bilan.iter().flat_map(|b| b.pages.iter()).filter(|p| !self.ecartee(&p.adresse))
+    }
+
+    /// Date de première vue, et vrai si l'élément est nouveau.
+    fn dater(&mut self, cle: String, le: &str, premiere: bool) -> (String, bool) {
+        if let Some(vue) = self.connues.get(&cle) {
+            return (vue.clone(), false);
+        }
+        if self.connues.len() < MAX_CONNUES {
+            self.connues.insert(cle, le.to_string());
+        }
+        (le.to_string(), !premiere)
+    }
+
+    /// Garde un bilan ; rend le nombre de pages nouvelles qui montrent des coordonnées.
+    pub fn retenir(&mut self, mut bilan: Bilan) -> usize {
+        // La toute première recherche ne distingue rien : tout serait « nouveau ».
+        let premiere = self.bilan.is_none() && self.connues.keys().all(|c| c.starts_with("compte:"));
+        for p in &mut bilan.pages {
+            // Un renvoi du moteur change d'adresse à chaque recherche : jamais « nouveau ».
+            if est_renvoi(&p.adresse) {
+                p.nouvelle = false;
+                continue;
+            }
+            (p.vue_le, p.nouvelle) = self.dater(cle_page(&p.adresse), &bilan.le, premiere);
+        }
+        let n = bilan.pages.iter().filter(|p| p.nouvelle && sensible(p) && !self.ecartee(&p.adresse)).count();
+        self.bilan = Some(bilan);
+        n
+    }
+
+    /// Garde les comptes trouvés ; `muets` : services sans réponse, dont les comptes connus restent.
+    pub fn retenir_comptes(&mut self, mut trouves: Vec<Compte>, muets: &[String], le: &str) -> usize {
+        let premiere = self.comptes_le.is_empty();
+        for ancien in &self.comptes {
+            if muets.contains(&ancien.service) && !trouves.iter().any(|c| c.adresse == ancien.adresse) {
+                trouves.push(ancien.clone());
+            }
+        }
+        for c in &mut trouves {
+            (c.vu_le, c.nouveau) = self.dater(format!("compte:{}", cle_page(&c.adresse)), le, premiere);
+        }
+        let n = trouves.iter().filter(|c| c.nouveau && !self.ecartee(&c.adresse)).count();
+        self.comptes = trouves;
+        self.comptes_le = le.to_string();
+        n
+    }
+
+    /// Après un changement de profil : une donnée retirée ne doit plus apparaître nulle part.
+    pub fn suivre_profil(&mut self, avant: &Profil, apres: &Profil) {
+        let retire = |a: &[String], b: &[String]| a.iter().any(|x| !b.contains(x));
+        let change = |a: &str, b: &str| !a.is_empty() && a != b;
+        if change(&avant.nom, &apres.nom)
+            || change(&avant.prenom, &apres.prenom)
+            || change(&avant.naissance, &apres.naissance)
+            || change(&avant.adresse_postale, &apres.adresse_postale)
+            || retire(&avant.graphies, &apres.graphies)
+            || retire(&avant.courriels, &apres.courriels)
+            || retire(&avant.pseudos, &apres.pseudos)
+            || avant.telephones.iter().any(|t| !apres.telephones.contains(t))
+        {
+            self.bilan = None;
+            self.derniere = None;
+        }
+        self.comptes.retain(|c| apres.pseudos.contains(&c.identifiant) || apres.courriels.contains(&c.identifiant));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn page(a: &str) -> Page {
+        Page { adresse: a.into(), montre: vec!["Numéro de téléphone".into()], ..Default::default() }
+    }
+    fn bilan(le: &str, a: &[&str]) -> Bilan {
+        Bilan { le: le.into(), pages: a.iter().map(|x| page(x)).collect(), ..Default::default() }
+    }
+
+    #[test]
+    fn nouveautes_des_la_seconde_recherche() {
+        let mut m = Memoire::default();
+        assert_eq!(m.retenir(bilan("2026-12-01", &["https://a.example/x"])), 0);
+        assert_eq!(m.retenir(bilan("2026-12-08", &["http://www.a.example/x/", "https://b.example/"])), 1);
+        let p = &m.bilan.as_ref().unwrap().pages;
+        assert_eq!((p[0].vue_le.as_str(), p[0].nouvelle), ("2026-12-01", false));
+        assert!(p[1].nouvelle);
+        assert_eq!(m.retenir(bilan("2026-12-15", &["https://b.example/"])), 0);
+    }
+
+    #[test]
+    fn ecarter_et_remettre() {
+        let mut m = Memoire::default();
+        m.retenir(bilan("2026-12-01", &["https://a.example/x"]));
+        m.ecarter("https://a.example/x/", true);
+        assert_eq!(m.pages().count(), 0);
+        m.ecarter("https://a.example/x", false);
+        assert_eq!(m.pages().count(), 1);
+    }
+
+    #[test]
+    fn comptes_muets_gardes() {
+        let mut m = Memoire::default();
+        let c = |s: &str, a: &str| Compte { service: s.into(), adresse: a.into(), ..Default::default() };
+        assert_eq!(m.retenir_comptes(vec![c("GitHub", "https://github.com/x")], &[], "2026-12-01"), 0);
+        let muets = ["GitHub".to_string()];
+        assert_eq!(m.retenir_comptes(vec![c("Lichess", "https://lichess.org/@/x")], &muets, "2026-12-08"), 1);
+        assert_eq!(m.comptes.len(), 2);
+        m.retenir_comptes(vec![], &[], "2026-12-15");
+        assert!(m.comptes.is_empty());
+    }
+
+    #[test]
+    fn profil_change() {
+        let avant = Profil { nom: "Exemple".into(), pseudos: vec!["m98".into()], ..Default::default() };
+        let mut m = Memoire::default();
+        m.retenir(bilan("2026-12-01", &["https://a.example/x"]));
+        let mut apres = avant.clone();
+        apres.courriels = vec!["m@exemple.nc".into()];
+        m.suivre_profil(&avant, &apres);
+        assert!(m.bilan.is_some(), "ajouter une donnée ne perd rien");
+        apres.pseudos.clear();
+        m.suivre_profil(&avant, &apres);
+        assert!(m.bilan.is_none());
+    }
+}

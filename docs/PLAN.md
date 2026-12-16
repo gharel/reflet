@@ -45,7 +45,7 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | Section | Écrans | Spec |
 |---|---|---|
 | **Accueil** | Les deux volets, ce qui reste à faire, dernières vérifications | 001 |
-| **Moi** | Mon profil, Fuites de données, Ce que le web montre, Hygiène numérique | 002, 003, 004 |
+| **Moi** | Mon profil, Fuites de données, Mes données exposées, Hygiène numérique | 002, 003, 010 à 014 |
 | **Entreprises et domaines** | Recherche, Fiche entreprise, Fiche domaine et site, Historique | 005, 006 |
 | **Rapports** | Exporter un bilan ou une fiche | 007 |
 | Réglages (icône dans l’en-tête) | Clés d’API, données, journal des requêtes, thème | 008 |
@@ -57,6 +57,7 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | Moi | XposedOrNot et LeakCheck, fuites par adresse (ADR 0006) | API sans clé | gratuits |
 | Moi | Pwned Passwords | API par plage (k-anonymat : seuls 5 caractères de l’empreinte SHA-1 partent) | gratuite |
 | Moi | Firecrawl, puis une lecture de chaque page trouvée (ADR 0005 et 0006) | API sans compte, limitée par jour ; clé gratuite facultative | gratuit |
+| Moi | Comptes publics par pseudo : GitHub, GitLab, Codeberg, Docker Hub, Bluesky, Mastodon, Lichess, Chess.com, Scratch, Wikipédia, Hacker News ; Gravatar par empreinte (ADR 0007) | API sans clé | gratuits |
 | Moi | Moteurs de recherche, recherche d’images inversée, outil « Résultats vous concernant » de Google | liens préparés ouverts dans le navigateur de l’utilisateur | gratuit |
 | Entreprises | RIDET (ISEE, données ouvertes de Nouvelle-Calédonie) | API Opendatasoft de data.gouv.nc (à confirmer) | gratuite |
 | Entreprises | Recherche d’entreprises (État, SIRENE et RNE) | `recherche-entreprises.api.gouv.fr` | gratuite |
@@ -74,7 +75,8 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | **1** | Coque, Réglages et journal des requêtes, volet Entreprises et domaines | 001, 005, 006, 008 |
 | **2** | Volet Moi : profil, fuites, parcours d’hygiène | 002, 003 |
 | **3** | Ce que le web montre et demandes de retrait, rapports | 004, 007 |
-| Plus tard | Surveillance (nouvelle fuite, domaine ou certificat qui expire), macOS | 009 |
+| **5** | Tout vérifier, retrait assisté, vérification hebdomadaire | 012, 013, 014 |
+| Plus tard | Surveillance (domaine ou certificat qui expire), macOS | 009 |
 
 ## 7. Pile (ADR 0001, à valider)
 

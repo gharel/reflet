@@ -2,6 +2,21 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.3.0 (16 décembre 2026)
+
+Un clic, un bilan (specs 012 à 014, ADR 0007).
+
+- **Tout vérifier** : un seul bouton, sur l’accueil, cherche dans les fuites et sur le web, lit les pages, cherche de vieux comptes et relit vos demandes. La progression s’affiche, vous pouvez changer d’écran ou arrêter en gardant ce qui est trouvé.
+- **Nouveautés** : Reflet garde maintenant, chiffrés sur votre ordinateur, les résultats d’une vérification à l’autre. Ce qui est apparu depuis porte la mention « Nouveau ». Le texte complet des pages n’est jamais gardé, et « Oublier ces résultats » efface tout.
+- **Mes données exposées** réunit l’ancien écran « Ce que le web montre », en trois onglets : Trouvé, Mes demandes, Mes données. L’état de chaque donnée se calcule seul.
+- **Ce n’est pas moi** : écarte un homonyme, et le remet si besoin.
+- **Retrait assisté** : Reflet cherche l’adresse à qui écrire dans les mentions légales du site et ouvre votre messagerie avec le courrier rempli. Plusieurs pages d’un même site font un seul courrier. Vous relisez et vous envoyez.
+- **Suivi des demandes** : chaque vérification relit les pages et signale celles où vos données ont disparu. Après un mois sans réponse, la relance est prête, puis la plainte à la CNIL.
+- **PDF** : les documents trouvés sont lus, pas seulement leur extrait.
+- **Vieux comptes** : Reflet cherche si un compte existe à vos pseudos sur 11 services publics, et sur Gravatar pour vos adresses.
+- **Vérification hebdomadaire**, désactivée par défaut : une tâche planifiée de Windows, et une notification seulement s’il y a du nouveau.
+- **Corrigé** : la date d’un premier courrier est celle du jour ; les champs du profil sont alignés ; le premier lancement mène au profil.
+
 ## 2.2.1 (16 décembre 2026)
 
 - **Fuites de données** : un bouton « Copier » à côté de chacune de vos adresses.

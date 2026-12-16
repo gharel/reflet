@@ -11,7 +11,7 @@ Google et Bing n’offrent pas leurs résultats à un logiciel sans contourner l
 ## Décision
 
 - Un bouton envoie toutes les recherches tirées du profil à l’API de Brave Search, avec la clé de l’utilisateur, puis lit une fois chaque page trouvée (60 au plus) et dit quelles données du profil elle montre.
-- **Rien n’est enregistré** : ni les questions, ni les pages, ni le bilan. Le journal note seulement l’hôte appelé. Une page n’entre dans la base que si l’utilisateur clique sur « Demander le retrait ».
+- *(Remplacé par l’ADR 0007 en 2.3.0 : le bilan est gardé, chiffré.)* **Rien n’est enregistré** : ni les questions, ni les pages, ni le bilan. Le journal note seulement l’hôte appelé. Une page n’entre dans la base que si l’utilisateur clique sur « Demander le retrait ».
 - Les hôtes des pages trouvées s’ajoutent à la liste blanche le temps de la lecture ; jamais une adresse IP ni un nom du réseau local.
 
 ## Ce qui reste interdit

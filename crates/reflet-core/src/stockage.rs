@@ -10,7 +10,9 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use serde::{Deserialize, Serialize};
 
+use crate::contact::Contact;
 use crate::fuites::Fuite;
+use crate::memoire::Memoire;
 use crate::moi::Profil;
 use crate::reseau::EntreeJournal;
 use crate::{Erreur, maintenant};
@@ -27,11 +29,13 @@ const FICHIER: &str = "donnees.bin";
 pub struct Reglages {
     pub premier_lancement_fait: bool,
     pub conservation_jours: u32,
+    /// Vérification hebdomadaire par une tâche planifiée (spec 014).
+    pub veille_hebdo: bool,
 }
 
 impl Default for Reglages {
     fn default() -> Self {
-        Self { premier_lancement_fait: false, conservation_jours: 7 }
+        Self { premier_lancement_fait: false, conservation_jours: 7, veille_hebdo: false }
     }
 }
 
@@ -58,6 +62,14 @@ pub struct Trouvaille {
     pub ajoutee_le: String,
     /// Numéro publié par la page, quand elle en montre un (spec 010).
     pub numero: String,
+    /// Date de la relance, une fois envoyée.
+    pub relancee_le: String,
+    /// Dernière relecture (spec 013) : « visible », « disparue », « a-verifier », « illisible ».
+    pub releve: String,
+    pub releve_le: String,
+    /// Reflet a lu au moins une fois la donnée dans la page.
+    pub deja_lue: bool,
+    pub contact: Contact,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -88,9 +100,10 @@ pub struct Donnees {
     pub verifications: BTreeMap<String, String>,
     pub hygiene: BTreeMap<String, EtatFiche>,
     pub trouvailles: Vec<Trouvaille>,
-    /// État de chaque donnée du profil dans « Mes données exposées » : clé (« tel:+687… »,
-    /// « courriel:… », « nom ») → « exposee » ou « rien ».
+    /// État noté à la main avant la 2.3 ; sert encore tant qu'aucune recherche n'a été faite.
     pub exposition: BTreeMap<String, EtatFiche>,
+    /// Dernier bilan, nouveautés et pages écartées (ADR 0007).
+    pub memoire: Memoire,
     pub historique: Vec<Historique>,
     pub cache: BTreeMap<String, EnCache>,
     pub journal: Vec<EntreeJournal>,
@@ -310,6 +323,15 @@ pub fn fusionner(mut actuel: Donnees, import: Donnees) -> Donnees {
             actuel.historique.push(h);
         }
     }
+    let m = import.memoire;
+    actuel.memoire.ecartees.extend(m.ecartees);
+    for (k, v) in m.connues {
+        actuel.memoire.connues.entry(k).or_insert(v);
+    }
+    actuel.memoire.bilan = actuel.memoire.bilan.or(m.bilan);
+    if actuel.memoire.comptes.is_empty() {
+        (actuel.memoire.comptes, actuel.memoire.comptes_le) = (m.comptes, m.comptes_le);
+    }
     actuel.verifications.extend(import.verifications);
     actuel
 }
@@ -342,6 +364,15 @@ fn ecrire_cle(compte: &str, cle: &str) -> Result<(), Erreur> {
         };
     }
     e.set_password(cle.trim()).map_err(|x| Erreur::Donnees(x.to_string()))
+}
+
+/// Verrou d'écriture (ADR 0007) : la fenêtre et la veille hebdomadaire n'écrivent pas ensemble.
+/// Gardé tant que le fichier rendu existe ; `None` s'il est déjà pris.
+pub fn verrou(dossier: &Path) -> Option<std::fs::File> {
+    std::fs::create_dir_all(dossier).ok()?;
+    let f =
+        std::fs::File::options().create(true).truncate(false).write(true).open(dossier.join("reflet.verrou")).ok()?;
+    f.try_lock().ok().map(|()| f)
 }
 
 /// Dossier des données : `%APPDATA%\Reflet`.
@@ -385,6 +416,16 @@ mod tests {
         assert!(!e.contains("Marie"));
         assert!(importer(&e, "mauvais mot").is_err());
         assert_eq!(importer(&e, "phrase de passe").unwrap().profil.prenom, "Marie");
+    }
+
+    #[test]
+    fn verrou_exclusif() {
+        let d = std::env::temp_dir().join(format!("reflet-verrou-{}", std::process::id()));
+        let v = verrou(&d).unwrap();
+        assert!(verrou(&d).is_none());
+        drop(v);
+        assert!(verrou(&d).is_some());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

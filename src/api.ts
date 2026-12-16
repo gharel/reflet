@@ -1,5 +1,6 @@
 // Accès au cœur par les commandes Tauri. En mode essai, Vite remplace ce module par api-simulee.ts.
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type * as T from "./types";
 
 export const api = {
@@ -17,7 +18,6 @@ export const api = {
   trouvailleEnregistrer: (trouvaille: T.Trouvaille) => invoke<T.Trouvaille>("trouvaille_enregistrer", { trouvaille }),
   trouvailleSupprimer: (id: string) => invoke<void>("trouvaille_supprimer", { id }),
   expositionLire: () => invoke<T.ExpositionVue>("exposition_lire"),
-  expositionMarquer: (cle: string, etat: string) => invoke<void>("exposition_marquer", { cle, etat }),
   telephoneAjouter: (numero: string, nature: string) => invoke<T.Profil>("telephone_ajouter", { numero, nature }),
   reconnaitre: (saisie: string) => invoke<T.Requete>("reconnaitre", { saisie }),
   entrepriseChercher: (nom: string) => invoke<T.ResultatRecherche>("entreprise_chercher", { nom }),
@@ -31,8 +31,15 @@ export const api = {
   historiqueEffacer: () => invoke<void>("historique_effacer"),
   reglagesLire: () => invoke<T.ReglagesVue>("reglages_lire"),
   reglagesConservation: (jours: number) => invoke<void>("reglages_conservation", { jours }),
-  veilleEtat: () => invoke<T.VeilleEtat>("veille_etat"),
-  veilleChercher: () => invoke<T.Bilan>("veille_chercher"),
+  veilleLire: () => invoke<T.VeilleVue>("veille_lire"),
+  veilleEcarter: (adresse: string, ecarter: boolean) => invoke<void>("veille_ecarter", { adresse, ecarter }),
+  veilleOublier: () => invoke<void>("veille_oublier"),
+  veilleHebdoRegler: (active: boolean) => invoke<void>("veille_hebdo_regler", { active }),
+  toutVerifier: () => invoke<T.Resume>("tout_verifier"),
+  verificationArreter: () => invoke<void>("verification_arreter"),
+  suivre: async (f: (p: T.Progression) => void): Promise<void> => void (await listen<T.Progression>("progression", (e) => f(e.payload))),
+  demandeRelire: (id: string) => invoke<T.Trouvaille>("demande_relire", { id }),
+  demandeContact: (id: string) => invoke<T.Contact>("demande_contact", { id }),
   cleFirecrawlEnregistrer: (cle: string) => invoke<void>("cle_firecrawl_enregistrer", { cle }),
   cleFirecrawlTester: () => invoke<string>("cle_firecrawl_tester"),
   journalLire: () => invoke<T.EntreeJournal[]>("journal_lire"),

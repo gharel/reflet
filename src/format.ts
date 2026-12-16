@@ -73,3 +73,21 @@ export function masquerCourriel(c: string): string {
   if (!d) return "•••";
   return `${l.slice(0, 1)}•••@${d}`;
 }
+
+/** Met au pluriel un modèle de courrier qui vise plusieurs pages du même site. */
+export function accorder(corps: string): string {
+  return corps
+    .replace(/de la page suivante/g, "des pages suivantes")
+    .replace(/Cette page publie/g, "Ces pages publient")
+    .replace(/à l’adresse suivante/g, "aux adresses suivantes");
+}
+
+/**
+ * Lien `mailto:`. Windows coupe les liens trop longs : au-delà de 1 900 caractères, le corps n'y est
+ * pas (`complet` est faux) et l'appelant le copie dans le presse-papiers.
+ */
+export function lienCourriel(a: string, objet: string, corps: string): { lien: string; complet: boolean } {
+  const base = `mailto:${encodeURIComponent(a).replace(/%40/g, "@")}?subject=${encodeURIComponent(objet)}`;
+  const entier = `${base}&body=${encodeURIComponent(corps.replace(/\r?\n/g, "\r\n"))}`;
+  return entier.length <= 1900 ? { lien: entier, complet: true } : { lien: base, complet: false };
+}

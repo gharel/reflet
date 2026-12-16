@@ -23,26 +23,26 @@ const profil: T.Profil = {
   adresse_postale: "",
 };
 
-let exposition: Record<string, T.EtatFiche> = { "tel:+687987654": { etat: "exposee", le: jour(-3) } };
-
 function lisible(n: string): string {
   return n.startsWith("+687") ? `+687 ${n.slice(4).replace(/(\d{2})(?=\d)/g, "$1 ")}` : n;
 }
 
+const ecartees = new Set<string>();
+const pagesVues = () => (bilan?.pages ?? []).filter((p) => !ecartees.has(p.adresse));
+
 function lignes(): T.LigneDonnee[] {
-  const e = (cle: string) => exposition[cle] ?? { etat: "", le: "" };
-  const v: T.LigneDonnee[] = [];
-  if (profil.nom) v.push({ cle: "nom", genre: "nom", libelle: "Votre nom", valeur: [`${profil.prenom} ${profil.nom}`, ...profil.graphies].join(", "), nature: "", ...e("nom"), fuites: 0 });
-  for (const t of profil.telephones)
-    v.push({ cle: `tel:${t.numero}`, genre: "telephone", libelle: "Numéro de téléphone", valeur: lisible(t.numero), nature: t.nature === "errone" ? "Numéro erroné associé à mon nom" : t.nature === "ancien" ? "Ancien numéro" : "Le mien", ...e(`tel:${t.numero}`), fuites: 0 });
-  for (const c of profil.courriels) {
-    const n = fuites.filter((f) => f.courriel === c && f.etat !== "traitee").length;
-    const x = e(`courriel:${c}`);
-    v.push({ cle: `courriel:${c}`, genre: "courriel", libelle: "Adresse de courriel", valeur: c, nature: "", etat: x.etat || (n ? "exposee" : ""), le: x.le, fuites: n });
-  }
-  if (profil.naissance) v.push({ cle: "naissance", genre: "naissance", libelle: "Date de naissance", valeur: profil.naissance, nature: "", ...e("naissance"), fuites: 0 });
-  if (profil.adresse_postale) v.push({ cle: "adresse", genre: "adresse", libelle: "Adresse postale", valeur: profil.adresse_postale, nature: "", ...e("adresse"), fuites: 0 });
-  return v;
+  const l = (cle: string, genre: string, libelle: string, valeur: string, nature = "", fuite = 0): T.LigneDonnee => {
+    const pages = pagesVues().filter((p) => p.cles.includes(cle)).length;
+    return { cle, genre, libelle, valeur, nature, pages, fuites: fuite, etat: pages || fuite ? "exposee" : bilan ? "rien" : "", le: !pages && !fuite && bilan ? bilan.le : "" };
+  };
+  const natures: Record<string, string> = { errone: "Numéro erroné associé à mon nom", ancien: "Ancien numéro", mien: "Le mien" };
+  return [
+    ...(profil.nom ? [l("nom", "nom", "Votre nom", [`${profil.prenom} ${profil.nom}`, ...profil.graphies].join(", "))] : []),
+    ...profil.telephones.map((t) => l(`tel:${t.numero}`, "telephone", "Numéro de téléphone", lisible(t.numero), natures[t.nature])),
+    ...profil.courriels.map((c) => l(`courriel:${c}`, "courriel", "Adresse de courriel", c, "", fuites.filter((f) => f.courriel === c && f.etat !== "traitee").length)),
+    ...(profil.naissance ? [l("naissance", "naissance", "Date de naissance", profil.naissance)] : []),
+    ...(profil.adresse_postale ? [l("adresse", "adresse", "Adresse postale", profil.adresse_postale)] : []),
+  ];
 }
 
 const g = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q).replace(/%20/g, "+")}`;
@@ -106,18 +106,35 @@ const recherches: T.Recherche[] = [
   { groupe: "Vos photos", titre: "Recherche par image", moteur: "Google Lens", adresse: "https://lens.google.com/" },
 ];
 
-const bilan: T.Bilan = {
-  questions: 18, ecartees: 41, non_lues: 0, avertissement: "", le: maintenant(),
-  pages: [
-    { adresse: "https://club-fictif.example/contacts", hote: "club-fictif.example", titre: "Contacts du club fictif", extrait: "Marie Exemple, trésorière, 98 76 54.", montre: ["Nom", "Numéro erroné"], cles: ["nom", "tel:+687987654"], numero: "+687 98 76 54", autre_numero: false, lue: true },
-    { adresse: "https://annonces-fictives.example/velo-123", hote: "annonces-fictives.example", titre: "Vélo de ville, Nouméa", extrait: "Contacter Marie Exemple au 12 34 56 ou par courriel.", montre: ["Nom", "Numéro de téléphone", "Adresse de courriel"], cles: ["nom", "tel:+687123456", "courriel:marie@exemple.nc"], numero: "+687 12 34 56", autre_numero: false, lue: true },
-    { adresse: "https://reseau-fictif.example/marie98", hote: "reseau-fictif.example", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], cles: [], numero: "", autre_numero: false, lue: false },
-  ],
-};
+// « ?vierge=1 » : aucune vérification encore faite.
+const vierge = new URLSearchParams(location.search).get("vierge") === "1";
+const pageDe = (p: Partial<T.PageTrouvee>): T.PageTrouvee => ({
+  adresse: "", hote: new URL(p.adresse ?? "https://x.example").hostname, titre: "", extrait: "", montre: [], cles: [], numero: "",
+  autre_numero: false, lue: true, dans_page: true, nouvelle: false, vue_le: jour(-7), ...p,
+});
+const pagesConnues = [
+  pageDe({ adresse: "https://club-fictif.example/contacts", titre: "Contacts du club fictif", extrait: "Marie Exemple, trésorière, 98 76 54.", montre: ["Nom", "Numéro erroné"], cles: ["nom", "tel:+687987654"], numero: "+687 98 76 54" }),
+  pageDe({ adresse: "https://annonces-fictives.example/velo-123", titre: "Vélo de ville, Nouméa", extrait: "Contacter Marie Exemple au 12 34 56 ou par courriel.", montre: ["Nom", "Numéro de téléphone", "Adresse de courriel"], cles: ["nom", "tel:+687123456", "courriel:marie@exemple.nc"], numero: "+687 12 34 56" }),
+  pageDe({ adresse: "https://annonces-fictives.example/table-456", titre: "Table en bois, Nouméa", extrait: "Marie Exemple, 12 34 56, après 17 h.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56" }),
+  pageDe({ adresse: "https://reseau-fictif.example/marie98", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], lue: false, dans_page: false }),
+];
+const pageNouvelle = pageDe({ adresse: "https://association-fictive.example/ag-2026.pdf", titre: "Compte rendu d’assemblée (PDF)", extrait: "Présents : Marie Exemple, 12 34 56, et 14 membres.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56", nouvelle: true, vue_le: jour(0) });
+const bilanDe = (pages: T.PageTrouvee[], le: string): T.Bilan => ({ questions: 18, ecartees: 41, non_lues: 0, disparues: [], avertissement: "", le, pages });
+let bilan: T.Bilan | null = vierge ? null : bilanDe(pagesConnues, `${jour(-7)}T09:12:00`);
+let comptes: T.Compte[] = vierge ? [] : [
+  { service: "GitHub", identifiant: "marie_ex", adresse: "https://github.com/marie_ex", vu_le: jour(-7), nouveau: false },
+  { service: "Lichess", identifiant: "marie_ex", adresse: "https://lichess.org/@/marie_ex", vu_le: jour(-7), nouveau: false },
+];
+let derniere: T.Resume | null = vierge ? null : { le: `${jour(-7)}T09:12:00`, nouvelles_fuites: 0, nouvelles_pages: 0, nouveaux_comptes: 0, demandes_disparues: 0, avertissements: [], arretee: false };
+let suiveur: (p: T.Progression) => void = () => {};
+let arretDemande = false;
+let hebdo = false;
 
+const sansContact: T.Contact = { courriels: [], formulaire: "", source: "", le: "" };
+const suite = { relancee_le: "", releve: "", releve_le: "", deja_lue: true, contact: sansContact };
 let trouvailles: T.Trouvaille[] = [
-  { id: "t1", adresse: "https://annuaire-fictif.example/marie-exemple", montre: ["Adresse postale", "Numéro de téléphone"], souhait: "retirer", etat: "demandee", demandee_le: jour(-45), notes: "Formulaire de contact du site rempli.", ajoutee_le: jour(-50), numero: "" },
-  { id: "t2", adresse: "https://club-fictif.example/membres.pdf", montre: ["Numéro erroné"], souhait: "corriger", etat: "a-demander", demandee_le: "", notes: "Le numéro de la liste n’est pas le mien.", ajoutee_le: jour(-3), numero: "+687 98 76 54" },
+  { ...suite, id: "t1", adresse: "https://annuaire-fictif.example/marie-exemple", montre: ["Adresse postale", "Numéro de téléphone"], souhait: "retirer", etat: "demandee", demandee_le: jour(-45), notes: "Formulaire de contact du site rempli.", ajoutee_le: jour(-50), numero: "", releve: "visible", releve_le: jour(-7) },
+  { ...suite, id: "t2", adresse: "https://club-fictif.example/membres.pdf", montre: ["Numéro erroné"], souhait: "corriger", etat: "a-demander", demandee_le: "", notes: "Le numéro de la liste n’est pas le mien.", ajoutee_le: jour(-3), numero: "+687 98 76 54" },
 ];
 
 const courriers: T.Courriers = {
@@ -202,6 +219,10 @@ export const api: Api = {
       version: "essai", premier_lancement_fait: premierFait(), profil: structuredClone(profil), services,
       fuites_a_traiter: fuites.filter((f) => f.etat !== "traitee").length, derniere_verification: Object.values(verifications).sort().pop() ?? "",
       hygiene_faites: tout.filter((f) => etatsHygiene[f.id]?.etat === "fait").length, hygiene_total: tout.length, historique: structuredClone(historique),
+      pages_exposees: pagesVues().filter((p) => p.montre.length > 1).length, pages_nouvelles: pagesVues().filter((p) => p.nouvelle).length,
+      comptes: comptes.filter((c) => !ecartees.has(c.adresse)).length, a_demander: trouvailles.filter((t) => t.etat === "a-demander").length,
+      a_relancer: trouvailles.filter((t) => t.etat === "demandee" && (t.relancee_le || t.demandee_le) < jour(-30)).length,
+      a_confirmer: trouvailles.filter((t) => t.etat !== "retiree" && t.releve === "disparue").length, derniere, veille_hebdo: hebdo,
     };
   },
   terminerPremierLancement: async () => void sessionStorage.setItem("essai:premier", "1"),
@@ -221,16 +242,12 @@ export const api: Api = {
   recherchesLire: async () => structuredClone(recherches),
   trouvaillesLire: async () => ({ trouvailles: structuredClone(trouvailles), courriers, territoire: profil.territoire, nom: `${profil.prenom} ${profil.nom}`.trim() }),
   trouvailleEnregistrer: async (t) => {
-    const n = { ...t, id: t.id || `t${Date.now()}`, ajoutee_le: t.ajoutee_le || jour(0) };
+    const n = { ...t, id: t.id || `t${Date.now()}${trouvailles.length}`, ajoutee_le: t.ajoutee_le || jour(0) };
     trouvailles = [n, ...trouvailles.filter((x) => x.id !== n.id)];
     return n;
   },
   trouvailleSupprimer: async (id) => void (trouvailles = trouvailles.filter((x) => x.id !== id)),
   expositionLire: async () => (await attendre(60), { lignes: lignes(), recherches: recherchesExposition(), demarches: structuredClone(demarches), territoire: profil.territoire }),
-  expositionMarquer: async (cle, etat) => {
-    if (etat) exposition[cle] = { etat, le: maintenant() };
-    else exposition = Object.fromEntries(Object.entries(exposition).filter(([k]) => k !== cle));
-  },
   telephoneAjouter: async (numero, nature) => {
     const n = `+687${numero.replace(/\D/g, "").slice(-6)}`;
     if (!profil.telephones.some((t) => t.numero === n)) profil.telephones.push({ numero: n, nature });
@@ -297,10 +314,56 @@ export const api: Api = {
     };
   },
   historiqueEffacer: async () => void historique.splice(0),
-  reglagesLire: async () => ({ conservation_jours: 7, a_cle_firecrawl: false, taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "api.xposedornot.com", "leakcheck.io", "api.firecrawl.dev"] }),
+  reglagesLire: async () => ({ conservation_jours: 7, veille_hebdo: hebdo, a_cle_firecrawl: false, taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "api.xposedornot.com", "leakcheck.io", "api.firecrawl.dev"] }),
   reglagesConservation: async () => {},
-  veilleEtat: async () => ({ questions: 18 }),
-  veilleChercher: async () => (await attendre(400), structuredClone(bilan)),
+  veilleLire: async () => structuredClone({
+    questions: 18, bilan: bilan && { ...bilan, pages: pagesVues() }, ecartees: (bilan?.pages ?? []).filter((p) => ecartees.has(p.adresse)),
+    comptes: comptes.filter((c) => !ecartees.has(c.adresse)), comptes_ecartes: comptes.filter((c) => ecartees.has(c.adresse)),
+    comptes_le: derniere?.le ?? "", derniere, en_cours: false,
+  }),
+  veilleEcarter: async (a, oui) => void (oui ? ecartees.add(a) : ecartees.delete(a)),
+  veilleOublier: async () => {
+    bilan = derniere = null;
+    comptes = [];
+    ecartees.clear();
+  },
+  veilleHebdoRegler: async (a) => void (hebdo = a),
+  suivre: async (f) => void (suiveur = f),
+  verificationArreter: async () => void (arretDemande = true),
+  toutVerifier: async () => {
+    arretDemande = false;
+    const premiere = !bilan;
+    const pages = [{ ...pageNouvelle, nouvelle: !premiere }, ...pagesConnues];
+    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["comptes", 12], ["demandes", 2]];
+    // « ?lent=1 » : le temps de regarder la progression.
+    const pas = new URLSearchParams(location.search).get("lent") === "1" ? 250 : 12;
+    for (const [etape, total] of etapes)
+      for (let fait = 0; fait <= total && !arretDemande; fait++) {
+        suiveur({ etape, fait, total, page: etape === "lecture" && fait >= 1 && fait <= 4 ? pages[fait - 1] : null });
+        await attendre(pas);
+      }
+    const le = maintenant();
+    bilan = bilanDe(structuredClone(arretDemande ? pages.slice(0, 2) : pages), le);
+    if (!arretDemande) {
+      const t1 = trouvailles.find((t) => t.id === "t1");
+      if (t1) Object.assign(t1, { releve: "disparue", releve_le: le });
+    }
+    derniere = { le, nouvelles_fuites: 0, nouvelles_pages: premiere ? 0 : 1, nouveaux_comptes: 0, demandes_disparues: arretDemande ? 0 : 1, avertissements: [], arretee: arretDemande };
+    return structuredClone(derniere);
+  },
+  demandeRelire: async (id) => {
+    await attendre(200);
+    const t = trouvailles.find((x) => x.id === id)!;
+    Object.assign(t, { releve: "visible", releve_le: maintenant() });
+    return structuredClone(t);
+  },
+  demandeContact: async (id) => {
+    await attendre(250);
+    const t = trouvailles.find((x) => x.id === id)!;
+    const h = new URL(t.adresse).hostname;
+    t.contact = { courriels: [`contact@${h}`], formulaire: `https://${h}/contact`, source: `https://${h}/mentions-legales`, le: maintenant() };
+    return structuredClone(t.contact);
+  },
   cleFirecrawlEnregistrer: async () => {},
   cleFirecrawlTester: async () => "Clé valide",
   journalLire: async () => structuredClone(journal),

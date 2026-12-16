@@ -139,15 +139,23 @@ fn decoder(s: &str) -> String {
         .replace("&gt;", ">")
 }
 
+/// Les liens d'une page : texte sans balises, en minuscules, et adresse complète.
+pub fn liens(html: &str, base: &str) -> Vec<(String, url::Url)> {
+    let Ok(re) = Regex::new(r#"(?is)<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>"#) else { return Vec::new() };
+    let Ok(base) = url::Url::parse(base) else { return Vec::new() };
+    re.captures_iter(html)
+        .filter_map(|c| {
+            let texte = texte_brut(&c[2]).split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+            Some((texte, base.join(&decoder(c[1].trim())).ok()?))
+        })
+        .collect()
+}
+
 /// Lien vers les mentions légales, s'il y en a un sur la page.
 pub fn lien_mentions(html: &str, base: &str) -> Option<String> {
-    let re = Regex::new(r#"(?is)<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>(.*?)</a>"#).ok()?;
-    let base = url::Url::parse(base).ok()?;
     let mut meilleurs: Vec<(u8, String)> = Vec::new();
-    for c in re.captures_iter(html) {
-        let href = c.get(1).map(|m| m.as_str()).unwrap_or_default();
-        let texte = c.get(2).map(|m| m.as_str().to_lowercase()).unwrap_or_default();
-        let h = href.to_lowercase();
+    for (texte, u) in liens(html, base) {
+        let h = u.as_str().to_lowercase();
         let score = if texte.contains("mentions l") || h.contains("mentions-legales") || h.contains("mentions_legales")
         {
             3
@@ -162,9 +170,7 @@ pub fn lien_mentions(html: &str, base: &str) -> Option<String> {
         } else {
             0
         };
-        if score > 0
-            && let Ok(u) = base.join(href)
-        {
+        if score > 0 {
             meilleurs.push((score, u.to_string()));
         }
     }

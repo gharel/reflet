@@ -32,8 +32,14 @@ export async function afficher(main: HTMLElement) {
         <label class="case"><input type="checkbox" id="fusion" checked>Ajouter aux données actuelles plutôt que les remplacer</label>
         <div class="ligne-actions"><button class="ui-btn ui-btn--outline" type="submit">${I.importer}Importer</button></div>
       </form></section>
+    <section class="ui-card" aria-labelledby="t-hebdo"><h2 id="t-hebdo">Vérification automatique</h2>
+      <label class="case"><input type="checkbox" id="hebdo" ${r.veille_hebdo ? "checked" : ""}>Tout vérifier chaque semaine, même Reflet fermé</label>
+      <p class="petit muet">Le lundi à midi, ou dès que l’ordinateur s’allume. Windows vous prévient seulement s’il y a du nouveau. Votre nom, vos numéros, vos adresses de courriel et vos pseudos partent alors chaque semaine vers les mêmes services que « Tout vérifier ». C’est une tâche planifiée de votre compte, sans droits particuliers ; décocher la retire.</p></section>
+    <section class="ui-card" aria-labelledby="t-memoire"><h2 id="t-memoire">Résultats gardés</h2>
+      <p class="petit">Reflet garde, chiffrés ici, les pages et les comptes trouvés, et ceux que vous avez écartés : c’est ainsi qu’il reconnaît les nouveautés. Il ne garde jamais le texte complet des pages.</p>
+      <p><button type="button" class="ui-btn ui-btn--outline" id="oublier">${I.supprimer}Oublier ces résultats</button></p></section>
     <section class="ui-card" aria-labelledby="t-firecrawl"><h2 id="t-firecrawl">Clé Firecrawl, facultative</h2>
-      <p class="petit">La recherche automatique marche sans clé, dans une limite par jour. Si vous l’atteignez, une clé gratuite la prolonge : un compte Firecrawl, sans carte bancaire, donne 1 000 crédits par mois, soit environ 500 recherches. Offre lue le 16 décembre 2026.</p>
+      <p class="petit">La recherche marche sans clé, dans une limite par jour. Si vous l’atteignez, une clé gratuite la prolonge : un compte Firecrawl, sans carte bancaire, donne 1 000 crédits par mois, soit environ 500 recherches. Offre lue le 16 décembre 2026.</p>
       <p class="petit">${r.a_cle_firecrawl ? `<span class="ui-badge ui-badge--success">Clé enregistrée</span>` : `<span class="ui-badge ui-badge--outline">Aucune clé, rien à faire</span>`}</p>
       <form class="barre-recherche" id="form-cle">
         <label class="sr" for="cle">Clé d’API Firecrawl</label>
@@ -45,13 +51,36 @@ export async function afficher(main: HTMLElement) {
         ${r.a_cle_firecrawl ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="tester">Tester la clé</button><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="retirer-cle">Retirer la clé</button>` : ""}
       </div></section>
     <section class="ui-card" aria-labelledby="t-hotes"><h2 id="t-hotes">Sources autorisées</h2>
-      <p class="petit">Reflet refuse toute requête vers un autre hôte, sauf le site que vous analysez vous-même et les pages trouvées par la recherche automatique.</p>
+      <p class="petit">Reflet refuse toute requête vers un autre hôte, sauf le site que vous analysez vous-même et ceux des pages trouvées.</p>
       <details><summary class="petit">${r.hotes.length} hôtes</summary><p class="petit mono">${r.hotes.map(esc).join(", ")}</p></details></section>
     <section class="ui-card" aria-labelledby="t-effacer"><h2 id="t-effacer">Tout effacer</h2>
       <p class="petit">Efface le profil, les fuites, le parcours, les trouvailles, l’historique, le journal et votre clé d’API. Les rapports enregistrés dans Documents restent.</p>
       <p><button type="button" class="ui-btn ui-btn--destructive" id="effacer">${I.supprimer}Tout effacer</button></p></section>
   </section>`;
 
+  $<HTMLInputElement>("#hebdo", main).addEventListener("change", async (ev) => {
+    const c = ev.currentTarget as HTMLInputElement;
+    const voulu = c.checked;
+    c.disabled = true;
+    try {
+      await api.veilleHebdoRegler(voulu);
+      annoncer(voulu ? "Vérification hebdomadaire activée" : "Vérification hebdomadaire désactivée");
+    } catch (e) {
+      c.checked = !voulu;
+      annoncer(erreur(e), "erreur");
+    }
+    c.disabled = false;
+  });
+  $("#oublier", main).addEventListener("click", async () => {
+    if (!(await confirmer("Oublier les résultats ?", "La prochaine vérification repartira de zéro, sans nouveautés signalées. Vos demandes et vos fuites restent.", "Oublier", true))) return;
+    try {
+      await api.veilleOublier();
+      signalerChangement();
+      annoncer("Résultats oubliés");
+    } catch (e) {
+      annoncer(erreur(e), "erreur");
+    }
+  });
   $("#form-cle", main).addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const c = $<HTMLInputElement>("#cle", main);

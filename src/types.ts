@@ -18,6 +18,8 @@ export interface EtatInitial {
   services: [string, string][]; 
   fuites_a_traiter: number; derniere_verification: string;
   hygiene_faites: number; hygiene_total: number; historique: Historique[];
+  pages_exposees: number; pages_nouvelles: number; comptes: number;
+  a_demander: number; a_relancer: number; a_confirmer: number; derniere: Resume | null; veille_hebdo: boolean;
 }
 
 export interface Fuite {
@@ -36,6 +38,7 @@ export interface Recherche { groupe: string; titre: string; moteur: string; adre
 export interface Trouvaille {
   id: string; adresse: string; montre: string[]; souhait: string; etat: string;
   demandee_le: string; notes: string; ajoutee_le: string; numero: string;
+  relancee_le: string; releve: "" | "visible" | "disparue" | "a-verifier" | "illisible" | string; releve_le: string; deja_lue: boolean; contact: Contact;
 }
 export interface Modele { id: string; titre: string; destinataire: string; objet: string; corps: string }
 export interface Recours { territoire: string; titre: string; texte: string; lien: string; verifie: string }
@@ -44,14 +47,24 @@ export interface TrouvaillesVue { trouvailles: Trouvaille[]; courriers: Courrier
 
 export interface PageTrouvee {
   adresse: string; hote: string; titre: string; extrait: string; montre: string[]; cles: string[];
-  numero: string; autre_numero: boolean; lue: boolean;
+  numero: string; autre_numero: boolean; lue: boolean; dans_page: boolean; nouvelle: boolean; vue_le: string;
 }
-export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; avertissement: string; le: string }
-export interface VeilleEtat { questions: number }
+export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; disparues: string[]; avertissement: string; le: string }
+export interface Compte { service: string; identifiant: string; adresse: string; vu_le: string; nouveau: boolean }
+export interface Resume {
+  le: string; nouvelles_fuites: number; nouvelles_pages: number; nouveaux_comptes: number; demandes_disparues: number;
+  avertissements: string[]; arretee: boolean;
+}
+export interface VeilleVue {
+  questions: number; bilan: Bilan | null; ecartees: PageTrouvee[]; comptes: Compte[]; comptes_ecartes: Compte[];
+  comptes_le: string; derniere: Resume | null; en_cours: boolean;
+}
+export interface Progression { etape: string; fait: number; total: number; page: PageTrouvee | null }
+export interface Contact { courriels: string[]; formulaire: string; source: string; le: string }
 
 export interface LigneDonnee {
   cle: string; genre: "nom" | "telephone" | "courriel" | "naissance" | "adresse" | string; libelle: string; valeur: string;
-  nature: string; etat: "exposee" | "rien" | "" | string; le: string; fuites: number;
+  nature: string; etat: "exposee" | "rien" | "" | string; pages: number; le: string; fuites: number;
 }
 export interface Demarche { id: string; cas: string; territoire: string; titre: string; texte: string; lien: string; verifie: string }
 export interface ExpositionVue { lignes: LigneDonnee[]; recherches: Recherche[]; demarches: Demarche[]; territoire: string }
@@ -97,5 +110,5 @@ export interface AnalyseCourriel {
   spf: string; dkim: string; dmarc: string; relais: number; constats: Constat[];
 }
 
-export interface ReglagesVue { conservation_jours: number;  a_cle_firecrawl: boolean; taille: number; dossier: string; hotes: string[] }
+export interface ReglagesVue { conservation_jours: number; veille_hebdo: boolean;  a_cle_firecrawl: boolean; taille: number; dossier: string; hotes: string[] }
 export interface EntreeJournal { heure: string; source: string; adresse: string; resultat: string; duree_ms: number }

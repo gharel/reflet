@@ -4,25 +4,34 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+mod hebdo;
+
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use reflet_core::comptes::{self, Compte};
+use reflet_core::contact;
 use reflet_core::courriel::{self, AnalyseCourriel};
+use reflet_core::demandes;
 use reflet_core::domaine;
 use reflet_core::entreprise::{self, Candidat, FicheEntreprise};
 use reflet_core::exposition::{self, Demarche};
 use reflet_core::fuites::{self, Fuite};
 use reflet_core::hygiene::{self, Courriers, Theme};
+use reflet_core::memoire::Resume;
 use reflet_core::moi::{self, Profil};
 use reflet_core::numeros::{self, Requete};
 use reflet_core::recherches::{self, Recherche};
 use reflet_core::reseau::{Client, EntreeJournal, Journal};
 use reflet_core::stockage::{self, CleTrousseau, Coffre, Donnees, EnCache, EtatFiche, Historique, Trouvaille};
-use reflet_core::veille::{self, Bilan};
+use reflet_core::suivi::{Arret, Suivi};
+use reflet_core::veille::{self, Bilan, Page};
 use reflet_core::{maintenant, site, telephones, variantes};
 
 struct Service {
@@ -30,7 +39,13 @@ struct Service {
     donnees: Mutex<Donnees>,
     client: Client,
     documents: PathBuf,
+    arret: Arret,
+    en_cours: AtomicBool,
+    /// Tient la veille hebdomadaire à l'écart tant que Reflet est ouvert.
+    _verrou: Option<std::fs::File>,
 }
+
+pub use hebdo::ARGUMENT as ARGUMENT_VEILLE;
 
 type R<T> = Result<T, String>;
 
@@ -51,6 +66,14 @@ impl Service {
         d.journal = self.client.journal.entrees();
         self.coffre.ecrire(&d).map_err(texte)?;
         Ok(r)
+    }
+
+    /// Refuse pendant une vérification, qui écrirait par-dessus.
+    fn au_repos(&self) -> R<()> {
+        if self.en_cours.load(Ordering::Acquire) {
+            return Err("Arrêtez d’abord la vérification en cours".into());
+        }
+        Ok(())
     }
 
     fn en_cache<T: serde::de::DeserializeOwned>(&self, cle: &str) -> Option<T> {
@@ -79,6 +102,22 @@ struct EtatInitial {
     hygiene_faites: usize,
     hygiene_total: usize,
     historique: Vec<Historique>,
+    /// Pages gardées qui montrent des coordonnées, et celles jamais vues avant.
+    pages_exposees: usize,
+    pages_nouvelles: usize,
+    comptes: usize,
+    /// Demandes : à envoyer, sans réponse depuis un mois, page disparue à confirmer.
+    a_demander: usize,
+    a_relancer: usize,
+    a_confirmer: usize,
+    derniere: Option<Resume>,
+    veille_hebdo: bool,
+}
+
+/// Un mois sans réponse depuis la demande, ou depuis la relance.
+fn a_relancer(t: &Trouvaille) -> bool {
+    let depuis = if t.relancee_le.is_empty() { &t.demandee_le } else { &t.relancee_le };
+    t.etat == "demandee" && reflet_core::constats::jours_depuis(depuis).is_some_and(|j| j > 30)
 }
 
 #[tauri::command]
@@ -101,6 +140,14 @@ fn etat_initial(s: State<'_, Service>) -> R<EtatInitial> {
             hygiene_faites: fiches.iter().filter(|f| d.hygiene.get(&f.id).is_some_and(|e| e.etat == "fait")).count(),
             hygiene_total: fiches.len(),
             historique: d.historique.clone(),
+            pages_exposees: d.memoire.pages().filter(|p| veille::sensible(p)).count(),
+            pages_nouvelles: d.memoire.pages().filter(|p| veille::sensible(p) && p.nouvelle).count(),
+            comptes: d.memoire.comptes.iter().filter(|c| !d.memoire.ecartee(&c.adresse)).count(),
+            a_demander: d.trouvailles.iter().filter(|t| t.etat == "a-demander").count(),
+            a_relancer: d.trouvailles.iter().filter(|t| a_relancer(t)).count(),
+            a_confirmer: d.trouvailles.iter().filter(|t| demandes::ouverte(t) && t.releve == "disparue").count(),
+            derniere: d.memoire.derniere.clone(),
+            veille_hebdo: d.reglages.veille_hebdo,
         }
     })
 }
@@ -124,6 +171,8 @@ fn profil_enregistrer(s: State<'_, Service>, profil: Profil) -> R<Profil> {
         d.verifications.retain(|c, _| p.courriels.contains(c));
         let cles = cles_exposition(&p);
         d.exposition.retain(|c, _| cles.contains(c));
+        let avant = d.profil.clone();
+        d.memoire.suivre_profil(&avant, &p);
         d.profil = p.clone();
         Ok(p)
     })
@@ -140,9 +189,17 @@ struct ResultatVerification {
 
 #[tauri::command]
 async fn fuites_verifier(s: State<'_, Service>) -> R<Vec<ResultatVerification>> {
+    verifier_fuites(&s, &Suivi::nouveau(Arret::default(), |_| {})).await
+}
+
+async fn verifier_fuites(s: &Service, suivi: &Suivi) -> R<Vec<ResultatVerification>> {
     let (courriels, verifications) = s.lire(|d| (d.profil.courriels.clone(), d.verifications.clone()))?;
     let mut sortie = Vec::new();
     for (i, c) in courriels.iter().enumerate() {
+        if suivi.arret.demande() {
+            break;
+        }
+        suivi.avancer("fuites", i, courriels.len(), None);
         if !moi::peut_verifier(verifications.get(c).map(String::as_str)) {
             sortie.push(ResultatVerification {
                 courriel: c.clone(),
@@ -311,8 +368,10 @@ struct LigneDonnee {
     libelle: String,
     valeur: String,
     nature: String,
-    /// « exposee », « rien » ou vide (à vérifier dans le navigateur).
+    /// « exposee », « rien », ou vide tant que rien n'a été cherché.
     etat: String,
+    /// Pages du dernier bilan qui la montrent.
+    pages: usize,
     le: String,
     fuites: usize,
 }
@@ -343,18 +402,26 @@ fn cles_exposition(p: &Profil) -> Vec<String> {
 
 fn lignes(d: &Donnees) -> Vec<LigneDonnee> {
     let p = &d.profil;
-    let etat = |cle: &str| d.exposition.get(cle).cloned().unwrap_or_default();
     let ligne = |cle: String, genre: &str, libelle: &str, valeur: String, nature: &str, fuites: usize| {
-        let e = etat(&cle);
-        let auto = if e.etat.is_empty() && fuites > 0 { "exposee".to_string() } else { e.etat };
+        let pages = d.memoire.pages().filter(|p| p.cles.contains(&cle)).count();
+        let (etat, le) = if pages > 0 || fuites > 0 {
+            ("exposee".to_string(), String::new())
+        } else if let Some(b) = &d.memoire.bilan {
+            ("rien".to_string(), b.le.clone())
+        } else {
+            // État noté à la main avant la 2.3.
+            let e = d.exposition.get(&cle).cloned().unwrap_or_default();
+            (e.etat, e.le)
+        };
         LigneDonnee {
             cle,
             genre: genre.into(),
             libelle: libelle.into(),
             valeur,
             nature: nature.into(),
-            etat: auto,
-            le: e.le,
+            etat,
+            pages,
+            le,
             fuites,
         }
     };
@@ -397,24 +464,6 @@ fn exposition_lire(s: State<'_, Service>) -> R<ExpositionVue> {
             demarches: demarches.into_iter().filter(|x| x.territoire == "tous" || x.territoire == t).collect(),
             territoire: t,
         }
-    })
-}
-
-#[tauri::command]
-fn exposition_marquer(s: State<'_, Service>, cle: String, etat: String) -> R<()> {
-    if !["exposee", "rien", ""].contains(&etat.as_str()) {
-        return Err("état inconnu".into());
-    }
-    s.ecrire(|d| {
-        if !cles_exposition(&d.profil).contains(&cle) {
-            return Err("donnée absente du profil".into());
-        }
-        if etat.is_empty() {
-            d.exposition.remove(&cle);
-        } else {
-            d.exposition.insert(cle, EtatFiche { etat, le: maintenant() });
-        }
-        Ok(())
     })
 }
 
@@ -551,24 +600,260 @@ fn historique_effacer(s: State<'_, Service>) -> R<()> {
 // ---------- Recherche automatique (spec 011) ----------
 
 #[derive(Serialize)]
-struct VeilleEtat {
+struct VeilleVue {
     /// Nombre de requêtes qu'une recherche envoie au plus.
     questions: usize,
+    /// Dernier bilan, sans les pages écartées.
+    bilan: Option<Bilan>,
+    ecartees: Vec<Page>,
+    comptes: Vec<Compte>,
+    comptes_ecartes: Vec<Compte>,
+    comptes_le: String,
+    derniere: Option<Resume>,
+    en_cours: bool,
 }
 
 #[tauri::command]
-fn veille_etat(s: State<'_, Service>) -> R<VeilleEtat> {
-    s.lire(|d| VeilleEtat { questions: veille::questions(&d.profil).len() })
+fn veille_lire(s: State<'_, Service>) -> R<VeilleVue> {
+    let en_cours = s.en_cours.load(Ordering::Relaxed);
+    s.lire(|d| {
+        let m = &d.memoire;
+        let mut bilan = m.bilan.clone();
+        let mut ecartees = Vec::new();
+        if let Some(b) = &mut bilan {
+            (ecartees, b.pages) = std::mem::take(&mut b.pages).into_iter().partition(|p| m.ecartee(&p.adresse));
+        }
+        let (comptes_ecartes, comptes) = m.comptes.iter().cloned().partition(|c| m.ecartee(&c.adresse));
+        VeilleVue {
+            questions: veille::questions(&d.profil).len(),
+            bilan,
+            ecartees,
+            comptes,
+            comptes_ecartes,
+            comptes_le: m.comptes_le.clone(),
+            derniere: m.derniere.clone(),
+            en_cours,
+        }
+    })
 }
 
-/// Le bilan va à l'écran et nulle part ailleurs : ni base, ni cache.
+/// « Ce n'est pas moi », ou son annulation, pour une page ou un compte.
 #[tauri::command]
-async fn veille_chercher(s: State<'_, Service>) -> R<Bilan> {
-    let cle = stockage::lire_cle_firecrawl();
+fn veille_ecarter(s: State<'_, Service>, adresse: String, ecarter: bool) -> R<()> {
+    s.ecrire(|d| {
+        d.memoire.ecarter(&adresse, ecarter);
+        Ok(())
+    })
+}
+
+#[tauri::command]
+fn veille_oublier(s: State<'_, Service>) -> R<()> {
+    s.au_repos()?;
+    s.ecrire(|d| {
+        d.memoire = Default::default();
+        Ok(())
+    })
+}
+
+/// Fuites, recherche, comptes, puis relecture des demandes. Une étape en échec n'arrête pas les
+/// autres : elle laisse un avertissement.
+async fn tout_verifier_avec(s: &Service, suivi: &Suivi) -> R<Resume> {
     let profil = s.lire(|d| d.profil.clone())?;
-    let r = veille::chercher(&s.client, &profil, cle.as_deref()).await.map_err(texte);
-    s.ecrire(|_| Ok(()))?;
+    if veille::questions(&profil).is_empty() {
+        return Err("Ajoutez d’abord votre nom ou une adresse à votre profil".into());
+    }
+    let mut r = Resume { le: maintenant(), ..Default::default() };
+    for x in verifier_fuites(s, suivi).await? {
+        r.nouvelles_fuites += x.nouvelles;
+        if x.statut != "deja" && !x.message.is_empty() {
+            r.avertissements.push(format!("Fuites, {} : {}", x.courriel, x.message));
+        }
+    }
+    if !suivi.arret.demande() {
+        let connues = s.lire(|d| d.memoire.bilan.as_ref().map(|b| b.pages.clone()).unwrap_or_default())?;
+        let cle = stockage::lire_cle_firecrawl();
+        match veille::chercher(&s.client, &profil, cle.as_deref(), &connues, suivi).await {
+            Ok(b) => {
+                if !b.avertissement.is_empty() {
+                    r.avertissements.push(b.avertissement.clone());
+                }
+                r.nouvelles_pages = s.ecrire(|d| Ok(d.memoire.retenir(b)))?;
+            }
+            Err(e) => r.avertissements.push(format!("Recherche : {e}")),
+        }
+    }
+    if !suivi.arret.demande() {
+        let (trouves, muets) = comptes::chercher(&s.client, &profil, suivi).await;
+        if !muets.is_empty() && !suivi.arret.demande() {
+            r.avertissements.push(format!("Comptes : pas de réponse de {}.", muets.join(", ")));
+        }
+        r.nouveaux_comptes = s.ecrire(|d| Ok(d.memoire.retenir_comptes(trouves, &muets, &r.le)))?;
+    }
+    let ouvertes: Vec<(String, String)> = s.lire(|d| {
+        d.trouvailles.iter().filter(|t| demandes::ouverte(t)).map(|t| (t.id.clone(), t.adresse.clone())).collect()
+    })?;
+    for (i, (id, adresse)) in ouvertes.iter().enumerate() {
+        if suivi.arret.demande() {
+            break;
+        }
+        suivi.avancer("demandes", i, ouvertes.len(), None);
+        r.demandes_disparues += usize::from(relire_demande(s, id, adresse).await?);
+    }
+    r.arretee = suivi.arret.demande();
+    s.ecrire(|d| {
+        // Le profil a pu changer pendant la vérification.
+        let actuel = d.profil.clone();
+        d.memoire.suivre_profil(&profil, &actuel);
+        d.memoire.derniere = Some(r.clone());
+        Ok(())
+    })?;
+    Ok(r)
+}
+
+/// Relit la page d'une demande ; vrai si elle vient de disparaître.
+async fn relire_demande(s: &Service, id: &str, adresse: &str) -> R<bool> {
+    let l = demandes::relire(&s.client, adresse).await;
+    s.ecrire(|d| {
+        let p = d.profil.clone();
+        Ok(d.trouvailles.iter_mut().find(|t| t.id == id).is_some_and(|t| demandes::noter(&p, t, &l)))
+    })
+}
+
+#[tauri::command]
+async fn tout_verifier(app: tauri::AppHandle, s: State<'_, Service>) -> R<Resume> {
+    if s.en_cours.swap(true, Ordering::AcqRel) {
+        return Err("Une vérification est déjà en cours".into());
+    }
+    s.arret.lever();
+    let suivi = Suivi::nouveau(s.arret.clone(), move |p| {
+        let _ = app.emit("progression", p);
+    });
+    let r = tout_verifier_avec(&s, &suivi).await;
+    s.en_cours.store(false, Ordering::Release);
     r
+}
+
+#[tauri::command]
+fn verification_arreter(s: State<'_, Service>) {
+    s.arret.demander();
+}
+
+#[tauri::command]
+async fn demande_relire(s: State<'_, Service>, id: String) -> R<Trouvaille> {
+    let adresse = trouvaille(&s, &id)?.adresse;
+    relire_demande(&s, &id, &adresse).await?;
+    trouvaille(&s, &id)
+}
+
+fn trouvaille(s: &Service, id: &str) -> R<Trouvaille> {
+    s.lire(|d| d.trouvailles.iter().find(|t| t.id == id).cloned())?.ok_or_else(|| "Demande introuvable".into())
+}
+
+/// Cherche à qui écrire, et le retient pour toutes les demandes du même site.
+#[tauri::command]
+async fn demande_contact(s: State<'_, Service>, id: String) -> R<contact::Contact> {
+    let t = trouvaille(&s, &id)?;
+    let profil = s.lire(|d| d.profil.clone())?;
+    let r = contact::chercher(&s.client, &profil, &t.adresse).await.map_err(texte);
+    let hote = veille::hote_public(&t.adresse);
+    s.ecrire(|d| {
+        if let Ok(c) = &r {
+            for x in d.trouvailles.iter_mut().filter(|x| veille::hote_public(&x.adresse) == hote) {
+                x.contact = c.clone();
+            }
+        }
+        Ok(())
+    })?;
+    r
+}
+
+// ---------- Vérification hebdomadaire (spec 014) ----------
+
+#[tauri::command]
+fn veille_hebdo_regler(s: State<'_, Service>, active: bool) -> R<()> {
+    if active {
+        hebdo::creer(&std::env::current_exe().map_err(texte)?).map_err(texte)?;
+    } else {
+        hebdo::supprimer().map_err(texte)?;
+    }
+    s.ecrire(|d| {
+        d.reglages.veille_hebdo = active;
+        Ok(())
+    })
+}
+
+/// Fichier posé par la fenêtre pour que la veille en cours lui laisse la place.
+fn signal_arret() -> PathBuf {
+    stockage::dossier_donnees().join("veille.arret")
+}
+
+/// Le verrou des données ; si la veille le tient, lui demande de s'arrêter et attend un peu.
+fn prendre_la_main() -> Option<std::fs::File> {
+    let dossier = stockage::dossier_donnees();
+    let mut v = stockage::verrou(&dossier);
+    if v.is_none() {
+        let _ = std::fs::write(signal_arret(), "");
+        for _ in 0..40 {
+            std::thread::sleep(Duration::from_millis(250));
+            v = stockage::verrou(&dossier);
+            if v.is_some() {
+                break;
+            }
+        }
+        let _ = std::fs::remove_file(signal_arret());
+    }
+    v
+}
+
+fn service(documents: PathBuf, verrou: Option<std::fs::File>) -> R<Service> {
+    let journal = Journal::default();
+    let client = Client::nouveau(journal.clone()).map_err(texte)?;
+    let coffre = Coffre::nouveau(stockage::dossier_donnees(), Box::new(CleTrousseau));
+    let donnees = coffre.lire().map_err(texte)?;
+    journal.remplacer(donnees.journal.clone());
+    Ok(Service {
+        coffre,
+        donnees: Mutex::new(donnees),
+        client,
+        documents,
+        arret: Arret::default(),
+        en_cours: AtomicBool::new(false),
+        _verrou: verrou,
+    })
+}
+
+/// `reflet-app.exe --veille` : vérifie sans fenêtre, notifie s'il y a du nouveau, se termine.
+pub fn veiller() {
+    // Reflet est ouvert : l'utilisateur vérifie lui-même.
+    let Some(verrou) = stockage::verrou(&stockage::dossier_donnees()) else { return };
+    let _ = std::fs::remove_file(signal_arret());
+    let Ok(s) = service(PathBuf::new(), Some(verrou)) else { return };
+    if !s.lire(|d| d.reglages.veille_hebdo).unwrap_or(false) {
+        return;
+    }
+    let Ok(moteur) = tokio::runtime::Runtime::new() else { return };
+    let resume = moteur.block_on(async {
+        let suivi = Suivi::nouveau(s.arret.clone(), |_| {});
+        let guet = async {
+            while !signal_arret().exists() {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+            s.arret.demander();
+            std::future::pending::<()>().await;
+        };
+        tokio::select! {
+            r = tout_verifier_avec(&s, &suivi) => r.ok(),
+            () = guet => None,
+        }
+    });
+    // Rend les données avant d'attendre un clic.
+    drop(s);
+    if let Some(texte) = resume.filter(|r| !r.arretee).and_then(|r| hebdo::message(&r))
+        && hebdo::notifier(&texte)
+        && let Ok(exe) = std::env::current_exe()
+    {
+        let _ = std::process::Command::new(exe).spawn();
+    }
 }
 
 #[tauri::command]
@@ -589,6 +874,7 @@ async fn cle_firecrawl_tester(s: State<'_, Service>) -> R<String> {
 #[derive(Serialize)]
 struct ReglagesVue {
     conservation_jours: u32,
+    veille_hebdo: bool,
     a_cle_firecrawl: bool,
     taille: u64,
     dossier: String,
@@ -599,6 +885,7 @@ struct ReglagesVue {
 fn reglages_lire(s: State<'_, Service>) -> R<ReglagesVue> {
     s.lire(|d| ReglagesVue {
         conservation_jours: d.reglages.conservation_jours,
+        veille_hebdo: d.reglages.veille_hebdo,
         a_cle_firecrawl: stockage::lire_cle_firecrawl().is_some(),
         taille: s.coffre.taille(),
         dossier: s.coffre.chemin().display().to_string(),
@@ -654,10 +941,14 @@ fn donnees_exporter(s: State<'_, Service>, mot_de_passe: String) -> R<String> {
 
 #[tauri::command]
 fn donnees_importer(s: State<'_, Service>, contenu: String, mot_de_passe: String, fusion: bool) -> R<()> {
+    s.au_repos()?;
     let import = stockage::importer(&contenu, &mot_de_passe).map_err(texte)?;
     s.ecrire(|d| {
         let actuel = std::mem::take(d);
+        // La tâche planifiée est propre à cet ordinateur.
+        let veille_hebdo = actuel.reglages.veille_hebdo;
         *d = if fusion { stockage::fusionner(actuel, import) } else { import };
+        d.reglages.veille_hebdo = veille_hebdo;
         d.version = 1;
         Ok(())
     })
@@ -665,6 +956,8 @@ fn donnees_importer(s: State<'_, Service>, contenu: String, mot_de_passe: String
 
 #[tauri::command]
 fn tout_effacer(s: State<'_, Service>) -> R<()> {
+    s.au_repos()?;
+    hebdo::supprimer().map_err(texte)?;
     s.coffre.tout_effacer().map_err(texte)?;
     stockage::effacer_cles().map_err(texte)?;
     s.client.journal.vider();
@@ -714,15 +1007,29 @@ fn ping() -> &'static str {
 /// Lance la fenêtre.
 pub fn lancer() {
     let resultat = tauri::Builder::default()
+        // Deux fenêtres écraseraient leurs données : la seconde ramène la première.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(f) = app.get_webview_window("principale") {
+                let _ = f.unminimize();
+                let _ = f.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let journal = Journal::default();
-            let client = Client::nouveau(journal.clone()).map_err(|e| e.to_string())?;
-            let coffre = Coffre::nouveau(stockage::dossier_donnees(), Box::new(CleTrousseau));
-            let donnees = coffre.lire().unwrap_or_else(|_| Donnees { version: 1, ..Default::default() });
-            journal.remplacer(donnees.journal.clone());
             let documents = app.path().document_dir().unwrap_or_else(|_| stockage::dossier_donnees());
-            app.manage(Service { coffre, donnees: Mutex::new(donnees), client, documents });
+            let mut verrou = prendre_la_main();
+            let s = match service(documents.clone(), verrou.take()) {
+                Ok(s) => s,
+                Err(_) => {
+                    // Données illisibles : mises de côté, jamais écrasées.
+                    let f = stockage::dossier_donnees().join("donnees.bin");
+                    if f.exists() {
+                        std::fs::rename(&f, f.with_file_name(format!("donnees-illisibles-{}.bin", chrono_id())))?;
+                    }
+                    service(documents, stockage::verrou(&stockage::dossier_donnees()))?
+                }
+            };
+            app.manage(s);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -741,7 +1048,6 @@ pub fn lancer() {
             trouvaille_enregistrer,
             trouvaille_supprimer,
             exposition_lire,
-            exposition_marquer,
             telephone_ajouter,
             reconnaitre,
             entreprise_chercher,
@@ -755,8 +1061,14 @@ pub fn lancer() {
             historique_effacer,
             reglages_lire,
             reglages_conservation,
-            veille_etat,
-            veille_chercher,
+            veille_lire,
+            veille_ecarter,
+            veille_oublier,
+            tout_verifier,
+            verification_arreter,
+            demande_relire,
+            demande_contact,
+            veille_hebdo_regler,
             cle_firecrawl_enregistrer,
             cle_firecrawl_tester,
             journal_lire,

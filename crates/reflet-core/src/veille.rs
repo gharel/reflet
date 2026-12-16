@@ -1,6 +1,7 @@
 //! Recherche automatique (spec 011, ADR 0005 et 0006) : les questions viennent du profil seul,
 //! partent à Firecrawl, gratuit et sans compte, puis Reflet lit chaque page trouvée une fois
-//! pour dire quelles données du profil elle montre. Rien n'est enregistré.
+//! pour dire quelles données du profil elle montre. Le bilan est gardé, chiffré (ADR 0007) ; le
+//! texte des pages, jamais.
 //!
 //! Un numéro n'est cherché qu'à côté du nom du profil (pas d'annuaire inversé), et un numéro absent
 //! du profil est masqué dans les extraits. La date de naissance et l'adresse postale ne partent
@@ -16,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use crate::exposition::noms;
 use crate::moi::Profil;
 use crate::reseau::{Autorisation, Client, SOURCE_PAGE, SOURCE_RECHERCHE};
+use crate::suivi::Suivi;
 use crate::{Erreur, maintenant, site, telephones};
 
 const API: &str = "https://api.firecrawl.dev/v2/search";
@@ -26,11 +28,15 @@ const QUESTIONS_A_LA_FOIS: usize = 3;
 const PAUSE_AVEC_CLE: Duration = Duration::from_millis(6200);
 /// Plafond de pages lues par recherche.
 pub const MAX_PAGES: usize = 60;
+/// Pages connues relues quand le moteur ne les rend plus.
+const MAX_RELUES: usize = 40;
 const PAGES_A_LA_FOIS: usize = 6;
 const DELAI_PAGE: Duration = Duration::from_secs(12);
+const DELAI_PDF: Duration = Duration::from_secs(20);
 
 /// Une page trouvée et ce qu'elle montre du profil.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default)]
 pub struct Page {
     pub adresse: String,
     pub hote: String,
@@ -46,9 +52,16 @@ pub struct Page {
     pub autre_numero: bool,
     /// La page a pu être lue ; sinon seul l'extrait du moteur a été comparé.
     pub lue: bool,
+    /// Les données figurent dans le texte lu, pas seulement dans l'extrait du moteur.
+    pub dans_page: bool,
+    /// Jamais vue par une recherche précédente.
+    pub nouvelle: bool,
+    /// Date où elle a été vue la première fois.
+    pub vue_le: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default)]
 pub struct Bilan {
     pub pages: Vec<Page>,
     pub questions: usize,
@@ -56,6 +69,8 @@ pub struct Bilan {
     pub ecartees: usize,
     /// Pages au-delà du plafond, jugées sur l'extrait du moteur.
     pub non_lues: usize,
+    /// Pages connues qui ne montrent plus rien du profil, ou qui n'existent plus.
+    pub disparues: Vec<String>,
     /// Recherche interrompue (quota) ou incomplète : dit pourquoi.
     pub avertissement: String,
     pub le: String,
@@ -159,15 +174,15 @@ fn ecritures_date(iso: &str) -> Vec<String> {
 }
 
 #[derive(Debug, Default, PartialEq)]
-struct Reconnu {
-    montre: Vec<String>,
-    cles: Vec<String>,
-    numero: String,
+pub(crate) struct Reconnu {
+    pub montre: Vec<String>,
+    pub cles: Vec<String>,
+    pub numero: String,
 }
 
 /// Les données du profil présentes dans un texte. Numéro, date et adresse ne comptent que si le nom
 /// du profil y figure aussi : six chiffres seuls ne prouvent rien.
-fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
+pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
     let t = plier(texte);
     let mut r = Reconnu::default();
     let mut noter = |libelle: &str, cle: String| {
@@ -300,7 +315,8 @@ pub async fn tester(client: &Client, cle: &str) -> Result<(), Erreur> {
 
 /// Retire les marques Markdown (images, liens, titres) des passages rendus par le moteur.
 fn sans_markdown(s: &str) -> String {
-    let passes = [(r"!\[[^\]]*\]\([^)]*\)", " "), (r"\[([^\]]*)\]\([^)]*\)", "$1"), (r"[#*|\\`]+|_{2,}|-{3,}", " ")];
+    let passes =
+        [(r"!\[[^\]]*\]\([^)]*\)", " "), (r"\[([^\]]*)\]\([^)]*\)", "$1"), (r"[#*|\\`]+|_{2,}|-{3,}|\.{4,}", " ")];
     let t = passes.iter().fold(s.to_string(), |t, (motif, par)| {
         Regex::new(motif).map(|r| r.replace_all(&t, *par).into_owned()).unwrap_or(t)
     });
@@ -316,13 +332,18 @@ fn passage(p: &Profil, texte: &str) -> String {
     }
     // `plier` garde un caractère pour un caractère une fois les espaces réduites.
     let plie: Vec<char> = plier(texte).chars().collect();
-    let cherches = noms(p).into_iter().chain(p.courriels.iter().cloned()).chain(p.pseudos.iter().cloned());
-    let ou = cherches
-        .filter_map(|n| {
-            let n: Vec<char> = plier(&n).chars().collect();
-            (!n.is_empty()).then(|| plie.windows(n.len()).position(|w| w == n)).flatten()
-        })
-        .min()
+    let premier = |v: Vec<String>| {
+        v.iter()
+            .filter_map(|n| {
+                let n: Vec<char> = plier(n).chars().collect();
+                (!n.is_empty()).then(|| plie.windows(n.len()).position(|w| w == n)).flatten()
+            })
+            .min()
+    };
+    // Autour du numéro ou de l'adresse d'abord : c'est ce qui gêne.
+    let coordonnees = p.telephones.iter().flat_map(|t| telephones::ecritures(&t.numero)).chain(p.courriels.clone());
+    let ou = premier(coordonnees.collect())
+        .or_else(|| premier(noms(p).into_iter().chain(p.pseudos.clone()).collect()))
         .unwrap_or(0);
     let debut = ou.saturating_sub(80).min(car.len() - LONGUEUR);
     let extrait: String = car[debut..debut + LONGUEUR].iter().collect();
@@ -335,7 +356,7 @@ fn passage(p: &Profil, texte: &str) -> String {
 }
 
 /// Hôte d'une page publique : un nom de domaine, jamais une adresse IP ni un nom du réseau local.
-fn hote_public(adresse: &str) -> Option<String> {
+pub fn hote_public(adresse: &str) -> Option<String> {
     let u = url::Url::parse(adresse).ok()?;
     if !matches!(u.scheme(), "https" | "http") || u.port().is_some() {
         return None;
@@ -346,17 +367,63 @@ fn hote_public(adresse: &str) -> Option<String> {
     (h.contains('.') && !local).then_some(h)
 }
 
-async fn lire_page(client: &Client, adresse: &str, hote: &str) -> Option<String> {
+/// Ce que donne la lecture d'une page.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Lecture {
+    Texte(String),
+    /// La page n'existe plus (404 ou 410).
+    Absente,
+    Illisible,
+}
+
+impl Lecture {
+    fn texte(&self) -> Option<&str> {
+        if let Self::Texte(t) = self { Some(t) } else { None }
+    }
+}
+
+/// Texte d'un PDF. La bibliothèque peut paniquer sur un fichier abîmé : c'est alors « illisible ».
+async fn texte_pdf(octets: Vec<u8>) -> Option<String> {
+    let tache = tokio::task::spawn_blocking(move || pdf_extract::extract_text_from_mem(&octets).ok());
+    let t = tokio::time::timeout(DELAI_PDF, tache).await.ok()?.ok()??;
+    // Un PDF fait d'images n'a pas de texte.
+    (!t.trim().is_empty()).then(|| t.chars().take(2_000_000).collect())
+}
+
+pub async fn lire_page(client: &Client, adresse: &str, hote: &str) -> Lecture {
     let nu = hote.strip_prefix("www.").unwrap_or(hote).to_string();
     let autorisation = Autorisation::avec([hote.to_string(), format!("www.{nu}"), nu]);
-    let lecture = client.get(SOURCE_PAGE, adresse, &[("accept", "text/html,text/plain")], &autorisation);
-    let r = tokio::time::timeout(DELAI_PAGE, lecture).await.ok()?.ok()?;
-    let texte = r.entete("content-type").is_none_or(|t| t.starts_with("text/") || t.contains("html"));
-    (r.statut == 200 && texte).then(|| site::texte_brut(&r.corps))
+    let entetes = [("accept", "text/html,text/plain,application/pdf")];
+    let lecture = client.get(SOURCE_PAGE, adresse, &entetes, &autorisation);
+    let Ok(Ok(r)) = tokio::time::timeout(DELAI_PAGE, lecture).await else { return Lecture::Illisible };
+    let texte = match r.statut {
+        404 | 410 => return Lecture::Absente,
+        200 => match r.pdf {
+            Some(octets) => texte_pdf(octets).await,
+            None => r
+                .entete("content-type")
+                .is_none_or(|t| t.starts_with("text/") || t.contains("html"))
+                .then(|| site::texte_brut(&r.corps)),
+        },
+        _ => None,
+    };
+    texte.map_or(Lecture::Illisible, Lecture::Texte)
+}
+
+/// Clé d'une page : sans protocole, « www. », ancre ni barre finale.
+pub fn cle_page(adresse: &str) -> String {
+    let a = adresse.split('#').next().unwrap_or_default().trim_end_matches('/');
+    let a = a.strip_prefix("https://").or_else(|| a.strip_prefix("http://")).unwrap_or(a);
+    a.strip_prefix("www.").unwrap_or(a).to_string()
+}
+
+/// La page montre des coordonnées, pas seulement un nom ou un pseudo.
+pub fn sensible(p: &Page) -> bool {
+    p.autre_numero || p.montre.iter().any(|m| m != "Nom" && m != "Pseudo")
 }
 
 /// Le moteur rend parfois un renvoi « google.com/goto » au lieu de la page.
-fn est_renvoi(adresse: &str) -> bool {
+pub(crate) fn est_renvoi(adresse: &str) -> bool {
     adresse.starts_with("https://www.google.com/goto?") || adresse.starts_with("https://www.google.com/url?")
 }
 
@@ -374,7 +441,7 @@ async fn resoudre(client: &Client, adresse: &str) -> Option<(String, String)> {
 /// Retire les pages vues deux fois, une fois les renvois suivis.
 fn sans_doublon(pages: Vec<Page>) -> Vec<Page> {
     let mut vues = std::collections::HashSet::new();
-    pages.into_iter().filter(|p| vues.insert(p.adresse.trim_end_matches('/').to_string())).collect()
+    pages.into_iter().filter(|p| vues.insert(cle_page(&p.adresse))).collect()
 }
 
 fn assembler(p: &Profil, r: &Resultat, hote: String, texte: Option<&str>) -> Option<Page> {
@@ -387,8 +454,17 @@ fn assembler(p: &Profil, r: &Resultat, hote: String, texte: Option<&str>) -> Opt
     }
     let (titre, _) = masquer_inconnus(p, site::texte_brut(&r.title).trim());
     // Masquer avant de couper : un numéro tronqué échapperait au masque.
-    let (extrait, autre) = masquer_inconnus(p, &sans_markdown(&site::texte_brut(&r.description)));
-    let extrait = passage(p, &extrait);
+    let mut brut = sans_markdown(&site::texte_brut(&r.description));
+    let dans_texte = texte.map(|t| reconnaitre(p, t)).unwrap_or_default();
+    // L'extrait du moteur ne montre pas toujours ce que la page contient (documents surtout).
+    if let Some(t) = texte
+        && dans_texte.montre.len() > reconnaitre(p, &brut).montre.len()
+    {
+        brut = sans_markdown(t);
+    }
+    let (propre, _) = masquer_inconnus(p, &brut);
+    let extrait = passage(p, &propre);
+    let autre = extrait.contains("[numéro masqué]");
     Some(Page {
         adresse: r.url.clone(),
         hote,
@@ -399,6 +475,8 @@ fn assembler(p: &Profil, r: &Resultat, hote: String, texte: Option<&str>) -> Opt
         cles: reconnu.cles,
         numero: reconnu.numero,
         lue: texte.is_some(),
+        dans_page: !dans_texte.montre.is_empty(),
+        ..Default::default()
     })
 }
 
@@ -415,8 +493,42 @@ fn poids(p: &Page) -> usize {
         + if p.autre_numero { 4 } else { 0 }
 }
 
-/// Lance toutes les questions, lit les pages trouvées et dit ce qu'elles montrent.
-pub async fn chercher(client: &Client, p: &Profil, cle: Option<&str>) -> Result<Bilan, Erreur> {
+/// Relit une page connue que le moteur n'a pas rendue ; `None` si elle ne montre plus rien.
+fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
+    let mut n = ancienne.clone();
+    match l {
+        Lecture::Absente => None,
+        Lecture::Illisible => Some(n),
+        Lecture::Texte(t) => {
+            let r = reconnaitre(p, t);
+            if r.montre.is_empty() {
+                // Jamais lue avec la donnée : le moteur l'avait vue, la page ne prouve rien.
+                return (!ancienne.dans_page).then_some(n);
+            }
+            if ancienne.dans_page {
+                (n.montre, n.cles, n.numero) = (r.montre, r.cles, r.numero);
+            }
+            n.lue = true;
+            n.dans_page = true;
+            Some(n)
+        }
+    }
+}
+
+enum Alire {
+    Neuve(Resultat, String),
+    Connue(Page),
+}
+
+/// Lance toutes les questions, lit les pages trouvées, relit celles que Reflet connaissait, et dit
+/// ce qu'elles montrent. Sur arrêt, rend ce qui est déjà trouvé.
+pub async fn chercher(
+    client: &Client,
+    p: &Profil,
+    cle: Option<&str>,
+    connues: &[Page],
+    suivi: &Suivi,
+) -> Result<Bilan, Erreur> {
     let questions = questions(p);
     if questions.is_empty() {
         return Err(Erreur::Refus("Ajoutez d’abord votre nom ou une adresse à votre profil".into()));
@@ -430,7 +542,13 @@ pub async fn chercher(client: &Client, p: &Profil, cle: Option<&str>) -> Result<
     while i < questions.len() {
         let lot = if avec.is_some() { 1 } else { QUESTIONS_A_LA_FOIS };
         let fin = (i + lot).min(questions.len());
-        let reponses = futures::future::join_all(questions[i..fin].iter().map(|q| interroger(client, avec, q))).await;
+        suivi.avancer("recherche", i, questions.len(), None);
+        let envoi = futures::future::join_all(questions[i..fin].iter().map(|q| interroger(client, avec, q)));
+        let reponses = tokio::select! {
+            biased;
+            () = suivi.arret.attendre() => break,
+            r = envoi => r,
+        };
         let mut arret = None;
         for r in reponses {
             match r {
@@ -439,9 +557,8 @@ pub async fn chercher(client: &Client, p: &Profil, cle: Option<&str>) -> Result<
                     i += 1;
                     for r in liste {
                         let Some(hote) = hote_public(&r.url) else { continue };
-                        let cle = r.url.split('#').next().unwrap_or_default().trim_end_matches('/').to_string();
                         let rang = trouves.len();
-                        trouves.entry(cle).or_insert((rang, r, hote));
+                        trouves.entry(cle_page(&r.url)).or_insert((rang, r, hote));
                     }
                 }
                 Err(Echec::Autre(e)) if arret.is_none() => {
@@ -475,8 +592,14 @@ pub async fn chercher(client: &Client, p: &Profil, cle: Option<&str>) -> Result<
             None => {}
         }
         if avec.is_some() && i < questions.len() {
-            tokio::time::sleep(PAUSE_AVEC_CLE).await;
+            tokio::select! {
+                () = suivi.arret.attendre() => break,
+                () = tokio::time::sleep(PAUSE_AVEC_CLE) => {}
+            }
         }
+    }
+    if bilan.questions == 0 && suivi.arret.demande() {
+        return Err(Erreur::Refus("Recherche arrêtée avant le premier résultat".into()));
     }
     if bilan.questions == 0 {
         return Err(Erreur::Reseau("Firecrawl n’a répondu à aucune recherche".into()));
@@ -484,26 +607,68 @@ pub async fn chercher(client: &Client, p: &Profil, cle: Option<&str>) -> Result<
     if echecs > 0 && bilan.avertissement.is_empty() {
         bilan.avertissement = format!("{echecs} recherche(s) sans réponse : résultats peut-être incomplets.");
     }
+    let connues: Vec<Page> = connues
+        .iter()
+        .filter(|x| !est_renvoi(&x.adresse) && !trouves.contains_key(&cle_page(&x.adresse)))
+        .cloned()
+        .collect();
     let mut liste: Vec<_> = trouves.into_values().collect();
     liste.sort_by_key(|(rang, ..)| *rang);
     bilan.non_lues = liste.len().saturating_sub(MAX_PAGES);
-    let pages: Vec<Option<Page>> = futures::stream::iter(liste.into_iter().enumerate())
-        .map(|(i, (_, mut r, mut hote))| async move {
-            let mut lisible = i < MAX_PAGES;
-            if lisible && est_renvoi(&r.url) {
-                match resoudre(client, &r.url).await {
-                    Some((vers, h)) => (r.url, hote) = (vers, h),
-                    None => lisible = false,
+    let a_lire: Vec<(bool, Alire)> = liste
+        .into_iter()
+        .enumerate()
+        .map(|(i, (_, r, hote))| (i < MAX_PAGES, Alire::Neuve(r, hote)))
+        .chain(connues.iter().enumerate().map(|(i, x)| (i < MAX_RELUES, Alire::Connue(x.clone()))))
+        .collect();
+    let total = a_lire.len();
+    let mut flux = futures::stream::iter(a_lire.into_iter().enumerate())
+        .map(|(rang, (mut lisible, quoi))| async move {
+            match quoi {
+                Alire::Neuve(mut r, mut hote) => {
+                    if lisible && est_renvoi(&r.url) {
+                        match resoudre(client, &r.url).await {
+                            Some((vers, h)) => (r.url, hote) = (vers, h),
+                            None => lisible = false,
+                        }
+                    }
+                    let l = if lisible { lire_page(client, &r.url, &hote).await } else { Lecture::Illisible };
+                    (rang, assembler(p, &r, hote, l.texte()), None)
+                }
+                Alire::Connue(x) => {
+                    let l = if lisible { lire_page(client, &x.adresse, &x.hote).await } else { Lecture::Illisible };
+                    let vue = revoir(p, &x, &l);
+                    let partie = vue.is_none().then_some(x.adresse);
+                    (rang, vue, partie)
                 }
             }
-            let texte = if lisible { lire_page(client, &r.url, &hote).await } else { None };
-            assembler(p, &r, hote, texte.as_deref())
         })
-        .buffered(PAGES_A_LA_FOIS)
-        .collect()
-        .await;
-    bilan.ecartees = pages.iter().filter(|x| x.is_none()).count();
-    bilan.pages = sans_doublon(pages.into_iter().flatten().collect());
+        .buffer_unordered(PAGES_A_LA_FOIS);
+    let mut pages: Vec<(usize, Page)> = Vec::new();
+    let mut fait = 0;
+    loop {
+        let suivant = tokio::select! {
+            biased;
+            () = suivi.arret.attendre() => break,
+            x = flux.next() => x,
+        };
+        let Some((rang, page, partie)) = suivant else { break };
+        fait += 1;
+        suivi.avancer("lecture", fait, total, page.clone().filter(sensible));
+        match (page, partie) {
+            (Some(x), _) => pages.push((rang, x)),
+            (None, Some(a)) => bilan.disparues.push(a),
+            (None, None) => bilan.ecartees += 1,
+        }
+    }
+    pages.sort_by_key(|(rang, _)| *rang);
+    bilan.pages = pages.into_iter().map(|(_, x)| x).collect();
+    if suivi.arret.demande() {
+        bilan.avertissement = "Recherche arrêtée à votre demande : résultats partiels.".into();
+        // Les pages connues pas encore relues restent.
+        bilan.pages.extend(connues.into_iter().filter(|x| !bilan.disparues.contains(&x.adresse)));
+    }
+    bilan.pages = sans_doublon(std::mem::take(&mut bilan.pages));
     bilan.pages.sort_by_key(|x| std::cmp::Reverse(poids(x)));
     Ok(bilan)
 }
@@ -595,6 +760,36 @@ mod tests {
         ] {
             assert!(hote_public(a).is_none(), "{a}");
         }
+    }
+
+    #[test]
+    fn page_connue_revue() {
+        let p = profil();
+        let vue =
+            Page { montre: vec!["Nom".into(), "Numéro de téléphone".into()], dans_page: true, ..Default::default() };
+        let texte = |t: &str| Lecture::Texte(t.into());
+        assert!(revoir(&p, &vue, &Lecture::Absente).is_none());
+        assert!(revoir(&p, &vue, &texte("Rien ici")).is_none());
+        assert_eq!(revoir(&p, &vue, &texte("Marie Exemple, trésorière")).unwrap().montre, ["Nom"]);
+        assert_eq!(revoir(&p, &vue, &Lecture::Illisible).unwrap(), vue);
+        // Vue seulement par le moteur : une page sans la donnée ne prouve pas sa disparition.
+        let extrait = Page { dans_page: false, ..vue.clone() };
+        assert!(revoir(&p, &extrait, &texte("Rien ici")).is_some());
+    }
+
+    #[test]
+    fn extrait_tire_de_la_page() {
+        let r =
+            Resultat { title: "Liste".into(), url: "https://x.example/l.pdf".into(), description: "Document".into() };
+        let texte = "Membres\n Marie  Exemple 12 34 56\n Paul 44 55 66";
+        let p = assembler(&profil(), &r, "x.example".into(), Some(texte)).unwrap();
+        assert!(p.dans_page && p.extrait.contains("Marie Exemple 12 34 56"), "{}", p.extrait);
+        assert!(!p.extrait.contains("44 55 66"));
+    }
+
+    #[tokio::test]
+    async fn pdf_abime_illisible() {
+        assert!(texte_pdf(b"%PDF-1.4 nimporte quoi".to_vec()).await.is_none());
     }
 
     #[test]

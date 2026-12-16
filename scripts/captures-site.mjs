@@ -16,7 +16,7 @@ const ECRANS = [
   { nom: "accueil", ancre: "accueil" },
   { nom: "limites", ancre: "accueil", requete: "?premier=1", geste: async (p) => { await p.getByRole("button", { name: "Continuer" }).click(); await p.waitForTimeout(300); } },
   { nom: "fuites", ancre: "fuites" },
-  { nom: "exposees", ancre: "exposees", geste: async (p) => { await p.getByRole("button", { name: "Tout chercher" }).click(); await p.locator("#veille-bilan").waitFor(); await p.locator("#annonce").waitFor({ state: "hidden" }); } },
+  { nom: "exposees", ancre: "exposees", geste: async (p) => { await p.getByRole("button", { name: "Tout vérifier" }).click(); await p.getByText("Nouveau", { exact: true }).first().waitFor(); await p.locator("#annonce").waitFor({ state: "hidden" }); } },
   { nom: "journal", ancre: "journal" },
   { nom: "reglages", ancre: "reglages" },
   { nom: "hygiene", ancre: "hygiene", geste: async (p) => { await p.locator('details[data-id="2fa-google"] > summary').click(); } },
@@ -24,7 +24,7 @@ const ECRANS = [
   { nom: "entreprise", ancre: "entreprise/1234567" },
   { nom: "recherche", ancre: "recherche", geste: async (p) => { await p.locator("#saisie").fill("0132720"); await p.waitForTimeout(400); } },
   { nom: "courriel", ancre: "courriel", geste: async (p) => { await p.locator("#saisie-courriel").fill(ENTETES); await p.getByRole("button", { name: "Analyser" }).click(); await p.waitForTimeout(500); await p.locator("#resultat-courriel").evaluate((e) => e.scrollIntoView({ block: "start" })); await p.evaluate(() => window.scrollBy(0, -72)); } },
-  { nom: "courrier", ancre: "web", geste: async (p) => { await p.getByRole("button", { name: "Préparer un courrier" }).first().click(); await p.locator(".courrier").scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, 120)); } },
+  { nom: "courrier", ancre: "exposees/demandes", geste: async (p) => { await p.getByRole("button", { name: "Préparer le courrier" }).first().click(); await p.locator(".courrier").scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, 120)); } },
 ];
 
 const navigateur = await chromium.launch({ args: ["--mute-audio"] });

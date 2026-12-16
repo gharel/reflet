@@ -6,7 +6,7 @@ id = "page-web"
 cas = "page-web"
 territoire = "tous"
 titre = "Une page publie vos coordonnées"
-texte = "Notez la page dans « Ce que le web montre », puis envoyez le courrier de retrait au site. Sans réponse après un mois, relancez, puis demandez le déréférencement aux moteurs de recherche."
+texte = "Dans « Mes données exposées », choisissez « Demander le retrait » sur la page, puis envoyez le courrier au site. Sans réponse après un mois, relancez, puis demandez le déréférencement aux moteurs de recherche."
 lien = ""
 verifie = ""
 

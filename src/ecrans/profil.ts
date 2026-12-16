@@ -2,9 +2,10 @@
 import { api } from "../api";
 import { teteEcran } from "../composants";
 import { I } from "../icones";
-import { signalerChangement } from "../navigation";
+import { aller, signalerChangement } from "../navigation";
 import type { Profil } from "../types";
 import { $, $$, annoncer, erreur, esc, occupe } from "../ui";
+import { lancerVerification } from "../verification";
 
 const MAX = 5;
 const NATURES: [string, string][] = [["mien", "Le mien"], ["ancien", "Ancien numéro"], ["errone", "Numéro erroné associé à mon nom"]];
@@ -42,8 +43,7 @@ export async function afficher(main: HTMLElement) {
       <p class="rappel">${I.cadenas}<span>Ces identifiants doivent être les vôtres. Reflet ne vérifie pas d’autre personne que vous.</span></p>
       <div class="champs-2">
         <div class="ui-field"><label class="ui-label" for="prenom">Prénom</label><input class="ui-input" id="prenom" value="${esc(p.prenom)}" autocomplete="given-name"></div>
-        <div class="ui-field"><label class="ui-label" for="nom">Nom</label><input class="ui-input" id="nom" value="${esc(p.nom)}" autocomplete="family-name">
-          <p class="ui-field__description">Sert aux recherches guidées de « Ce que le web montre ».</p></div>
+        <div class="ui-field"><label class="ui-label" for="nom">Nom</label><input class="ui-input" id="nom" value="${esc(p.nom)}" autocomplete="family-name"></div>
       </div>
       <div class="champs-2">
         <div class="ui-field"><label class="ui-label" for="commune">Commune</label><input class="ui-input" id="commune" value="${esc(p.commune)}" autocomplete="address-level2"></div>
@@ -56,7 +56,7 @@ export async function afficher(main: HTMLElement) {
       ${listeSaisie("courriels", "Vos adresses de courriel", p.courriels, "email", "vous@exemple.nc")}
       ${listeSaisie("pseudos", "Vos pseudos", p.pseudos, "text", "pseudo")}
       <fieldset class="groupe-champs"><legend>Données à surveiller</legend>
-        <p class="ui-field__description">Facultatif. Elles servent à « Mes données exposées » : Reflet les associe à votre nom dans des recherches ouvertes dans votre navigateur.</p>
+        <p class="ui-field__description">Facultatif. Elles servent à « Mes données exposées » : Reflet cherche vos numéros à côté de votre nom, jamais seuls.</p>
         <div class="ui-field"><label class="ui-label" for="graphie-1">Autres écritures de votre nom</label>
           <div class="champs-2"><input class="ui-input" id="graphie-1" data-graphie value="${esc(p.graphies[0] ?? "")}" placeholder="Nom d’usage, nom de naissance" autocomplete="off">
           <input class="ui-input" data-graphie aria-label="Autre écriture de votre nom 2" value="${esc(p.graphies[1] ?? "")}" autocomplete="off"></div></div>
@@ -65,7 +65,7 @@ export async function afficher(main: HTMLElement) {
           <div class="ui-field"><label class="ui-label" for="naissance">Date de naissance</label><input class="ui-input" id="naissance" type="date" value="${esc(p.naissance)}" autocomplete="bday"></div>
           <div class="ui-field"><label class="ui-label" for="adresse-postale">Adresse postale</label><input class="ui-input" id="adresse-postale" value="${esc(p.adresse_postale)}" autocomplete="street-address"></div>
         </div>
-        <p class="ui-field__description">La date de naissance et l’adresse postale ne partent jamais nulle part : elles servent à noter ce qu’une page montre.</p>
+        <p class="ui-field__description">La date de naissance et l’adresse postale ne partent jamais : Reflet les compare aux pages trouvées, sur votre ordinateur.</p>
       </fieldset>
       <fieldset class="cases"><legend>Les services que vous utilisez</legend>
         ${e.services
@@ -141,11 +141,14 @@ export async function afficher(main: HTMLElement) {
           });
         annoncer("Profil enregistré");
         $("#etat-profil", form).textContent = "Enregistré";
-        $("#suite-profil", form).innerHTML = `<div class="ui-card"><h2 class="ui-card__title">Et maintenant</h2><ul class="liste-liens">
-          ${profil.courriels.length ? `<li><a href="#fuites">${I.fuite}Vérifier vos adresses dans les fuites de données</a></li>` : ""}
-          <li><a href="#hygiene">${I.hygiene}Suivre le parcours d’hygiène pour vos services</a></li>
-          ${profil.nom || profil.telephones.length ? `<li><a href="#exposees">${I.telephone}Chercher où vos données sont exposées</a></li>` : ""}
-          ${profil.nom || profil.pseudos.length ? `<li><a href="#web">${I.web}Voir ce que le web montre de vous</a></li>` : ""}</ul></div>`;
+        const pret = profil.nom || profil.courriels.length || profil.pseudos.length;
+        $("#suite-profil", form).innerHTML = `<div class="ui-card"><h2 class="ui-card__title">Et maintenant</h2>
+          ${pret ? `<p class="petit">Reflet peut chercher où ces données apparaissent : fuites, web et vieux comptes.</p><p><button type="button" class="ui-btn" id="verifier-tout">${I.recherche}Tout vérifier</button></p>` : `<p class="petit">Ajoutez votre nom ou une adresse pour lancer les vérifications.</p>`}
+          <ul class="liste-liens"><li><a href="#hygiene">${I.hygiene}Suivre le parcours d’hygiène pour vos services</a></li></ul></div>`;
+        form.querySelector("#verifier-tout")?.addEventListener("click", () => {
+          void lancerVerification();
+          aller("exposees");
+        });
         signalerChangement();
       } catch (e) {
         annoncer(erreur(e), "erreur");

@@ -25,7 +25,8 @@ const ECRANS = [
   ["profil", "Mon profil"],
   ["fuites", "Fuites de données"],
   ["exposees", "Mes données exposées"],
-  ["web", "Ce que le web montre"],
+  ["exposees/demandes", "Mes données exposées"],
+  ["exposees/donnees", "Mes données exposées"],
   ["hygiene", "Hygiène numérique"],
   ["recherche", "Rechercher une entreprise ou un domaine"],
   ["entreprise/1234567", "Boulangerie du Lagon"],
@@ -56,7 +57,7 @@ for (const largeur of [960, 1440]) {
   }
 }
 
-test("premier lancement : trois étapes, puis l’accueil", async ({ page }) => {
+test("premier lancement : trois étapes, puis le profil", async ({ page }) => {
   await page.goto("/?premier=1#fuites");
   await expect(page.getByRole("heading", { level: 1, name: "Bienvenue dans Reflet" })).toBeVisible();
   await page.getByRole("button", { name: "Continuer" }).click();
@@ -64,7 +65,7 @@ test("premier lancement : trois étapes, puis l’accueil", async ({ page }) => 
   await expect(page.locator("main")).toContainText("ne cherche pas d’informations sur une autre personne");
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByRole("button", { name: "Commencer" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Bonjour Marie" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Mon profil" })).toBeVisible();
 });
 
 test("la recherche reconnaît un RIDET, un domaine, un nom", async ({ page }) => {
@@ -137,35 +138,81 @@ test("mot de passe : jamais gardé dans le champ ni affiché", async ({ page }) 
   await expect(page.locator("body")).not.toContainText("motdepasse");
 });
 
-test("courrier de retrait : rempli avec le fondement néo-calédonien", async ({ page }) => {
+test("courrier de retrait : contact trouvé, rempli, envoyé, daté", async ({ page }) => {
   await page.goto("/#web");
-  await page.locator('[data-trouvaille="t1"]').getByRole("button", { name: "Préparer un courrier" }).click();
-  const c = page.locator(".courrier");
-  // Demande déjà envoyée : le modèle proposé est la relance.
+  await expect(page).toHaveURL(/#exposees\/demandes/);
+  const g = page.locator('[data-groupe="t1"]');
+  await expect(g).toContainText("Plus d’un mois sans réponse");
+  await g.getByRole("button", { name: "Préparer la relance" }).click();
+  const c = g.locator(".courrier");
   await expect(c).toContainText("Relance");
+  await expect(g.getByLabel("Destinataire")).toHaveValue("contact@annuaire-fictif.example");
   await page.getByLabel("Modèle").selectOption("retrait-site");
   await expect(c).toContainText("applicable en Nouvelle-Calédonie");
   await expect(c).toContainText("Marie Exemple");
   await expect(c).not.toContainText("{");
+  expect(await axe(page)).toEqual([]);
+  await page.getByLabel("Modèle").selectOption("relance-un-mois");
+  await g.getByRole("button", { name: "Je l’ai envoyé" }).click();
+  await expect(g).not.toContainText("Plus d’un mois sans réponse");
 });
 
-test("recherche automatique : un clic, les pages, puis le courrier", async ({ page }) => {
-  await page.goto("/#web");
-  await page.getByRole("button", { name: "Tout chercher" }).click();
-  await expect(page.getByRole("heading", { name: "2 pages montrent vos coordonnées" })).toBeVisible();
-  await expect(page.getByText("1 page cite votre nom ou un pseudo")).toBeVisible();
+test("tout vérifier : un clic, la nouveauté en tête, puis un courrier par site", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  // La vérification continue pendant qu'on change d'écran.
+  await page.locator('#nav [data-ecran="exposees"]').click();
+  await expect(page.locator("#annonce")).toContainText("1 nouvelle page avec vos coordonnées");
+  await expect(page.getByRole("heading", { name: "4 pages montrent vos coordonnées" })).toBeVisible();
+  const premier = page.locator("[data-site]").first();
+  await expect(premier).toContainText("Compte rendu d’assemblée (PDF)");
+  await expect(premier).toContainText("Nouveau");
   expect(await axe(page)).toEqual([]);
   expect(await deborde(page)).toBe(false);
-  await page.getByRole("button", { name: "Demander la correction" }).click();
-  await expect(page.locator(".courrier")).toContainText("https://club-fictif.example/contacts");
-  await expect(page.locator(".courrier")).toContainText("rectification");
-  // Le bilan sert aussi à l'autre écran, sans relancer.
-  await page.evaluate(() => (location.hash = "#exposees"));
-  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Sur 1 page de la dernière recherche");
-  // Rien n'est gardé d'une fois sur l'autre.
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Tout chercher" })).toBeVisible();
-  await expect(page.locator("#veille-bilan")).toHaveCount(0);
+  const annonces = page.locator('[data-site="annonces-fictives.example"]');
+  await annonces.getByRole("button", { name: "Demander le retrait (2 pages)" }).click();
+  const c = page.locator(".courrier");
+  await expect(c).toContainText("https://annonces-fictives.example/velo-123");
+  await expect(c).toContainText("https://annonces-fictives.example/table-456");
+  // La demande ouverte dont la page ne montre plus rien se clôt d'un clic.
+  await page.locator('[data-trouvaille="t1"]').getByRole("button", { name: "Marquer comme retirée" }).click();
+  await expect(page.getByText("1 demande close")).toBeVisible();
+});
+
+test("arrêter garde ce qui est trouvé", async ({ page }) => {
+  await page.goto("/?lent=1#exposees");
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  await page.getByRole("button", { name: "Arrêter" }).click();
+  await expect(page.locator("#annonce")).toContainText("résultats partiels gardés");
+  await expect(page.locator("[data-verification]")).toContainText("Arrêtée avant la fin");
+});
+
+test("ce n’est pas moi : écarté, puis remis", async ({ page }) => {
+  await page.goto("/#exposees");
+  await page.locator('[data-site="club-fictif.example"]').getByRole("button", { name: "Ce n’est pas moi" }).click();
+  await expect(page.getByRole("heading", { name: "2 pages montrent vos coordonnées" })).toBeVisible();
+  await page.getByText("1 résultat écarté").click();
+  await page.getByRole("button", { name: "Remettre" }).click();
+  await expect(page.getByRole("heading", { name: "3 pages montrent vos coordonnées" })).toBeVisible();
+});
+
+test("première vérification : rien n’est dit nouveau", async ({ page }) => {
+  await page.goto("/?vierge=1#exposees/donnees");
+  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Pas encore cherchée");
+  await page.locator('[data-onglet="trouve"]').click();
+  await expect(page.locator('[data-onglet="trouve"]')).toBeFocused();
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  await expect(page.locator("[data-site]").first()).toBeVisible();
+  await expect(page.locator("[data-site]").getByText("Nouveau", { exact: true })).toHaveCount(0);
+});
+
+test("réglages : vérification hebdomadaire, désactivée par défaut", async ({ page }) => {
+  await page.goto("/#reglages");
+  const c = page.getByLabel("Tout vérifier chaque semaine");
+  await expect(c).not.toBeChecked();
+  await c.check();
+  await expect(page.locator("#annonce")).toContainText("activée");
 });
 
 test("tout marche sans clé : recherche et fuites", async ({ page }) => {
@@ -192,27 +239,25 @@ test("fuites : chaque adresse se copie", async ({ page, context }) => {
   }
 });
 
-test("mes données exposées : un numéro sous toutes ses écritures, jamais la date de naissance", async ({ page }) => {
-  await page.goto("/#exposees");
-  await expect(page.getByRole("heading", { level: 1, name: "Mes données exposées" })).toBeVisible();
-  const numero = page.locator('[data-cle="tel:+687123456"]');
-  await expect(numero).toContainText("+687 12 34 56");
-  await expect(numero).toContainText("À vérifier");
+test("mes données : état calculé, recherches à la main sans la date de naissance", async ({ page }) => {
+  await page.goto("/#exposees/donnees");
+  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Exposée");
+  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Sur 2 pages");
   await expect(page.locator('[data-cle="tel:+687987654"]')).toContainText("Numéro erroné associé à mon nom");
+  await expect(page.locator('[data-cle="naissance"]')).toContainText("Rien trouvé");
+  await page.getByText("Un numéro erroné à côté de votre nom").click();
+  await expect(page.getByText("Un numéro qui n’est pas le vôtre est publié à côté de votre nom")).toBeVisible();
+  await page.locator('[data-onglet="trouve"]').click();
+  await expect(page.locator("#a-la-main")).toBeAttached();
   const liens = await page.locator('[data-lien^="https://www.google.com/search"]').evaluateAll((a) => a.map((x) => decodeURIComponent((x as HTMLElement).dataset.lien ?? "")));
   expect(liens.some((l) => l.includes('"12.34.56"') && l.includes('"Marie+Exemple"'))).toBe(true);
   expect(liens.some((l) => l.includes("1990"))).toBe(false);
-  await numero.getByRole("combobox").selectOption("rien");
-  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Rien trouvé");
-  await expect(page.locator('[data-cle="tel:+687123456"] select')).toBeFocused();
-  await page.getByText("Un numéro erroné à côté de votre nom").click();
-  await expect(page.getByText("Un numéro qui n’est pas le vôtre est publié à côté de votre nom")).toBeVisible();
 });
 
 test("numéro erroné : courrier de rectification et recherche ailleurs", async ({ page }) => {
-  await page.goto("/#web");
-  const t = page.locator('[data-trouvaille="t2"]');
-  await t.getByRole("button", { name: "Préparer un courrier" }).click();
+  await page.goto("/#exposees/demandes");
+  const t = page.locator('[data-groupe="t2"]');
+  await t.getByRole("button", { name: "Préparer le courrier" }).click();
   const c = t.locator(".courrier");
   await expect(c).toContainText("rectification");
   await expect(c).toContainText("article 50");
@@ -228,7 +273,8 @@ test("profil : les données à surveiller s’enregistrent", async ({ page }) =>
   await expect(page.getByLabel("Nature du numéro 4")).toBeVisible();
   await page.getByLabel("Nature du numéro 3").selectOption("ancien");
   await page.getByRole("button", { name: "Enregistrer le profil" }).click();
-  await expect(page.getByRole("link", { name: "Chercher où vos données sont exposées" })).toBeVisible();
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mes données exposées" })).toBeVisible();
 });
 
 test("thème : trois états, mémorisés", async ({ page }) => {

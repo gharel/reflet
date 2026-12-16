@@ -15,5 +15,8 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 | 009 | Plus tard : surveillance, macOS | | idée |
 | 010 | Mes données exposées : téléphone, courriel, données sensibles (ADR 0004) | 4 | codée (2.1.0) |
 | 011 | Recherche automatique à partir du profil (ADR 0005) | 4 | codée (2.2.0) |
+| 012 | Tout vérifier, nouveautés, écran unique (ADR 0007) | 5 | codée (2.3.0) |
+| 013 | Retrait assisté : contact, courrier, relecture | 5 | codée (2.3.0) |
+| 014 | PDF, vieux comptes, vérification hebdomadaire (ADR 0007) | 5 | codée (2.3.0) |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.

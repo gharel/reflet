@@ -1,0 +1,13 @@
+# 012 : Tout vérifier en un clic
+
+Statut : codée (2.3.0), demandée par l’utilisateur le 16 décembre 2026. Dépend de l’ADR 0007.
+
+**Objectif** : un bouton, un bilan, les nouveautés en tête.
+
+- **Accueil** : « Tout vérifier » lance les fuites, la recherche, les comptes et la relecture des demandes. Progression réelle, pages affichées au fil de l’eau, bouton « Arrêter » qui garde ce qui est trouvé.
+- **Mes données exposées** réunit l’ancien écran « Ce que le web montre » en trois onglets : Trouvé, Mes demandes, Mes données. Les anciennes ancres `#web` y mènent.
+- L’état de chaque donnée est calculé (« Exposée sur 2 pages », « Rien trouvé »), plus de liste à régler à la main.
+- « Ce n’est pas moi » écarte une page ou un compte, « Remettre » l’annule.
+- Le premier lancement mène au profil.
+
+**Critères** : une seconde recherche ne marque « Nouveau » que les pages jamais vues (test du cœur) ; l’arrêt rend un bilan partiel ; Playwright et axe-core sur les trois onglets.

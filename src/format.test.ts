@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir } from "./format";
+import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, lienCourriel } from "./format";
 
 describe("format", () => {
   it("dates", () => {
@@ -25,5 +25,17 @@ describe("format", () => {
   });
   it("courriel masqué", () => {
     expect(masquerCourriel("marie@exemple.nc")).toBe("m•••@exemple.nc");
+  });
+
+  it("prépare un courriel, sans corps s’il est trop long", () => {
+    const court = lienCourriel("contact@site.example", "Objet é", "Une\nligne");
+    expect(court).toEqual({ lien: "mailto:contact@site.example?subject=Objet%20%C3%A9&body=Une%0D%0Aligne", complet: true });
+    const long = lienCourriel("contact@site.example", "Objet", "é".repeat(1000));
+    expect(long.complet).toBe(false);
+    expect(long.lien).not.toContain("body");
+  });
+
+  it("accorde un courrier qui vise plusieurs pages", () => {
+    expect(accorder("au sujet de la page suivante : x\nCette page publie")).toBe("au sujet des pages suivantes : x\nCes pages publient");
   });
 });

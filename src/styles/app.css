@@ -247,3 +247,28 @@ details.replie[open] > summary { margin-bottom: 8px; }
 .telephones__ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .tableau--donnees th[scope="row"] .petit { font-size: var(--text-xs); }
 .tableau--donnees .donnee__valeur { color: var(--foreground); font-size: var(--text-sm); font-weight: 500; }
+
+/* 2.3 : tout vérifier, onglets, demandes (specs 012 à 014). */
+.champs-2 { align-items: start; }
+.champs-2 > .ui-field { align-content: start; }
+.onglets .ui-tabs__trigger { text-decoration: none; }
+.page { display: grid; gap: 8px; }
+.page + .page { padding-top: 14px; border-top: 1px solid var(--border); }
+.page .section__tete { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.au-fil, .liste-ecartes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--text-sm); }
+.au-fil li { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.au-fil .ico { color: var(--destructive); flex: none; }
+.liste-ecartes li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); }
+.liste-ecartes li > span { min-width: 0; }
+.rappel > .ui-btn { margin-left: auto; flex: none; }
+.rappel { flex-wrap: wrap; }
+.rappel > span { flex: 1 1 240px; }
+.fiche__corps--seul { padding: 14px; }
+.courrier-zone { padding-top: 14px; border-top: 1px solid var(--border); }
+.jauge > span { transition: width 240ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .jauge > span { transition: none; } }
+.ligne-actions > .lien { font-size: var(--text-sm); }
+[data-site] > h3.petit { margin: 0; }
+[data-demandes] { display: grid; gap: 24px; }
+p.petit > .a-relire { font-size: inherit; align-items: baseline; }
+p.petit > .a-relire > .ico { align-self: center; }
