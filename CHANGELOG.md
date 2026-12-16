@@ -2,6 +2,11 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.3.4 (16 décembre 2026)
+
+- **Numéros** : reconnus dans toutes leurs écritures (`+687123456`, `00687…`, `12-34-56`, `12/34/56`, `123 456`, `+33 (0)6…`). Un numéro plus long qui contient le vôtre n’est plus confondu avec lui.
+- **Numéro inconnu à côté de votre nom** : cherché dans toute la page ou tout le PDF, même si votre profil n’a aucun numéro. Il reste masqué ; Reflet donne la page à ouvrir et dit comment demander une correction.
+
 ## 2.3.3 (16 décembre 2026)
 
 - **Plus de PDF** : Reflet les cherche à part, avec « Prénom Nom », « Nom Prénom », vos pseudos et votre commune, et ouvre ceux vers lesquels pointe une page qui vous cite.

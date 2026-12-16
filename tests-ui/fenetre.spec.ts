@@ -164,7 +164,7 @@ test("tout vérifier : un clic, la nouveauté en tête, puis un courrier par sit
   // La vérification continue pendant qu'on change d'écran.
   await page.locator('#nav [data-ecran="exposees"]').click();
   await expect(page.locator("#annonce")).toContainText("1 nouvelle page avec vos coordonnées");
-  await expect(page.getByRole("heading", { name: /4 pages montrent vos coordonnées, sur 3 sites/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /5 pages montrent vos coordonnées, sur 4 sites/ })).toBeVisible();
   const premier = page.locator("[data-site]").first();
   await expect(premier).toContainText("Compte rendu d’assemblée (PDF)");
   await expect(premier).toContainText("Nouveau");
@@ -217,6 +217,15 @@ test("résultats par domaine : sous-domaines réunis, dépliage gardé", async (
   await expect(page.locator("[data-page]:visible")).toHaveCount(0);
 });
 
+test("numéro inconnu à côté du nom : signalé, masqué, avec la suite à donner", async ({ page }) => {
+  await page.goto("/#exposees");
+  const site = page.locator('[data-site="annuaire-fictif.example"]');
+  await expect(site.getByText("[numéro masqué]")).toBeVisible();
+  await expect(site.getByText("Un numéro absent de votre profil")).toBeVisible();
+  await expect(site.locator("[data-page]").getByText("Numéro inconnu", { exact: true })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+});
+
 test("PDF seulement : les documents à part", async ({ page }) => {
   await page.goto("/#exposees");
   await page.getByRole("button", { name: "Tout vérifier" }).click();
@@ -233,10 +242,10 @@ test("PDF seulement : les documents à part", async ({ page }) => {
 test("ce n’est pas moi : écarté, puis remis", async ({ page }) => {
   await page.goto("/#exposees");
   await page.locator('[data-site="club-fictif.example"]').getByRole("button", { name: "Ce n’est pas moi" }).click();
-  await expect(page.getByRole("heading", { name: /2 pages montrent vos coordonnées/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /3 pages montrent vos coordonnées/ })).toBeVisible();
   await page.getByText("1 résultat écarté").click();
   await page.getByRole("button", { name: "Remettre" }).click();
-  await expect(page.getByRole("heading", { name: /3 pages montrent vos coordonnées/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /4 pages montrent vos coordonnées/ })).toBeVisible();
 });
 
 test("première vérification : rien n’est dit nouveau", async ({ page }) => {

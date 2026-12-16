@@ -8,6 +8,7 @@
 //! jamais : elles sont seulement comparées, sur l'ordinateur, au texte des pages.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 use std::time::Duration;
 
 use futures::StreamExt;
@@ -129,6 +130,11 @@ pub fn questions(p: &Profil) -> Vec<String> {
             v.push(format!("\"{n}\" ({ou})"));
         }
     }
+    // Un numéro que le profil ne connaît pas, publié à côté du nom.
+    let indicatif = if p.territoire == "metropole" { "+33" } else { "+687" };
+    for n in &du_nom {
+        v.push(format!("\"{n}\" (tél OR téléphone OR portable OR mobile OR contact OR \"{indicatif}\")"));
+    }
     for c in &p.courriels {
         v.push(format!("\"{c}\""));
     }
@@ -136,7 +142,6 @@ pub fn questions(p: &Profil) -> Vec<String> {
         if !p.commune.is_empty() {
             v.push(format!("\"{n}\" {}", p.commune));
         }
-        v.push(format!("\"{n}\" (tél OR téléphone OR portable OR contact)"));
         v.push(format!("\"{n}\" (site:facebook.com OR site:linkedin.com OR site:instagram.com)"));
         v.push(format!("\"{n}\" filetype:xls"));
     }
@@ -232,19 +237,22 @@ pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
             r.cles.push(cle);
         }
     };
-    let mut tous = noms(p);
-    if let Some(n) = inverse(p) {
-        tous.push(n);
-        tous.push(format!("{}, {}", p.nom, p.prenom));
-    }
     // « Jean-Pierre » et « Jean Pierre » sont le même prénom.
     let sans_trait = t.replace('-', " ");
-    let nomme = tous.iter().any(|n| contient(&sans_trait, &plier(n).replace('-', " ")));
+    let nomme = noms_plies(p).iter().any(|n| contient(&sans_trait, n));
     let mut numero = String::new();
     if nomme {
         noter("Nom", "nom".into());
+        let reperes = telephones::reperer(&t);
+        // « 01 12 34 56 78 » ne contient pas le numéro 12 34 56.
+        let mut sans_longs = t.clone();
+        for r in reperes.iter().rev().filter(|r| r.place.len() > 8 && !connu(p, &r.numero)) {
+            sans_longs.replace_range(r.place.clone(), "#");
+        }
         for tel in &p.telephones {
-            if telephones::ecritures(&tel.numero).iter().any(|e| contient(&t, &plier(e))) {
+            if reperes.iter().any(|r| r.numero.starts_with(&tel.numero))
+                || telephones::ecritures(&tel.numero).iter().any(|e| contient(&sans_longs, &plier(e)))
+            {
                 let libelle = if tel.nature == "errone" { "Numéro erroné" } else { "Numéro de téléphone" };
                 noter(libelle, format!("tel:{}", tel.numero));
                 if numero.is_empty() || tel.nature == "errone" {
@@ -273,26 +281,58 @@ pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
     r
 }
 
+/// Le numéro est celui du profil ; l'écriture internationale peut avaler les chiffres qui suivent.
+fn connu(p: &Profil, numero: &str) -> bool {
+    p.telephones.iter().any(|t| numero.starts_with(&t.numero))
+}
+
 /// Masque les numéros de téléphone absents du profil ; dit s'il y en avait.
 fn masquer_inconnus(p: &Profil, texte: &str) -> (String, bool) {
-    let Ok(re) = Regex::new(
-        r"(?:\+|\b00)\d{1,3}(?:[ .\-]?\(?\d\)?)(?:[ .\-]?\d){5,10}\b|\b0\d(?:[ .\-]?\d{2}){4}\b|\b\d{2}[ .]\d{2}[ .]\d{2}\b",
-    ) else {
-        return (String::new(), false);
-    };
-    let chiffres = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
-    let connus: Vec<String> =
-        p.telephones.iter().flat_map(|t| telephones::ecritures(&t.numero)).map(|e| chiffres(&e)).collect();
-    let mut autre = false;
-    let propre = re.replace_all(texte, |c: &regex::Captures| {
-        if connus.contains(&chiffres(&c[0])) {
-            c[0].to_string()
-        } else {
-            autre = true;
-            "[numéro masqué]".to_string()
+    let mut propre = String::with_capacity(texte.len());
+    let (mut fin, mut autre) = (0, false);
+    for r in telephones::reperer(texte) {
+        // Par paires, mais peut-être une date : masqué par prudence, sans être signalé.
+        let paires = r.place.len() == 8 && !texte[r.place.clone()].contains('/');
+        if connu(p, &r.numero) || !(r.sur || paires) {
+            continue;
         }
-    });
-    (propre.into_owned(), autre)
+        autre |= r.sur;
+        propre.push_str(&texte[fin..r.place.start]);
+        propre.push_str(MASQUE);
+        fin = r.place.end;
+    }
+    propre.push_str(&texte[fin..]);
+    (propre, autre)
+}
+
+const MASQUE: &str = "[numéro masqué]";
+
+/// Écritures du nom du profil, comparables à un texte plié sans trait d'union.
+fn noms_plies(p: &Profil) -> Vec<String> {
+    let mut tous = noms(p);
+    if let Some(n) = inverse(p) {
+        tous.push(n);
+        tous.push(format!("{}, {}", p.nom, p.prenom));
+    }
+    tous.iter().map(|n| plier(n).replace('-', " ")).filter(|n| !n.trim().is_empty()).collect()
+}
+
+/// Un numéro absent du profil suit le nom de près, ou le précède : dit même si le profil n'a aucun
+/// numéro. Un autre numéro connu entre les deux n'empêche rien.
+fn numero_a_cote(p: &Profil, texte: &str) -> bool {
+    const APRES: usize = 90;
+    const AVANT: usize = 40;
+    let t = plier(texte);
+    let sans_trait = t.replace('-', " ");
+    let places: Vec<Range<usize>> =
+        noms_plies(p).iter().flat_map(|n| sans_trait.match_indices(n.as_str()).map(|(i, m)| i..i + m.len())).collect();
+    !places.is_empty()
+        && telephones::reperer(&t).iter().filter(|r| r.sur && !connu(p, &r.numero)).any(|r| {
+            places.iter().any(|n| {
+                (r.place.start >= n.end && r.place.start - n.end <= APRES)
+                    || (n.start >= r.place.end && n.start - r.place.end <= AVANT)
+            })
+        })
 }
 
 #[derive(Deserialize, Default)]
@@ -399,6 +439,19 @@ fn passage(p: &Profil, texte: &str) -> String {
     // Autour du numéro ou de l'adresse d'abord : c'est ce qui gêne.
     let coordonnees = p.telephones.iter().flat_map(|t| telephones::ecritures(&t.numero)).chain(p.courriels.clone());
     let ou = premier(coordonnees.collect())
+        .or_else(|| {
+            // Puis là où un numéro inconnu côtoie le nom.
+            let masque: Vec<char> = plier(MASQUE).chars().collect();
+            let places = |q: &[char]| {
+                plie.windows(q.len()).enumerate().filter(|(_, w)| *w == q).map(|(i, _)| i).collect::<Vec<_>>()
+            };
+            let m = places(&masque);
+            noms_plies(p)
+                .iter()
+                .flat_map(|n| places(&n.chars().collect::<Vec<_>>()))
+                .filter(|i| m.iter().any(|j| i.abs_diff(*j) <= 130))
+                .min()
+        })
         .or_else(|| premier(noms(p).into_iter().chain(p.pseudos.clone()).collect()))
         .unwrap_or(0);
     let debut = ou.saturating_sub(80).min(car.len() - LONGUEUR);
@@ -597,19 +650,20 @@ fn assembler(p: &Profil, r: &Resultat, hote: String, texte: Option<&str>) -> Opt
     let dans_texte = texte.map(|t| reconnaitre(p, t)).unwrap_or_default();
     // L'extrait du moteur ne montre pas toujours ce que la page contient (documents surtout).
     if let Some(t) = texte
-        && dans_texte.montre.len() > reconnaitre(p, &brut).montre.len()
+        && (dans_texte.montre.len() > reconnaitre(p, &brut).montre.len()
+            || (numero_a_cote(p, t) && !numero_a_cote(p, &brut)))
     {
         brut = sans_markdown(t);
     }
+    let autre = numero_a_cote(p, &brut) || texte.is_some_and(|t| numero_a_cote(p, t));
     let (propre, _) = masquer_inconnus(p, &brut);
     let extrait = passage(p, &propre);
-    let autre = extrait.contains("[numéro masqué]");
     Some(Page {
         adresse: r.url.clone(),
         hote,
         titre,
         extrait,
-        autre_numero: autre && reconnu.cles.iter().any(|c| c == "nom"),
+        autre_numero: autre,
         montre: reconnu.montre,
         cles: reconnu.cles,
         numero: reconnu.numero,
@@ -684,6 +738,7 @@ fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
             if ancienne.dans_page || ancienne.montre.is_empty() {
                 (n.montre, n.cles, n.numero) = (r.montre, r.cles, r.numero);
             }
+            n.autre_numero = numero_a_cote(p, t) || (n.autre_numero && !ancienne.dans_page);
             n.lue = true;
             n.dans_page = true;
             Some(n)
@@ -1041,6 +1096,31 @@ mod tests {
     #[tokio::test]
     async fn pdf_abime_illisible() {
         assert!(texte_pdf(b"%PDF-1.4 nimporte quoi".to_vec()).await.is_none());
+    }
+
+    #[test]
+    fn faux_numero_a_cote_du_nom() {
+        // Aucun numéro dans le profil : il est signalé quand même, et jamais montré.
+        let p = Profil { telephones: Vec::new(), ..profil() };
+        assert!(questions(&p).iter().any(|q| q.starts_with("\"Exemple Marie\" (tél OR")));
+        let r = Resultat {
+            url: "https://x.example/l".into(),
+            description: "Marie Exemple, tatoueuse".into(),
+            ..Default::default()
+        };
+        for n in ["55 44 33", "55.44.33", "+687554433", "Tél. 554433", "55-44-33", "06 11 22 33 44"] {
+            let t = format!("{} Marie Exemple, Nouméa {n} {}", "mot ".repeat(200), "fin ".repeat(200));
+            let x = assembler(&p, &r, "x.example".into(), Some(&t)).unwrap();
+            assert!(x.autre_numero && x.extrait.contains(MASQUE), "{n} : {}", x.extrait);
+            assert!(!x.extrait.contains("44") && !x.extrait.contains("33"), "{n}");
+        }
+        // Le standard du site, loin du nom, n'est pas le numéro de la personne.
+        let loin = format!("Marie Exemple {} Tél. 55 44 33", "mot ".repeat(100));
+        assert!(!assembler(&p, &r, "x.example".into(), Some(&loin)).unwrap().autre_numero);
+        // Le numéro du profil n'est pas « inconnu », et une partie d'un autre numéro n'est pas le sien.
+        assert!(!numero_a_cote(&profil(), "Marie Exemple +687123456"));
+        assert!(reconnaitre(&profil(), "Marie Exemple +687123456").montre.len() == 2);
+        assert_eq!(reconnaitre(&profil(), "Marie Exemple 01 12 34 56 78").montre, ["Nom"]);
     }
 
     #[test]

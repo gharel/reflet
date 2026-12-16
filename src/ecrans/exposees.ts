@@ -72,6 +72,7 @@ function page(p: PageTrouvee, demande: Trouvaille | undefined, dom: string): str
     <p class="page__montre">${badges([p])}</p>
     ${p.extrait ? `<p class="petit">${esc(p.extrait)}</p>` : ""}
     ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : estPdf(p) ? "Le moteur propose ce PDF, mais Reflet n’a pas pu le lire (souvent un document scanné) : ouvrez-le pour vérifier." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}
+    ${p.autre_numero ? `<p class="petit muet">Un numéro absent de votre profil figure à côté de votre nom. Ouvrez la page ; s’il est faux, ajoutez-le à <a class="lien" href="#profil">votre profil</a> comme « Numéro erroné » pour demander sa correction.</p>` : ""}
     ${p.lue && !p.montre.length ? `<p class="petit muet">Votre prénom et votre nom y figurent, mais pas côte à côte : ouvrez-le pour vérifier.</p>` : ""}</li>`;
 }
 

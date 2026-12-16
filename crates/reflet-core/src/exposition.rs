@@ -158,7 +158,7 @@ mod tests {
     #[test]
     fn numero_sous_toutes_ses_ecritures() {
         let r = preparer(&profil());
-        let q = "\"Marie Exemple\" (\"+687 12 34 56\" OR \"12 34 56\" OR \"12.34.56\" OR \"123456\")";
+        let q = "\"Marie Exemple\" (\"+687 12 34 56\" OR \"12 34 56\" OR \"12.34.56\" OR \"123456\" OR \"+687123456\" OR \"12-34-56\" OR \"123 456\")";
         assert!(r.iter().any(|x| x.adresse == format!("https://www.google.com/search?q={}", enc(q))));
         assert!(r.iter().any(|x| x.groupe == "Le numéro +687 12 34 56" && x.titre.contains("Marie Exemple-Fictif")));
         assert!(r.iter().all(|x| x.adresse.starts_with("https://")));

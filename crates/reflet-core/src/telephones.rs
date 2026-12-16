@@ -1,6 +1,9 @@
 //! Numéros de téléphone du profil (spec 010, ADR 0004) : format international, écritures
 //! courantes pour les recherches guidées, version masquée pour le journal.
 
+use std::ops::Range;
+
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::Erreur;
@@ -58,17 +61,84 @@ pub fn ecritures(numero: &str) -> Vec<String> {
         v.push(par_deux(local, " "));
         v.push(par_deux(local, "."));
         v.push(local.to_string());
+        v.push(format!("+687{local}"));
+        v.push(par_deux(local, "-"));
+        if local.len() == 6 {
+            v.push(format!("{} {}", &local[..3], &local[3..]));
+        }
     } else if let Some(local) = numero.strip_prefix("+33") {
         let national = format!("0{local}");
         v.push(par_deux(&national, " "));
         v.push(national.clone());
         v.push(par_deux(&national, "."));
         v.push(format!("+33 {} {}", &local[..1], par_deux(&local[1..], " ")));
+        v.push(format!("+33{local}"));
+        v.push(par_deux(&national, "-"));
     } else {
         v.push(numero.to_string());
     }
     v.dedup();
     v
+}
+
+/// Un numéro de téléphone repéré dans un texte.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Repere {
+    pub place: Range<usize>,
+    /// Format international.
+    pub numero: String,
+    /// Écrit comme un numéro, ou annoncé par « tél », « mobile »… ; sinon ce peut être une date, un montant.
+    pub sur: bool,
+}
+
+/// Les numéros d'un texte, quelle que soit leur écriture : `+687123456`, `12.34.56`, `12-34-56`,
+/// `00 687 12 34 56`, `+33 (0)6 12 34 56 78`…
+pub fn reperer(texte: &str) -> Vec<Repere> {
+    let (Ok(re), Ok(annonce)) = (
+        Regex::new(
+            r"(?x)
+            (?:\+|\b00)\ ?\d{1,3}(?:[\ .\-/]?\(?\d\)?)(?:[\ .\-/]?\d){5,10}\b
+            | \b0(?:[\ .\-/]?\d){9}\b
+            | \b687[\ .\-]?\d{6}\b
+            | \b\d{2}[\ .\-/]\d{2}[\ .\-/]\d{2}\b
+            | \b\d{3}[\ .\-]\d{3}\b
+            | \b\d{6}\b",
+        ),
+        Regex::new(
+            r"(?i)(?:t[ée]l|phone|mobile|\bmob\b|portable|\bport\b|\bgsm\b|contact|appel|joindre|fax|☎|📞)[^\d]{0,15}$",
+        ),
+    ) else {
+        return Vec::new();
+    };
+    re.find_iter(texte)
+        .map(|m| {
+            let brut = m.as_str();
+            let d: String = brut.chars().filter(char::is_ascii_digit).collect();
+            let international = brut.starts_with('+') || brut.starts_with("00");
+            let nu = if brut.starts_with("00") { &d[2..] } else { d.as_str() };
+            let numero = if international {
+                // « +33 (0)6 » : le zéro ne se compose pas.
+                nu.strip_prefix("330").map_or_else(|| format!("+{nu}"), |r| format!("+33{r}"))
+            } else if d.len() == 6 {
+                format!("+687{d}")
+            } else if d.len() == 9 {
+                format!("+{d}")
+            } else {
+                format!("+33{}", &d[1..])
+            };
+            let paire = |i: usize| d.get(i..i + 2).and_then(|x| x.parse::<u8>().ok()).unwrap_or(0);
+            let date = (1..=31).contains(&paire(0)) && (1..=12).contains(&paire(2));
+            let par_paires = brut.len() == 8 && !brut.contains('/');
+            let sur = international || d.len() > 6 || (par_paires && !date) || {
+                let mut debut = m.start().saturating_sub(40);
+                while !texte.is_char_boundary(debut) {
+                    debut += 1;
+                }
+                annonce.is_match(&texte[debut..m.start()])
+            };
+            Repere { place: m.range(), numero, sur }
+        })
+        .collect()
 }
 
 /// Écriture lisible : la première des écritures.
@@ -125,11 +195,66 @@ mod tests {
 
     #[test]
     fn ecritures_courantes() {
-        assert_eq!(ecritures("+687123456"), vec!["+687 12 34 56", "12 34 56", "12.34.56", "123456"]);
+        assert_eq!(
+            ecritures("+687123456"),
+            vec!["+687 12 34 56", "12 34 56", "12.34.56", "123456", "+687123456", "12-34-56", "123 456"]
+        );
         assert_eq!(
             ecritures("+33612345678"),
-            vec!["06 12 34 56 78", "0612345678", "06.12.34.56.78", "+33 6 12 34 56 78"]
+            vec![
+                "06 12 34 56 78",
+                "0612345678",
+                "06.12.34.56.78",
+                "+33 6 12 34 56 78",
+                "+33612345678",
+                "06-12-34-56-78"
+            ]
         );
+    }
+
+    #[test]
+    fn toutes_les_ecritures_reperees() {
+        for t in [
+            "+687 123456",
+            "+687123456",
+            "+687 12 34 56",
+            "+687.12.34.56",
+            "+687-12-34-56",
+            "00687123456",
+            "00 687 12 34 56",
+            "(687) 12 34 56",
+            "(+687) 12.34.56",
+            "687 12 34 56",
+            "687123456",
+            "123456",
+            "12 34 56",
+            "12.34.56",
+            "12-34-56",
+            "12/34/56",
+            "123 456",
+            "123.456",
+        ] {
+            let r = reperer(&format!("Contact : {t}, merci"));
+            assert!(r.iter().any(|x| x.numero == "+687123456" && x.sur), "{t} : {r:?}");
+        }
+        for t in [
+            "06 12 34 56 78",
+            "0612345678",
+            "06.12.34.56.78",
+            "06-12-34-56-78",
+            "06/12/34/56/78",
+            "0612 345 678",
+            "+33612345678",
+            "+33 6 12 34 56 78",
+            "+33 (0)6 12 34 56 78",
+            "0033 6 12 34 56 78",
+        ] {
+            assert_eq!(reperer(t).first().map(|x| x.numero.as_str()), Some("+33612345678"), "{t}");
+        }
+        // Dates, montants et références ne passent pas pour des numéros.
+        for t in ["le 16.12.26", "150 000 F", "dossier 123456", "16/12/2026", "2026-12-16"] {
+            assert!(reperer(t).iter().all(|x| !x.sur), "{t}");
+        }
     }
 
     #[test]
