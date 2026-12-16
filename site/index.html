@@ -188,15 +188,16 @@
     <div class="wrap">
       <div class="grid grid--top">
         <h2 id="moi-h" class="span-5">Vos données exposées, vues par Reflet</h2>
-        <p class="span-6 start-7">Un bouton lance toutes les recherches sur votre nom, vos numéros et vos adresses. Reflet lit les pages trouvées, montre celles qui vous exposent et prépare la demande de retrait.</p>
+        <p class="span-6 start-7">«&nbsp;Tout vérifier&nbsp;» cherche votre nom, vos numéros, vos adresses et vos pseudos dans les fuites et sur le web. Reflet lit les pages et les PDF trouvés, puis montre ceux qui vous exposent.</p>
       </div>
       <div class="grid moi">
         <dl class="span-5">
-          <div><dt class="t-card">Votre profil seulement</dt><dd>Vos adresses, vos numéros et votre nom. Reflet ne cherche personne d’autre, et n’enregistre aucun résultat.</dd></div>
+          <div><dt class="t-card">Votre profil seulement</dt><dd>Vos adresses, vos numéros et votre nom. Reflet ne cherche personne d’autre.</dd></div>
+          <div><dt class="t-card">Les nouveautés signalées</dt><dd>Les résultats sont gardés chiffrés sur votre PC&nbsp;: la vérification suivante montre ce qui est apparu. Elle peut se lancer seule chaque semaine, si vous l’activez.</dd></div>
           <div><dt class="t-card">Un mot de passe, sans l’envoyer</dt><dd>Seuls les cinq premiers caractères de son empreinte partent. Il n’est ni gardé ni noté.</dd></div>
           <div><dt class="t-card">Un numéro erroné, corrigé</dt><dd>Un site publie un numéro qui n’est pas le vôtre à côté de votre nom&nbsp;? Reflet le cherche ailleurs et prépare la demande de rectification.</dd></div>
         </dl>
-        <div class="ecran span-6 start-7"><img src="img/exposees-clair.webp" srcset="img/petit/exposees-clair.webp 800w, img/moyen/exposees-clair.webp 1300w, img/exposees-clair.webp 2000w" sizes="(max-width: 1023px) 100vw, 45vw" alt="La recherche automatique de Reflet : deux pages montrent les coordonnées du profil, dont un numéro erroné, avec un bouton pour demander la correction" width="2000" height="1344" loading="lazy" data-source="client" data-subject="l’écran Mes données exposées de Reflet"></div>
+        <div class="ecran span-6 start-7"><img src="img/exposees-clair.webp" srcset="img/petit/exposees-clair.webp 800w, img/moyen/exposees-clair.webp 1300w, img/exposees-clair.webp 2000w" sizes="(max-width: 1023px) 100vw, 45vw" alt="L’écran Mes données exposées de Reflet : quatre pages montrent les coordonnées du profil, la première est nouvelle, avec un bouton pour demander le retrait" width="2000" height="1344" loading="lazy" data-source="client" data-subject="l’écran Mes données exposées de Reflet"></div>
       </div>
     </div>
   </section>
@@ -250,8 +251,8 @@
         </article>
         <article class="card card--row card--open span-6">
           <h3>Le courrier de retrait de Reflet</h3>
-          <p>Notez la page, Reflet prépare le courrier selon que vous habitez en Nouvelle-Calédonie ou en métropole, puis la relance après un mois sans réponse.</p>
-          <div class="panel"><img src="img/courrier-sombre.webp" srcset="img/petit/courrier-sombre.webp 800w, img/moyen/courrier-sombre.webp 1300w, img/courrier-sombre.webp 2000w" sizes="(max-width: 1023px) 100vw, 45vw" alt="Un courrier de relance prêt à copier dans Reflet, après un mois sans réponse" width="2000" height="1344" loading="lazy"></div>
+          <p>Reflet trouve l’adresse de contact du site et ouvre votre messagerie avec le courrier rempli. Vous l’envoyez, il relit la page ensuite et prépare la relance après un mois.</p>
+          <div class="panel"><img src="img/courrier-sombre.webp" srcset="img/petit/courrier-sombre.webp 800w, img/moyen/courrier-sombre.webp 1300w, img/courrier-sombre.webp 2000w" sizes="(max-width: 1023px) 100vw, 45vw" alt="Un courrier de demande rempli dans Reflet, avec l’adresse de contact du site" width="2000" height="1344" loading="lazy"></div>
         </article>
       </div>
     </div>
@@ -269,6 +270,7 @@
           <div><dt class="t-card">SIRENE et BODACC</dt><dd>Les entreprises françaises et leurs annonces légales.</dd></div>
           <div><dt class="t-card">RDAP, WHOIS, DNS et crt.sh</dt><dd>Le registre d’un domaine (.nc compris), ses serveurs, sa messagerie, ses certificats.</dd></div>
           <div><dt class="t-card">XposedOrNot et LeakCheck</dt><dd>Les fuites de données connues, gratuitement et sans clé.</dd></div>
+          <div><dt class="t-card">Firecrawl et douze services publics</dt><dd>La recherche sur le web, et les vieux comptes à vos pseudos ou à vos adresses, de GitHub à Wikipédia.</dd></div>
         </dl>
         <div class="ecran span-6 start-7"><img src="img/journal-clair.webp" srcset="img/petit/journal-clair.webp 800w, img/moyen/journal-clair.webp 1300w, img/journal-clair.webp 2000w" sizes="(max-width: 1023px) 100vw, 45vw" alt="Le journal des requêtes de Reflet : chaque requête, sa source, son adresse, son résultat et sa durée" width="2000" height="1344" loading="lazy" data-source="client" data-subject="le journal des requêtes de Reflet"></div>
       </div>
@@ -290,7 +292,7 @@
             <div><span class="rows__name">Vos données restent sur votre PC</span><p>Chiffrées en AES-256, leur clé dans le Gestionnaire d’identification de Windows. Aucune télémétrie.</p></div>
           </li>
           <li>
-            <div><span class="rows__name">Aucune requête hors de la liste</span><p>Toute autre adresse est refusée, sauf le site que vous analysez vous-même.</p></div>
+            <div><span class="rows__name">Aucune requête hors de la liste</span><p>Toute autre adresse est refusée, sauf le site que vous analysez et les pages trouvées pour votre profil.</p></div>
           </li>
           <li>
             <div><span class="rows__name">Jamais un mot de passe enregistré</span><p>Ni sur le disque, ni dans le journal. Les clés d’API n’y figurent pas non plus.</p></div>
@@ -313,10 +315,10 @@
       </div>
       <div class="faq span-6 start-7">
         <div class="faq__item"><h3>Windows dit «&nbsp;Windows a protégé votre ordinateur&nbsp;»&nbsp;?</h3><p>Reflet n’est pas encore signé. Cliquez sur Informations complémentaires, puis sur Exécuter quand même. L’empreinte de chaque fichier figure dans les notes de version.</p></div>
-        <div class="faq__item"><h3>Faut-il payer un service ou créer un compte&nbsp;?</h3><p>Non. Les fuites et la recherche automatique passent par des services gratuits, sans compte ni carte bancaire. La recherche a une limite par jour.</p></div>
+        <div class="faq__item"><h3>Faut-il payer un service ou créer un compte&nbsp;?</h3><p>Non. Les fuites et la recherche passent par des services gratuits, sans compte ni carte bancaire. La recherche a une limite par jour.</p></div>
         <div class="faq__item"><h3>Reflet marche-t-il en métropole&nbsp;?</h3><p>Oui. Les entreprises françaises passent par SIRENE et le BODACC, celles de Nouvelle-Calédonie par le RIDET&nbsp;; les courriers de retrait suivent votre territoire.</p></div>
         <div class="faq__item"><h3>Puis-je chercher une personne&nbsp;?</h3><p>Non, et c’est voulu. Reflet travaille sur votre propre profil, et sur des sociétés, des sites et des domaines.</p></div>
-        <div class="faq__item"><h3>Reflet cherche-t-il mon numéro de téléphone&nbsp;?</h3><p>Oui, les numéros de votre profil, à côté de votre nom et sous toutes leurs écritures, par le moteur Firecrawl, qui ne dit pas combien de temps il garde les recherches. Reflet n’enregistre aucun résultat.</p></div>
+        <div class="faq__item"><h3>Reflet cherche-t-il mon numéro de téléphone&nbsp;?</h3><p>Oui, les numéros de votre profil, à côté de votre nom et sous toutes leurs écritures, par le moteur Firecrawl, qui ne dit pas combien de temps il garde les recherches. Reflet garde les résultats chiffrés sur votre PC, et vous pouvez les effacer.</p></div>
       </div>
     </div>
   </section>
@@ -326,7 +328,7 @@
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
-        <div><h2 id="close-h">Télécharger Reflet pour Windows&nbsp;11</h2><p class="t-lead">Reflet 2.2&nbsp;: l’installateur ou la version portable, gratuits, sans compte ni télémétrie.</p></div>
+        <div><h2 id="close-h">Télécharger Reflet pour Windows&nbsp;11</h2><p class="t-lead">Reflet 2.3&nbsp;: l’installateur ou la version portable, gratuits, sans compte ni télémétrie.</p></div>
         <a class="btn btn--primary" href="https://github.com/gharel/reflet/releases/latest">Télécharger Reflet<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
       <p class="close__word" aria-hidden="true">Reflet</p>
