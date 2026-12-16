@@ -272,3 +272,5 @@ details.replie[open] > summary { margin-bottom: 8px; }
 [data-demandes] { display: grid; gap: 24px; }
 p.petit > .a-relire { font-size: inherit; align-items: baseline; }
 p.petit > .a-relire > .ico { align-self: center; }
+.ui-alert > div > * { grid-column: 1; }
+#resultats > .fiches + h2, #resultats > .replie + h2 { margin-top: 16px; }
