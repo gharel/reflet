@@ -1,35 +1,34 @@
-# 018 : Résultats de Google et d’autres moteurs, depuis mon navigateur
+# 018 : Google et d’autres moteurs, par une extension compagnon
 
-Statut : **à valider** (demandée par l’utilisateur le 16 décembre 2026)
+Statut : **à valider** (demandée par l’utilisateur le 16 décembre 2026 ; le copier-coller proposé d’abord est refusé)
 
-**Objectif** : profiter de Google, qui connaît des pages que Firecrawl ne propose pas, sans l’interroger par un robot.
+**Objectif** : profiter de Google, qui connaît des pages que Firecrawl ne propose pas, sans rien copier à la main.
 
-**Contrainte** (lue le 16 décembre 2026) : `robots.txt` de Google, Bing et Qwant interdit les pages de résultats aux robots, et les conditions de Google interdisent l’accès automatisé contraire à ce fichier. Une extension qui lancerait les recherches seule serait dans ce cas, avec un risque de blocage du compte ou de la connexion. C’est donc vous qui ouvrez chaque recherche.
+## Déroulé
 
-## Étape 1 : coller les résultats, sans rien installer
+1. Réglages, « Connecter mon navigateur » : Reflet prépare l’extension et guide son installation, une seule fois (Chrome ou Edge).
+2. « Tout vérifier » : si le navigateur est ouvert, l’extension ouvre une fenêtre à part et y fait les recherches du profil l’une après l’autre.
+3. Elle transmet à Reflet les liens de chaque page de résultats. Reflet lit les pages et les PDF, et garde ceux où le profil figure.
+4. La fenêtre se ferme. Une vingtaine de recherches espacées de 30 secondes : environ dix minutes, en arrière-plan.
 
-1. Reflet propose les recherches une par une (« Recherche 1 sur 6 ») et les ouvre dans votre navigateur.
-2. Sur la page de résultats : Ctrl + A, Ctrl + C.
-3. « Coller dans Reflet » : il garde les liens, lit chaque page et montre celles où vous figurez.
+## Règles
 
-Un lien seul peut aussi être collé : Reflet le relit ensuite à chaque vérification.
+- **Désactivée par défaut**. Avant l’activation, Reflet dit que les conditions de Google interdisent l’accès automatisé contraire à `robots.txt`, qui exclut `/search` (lu le 16 décembre 2026), et que Google peut demander un contrôle ou limiter la connexion. L’utilisateur choisit.
+- **Peu et lentement** : 25 recherches par jour au plus, une à la fois, à intervalle fixe. L’espacement limite la charge ; l’extension ne se déguise pas (ni faux clics, ni identité de navigateur modifiée, ni changement d’adresse IP).
+- **Contrôle de Google** : l’extension s’arrête et le dit. L’utilisateur le résout s’il le veut, puis relance. Jamais de contournement.
+- **Droits réduits** : pages de résultats de Google et Bing seulement. Ni historique, ni cookies, ni autres sites.
+- **Liaison locale** : messagerie native du navigateur, réservée à l’identifiant de l’extension. Aucun port ouvert, aucun serveur.
+- Les questions restent celles du profil (ADR 0005). Les liens des autres résultats sont oubliés après lecture.
+- Firecrawl reste utilisé quand le navigateur est fermé, notamment pour la vérification de chaque semaine.
 
-## Étape 2, si l’étape 1 trouve nettement plus : l’extension compagnon
+## Pourquoi garder l’application
 
-Un bouton remplace la copie : il transmet à Reflet les liens de la page affichée, à votre clic seulement. Droit demandé : l’onglet actif. Ni historique, ni accès permanent aux sites.
+L’extension cherche ; l’application lit, chiffre, compare et surveille, navigateur fermé compris. Une extension seule devrait pouvoir lire tous les sites et garder vos données dans le profil du navigateur.
 
-## Pourquoi ne pas transformer Reflet en extension
+## Critères
 
-| | Application | Extension seule |
-|---|---|---|
-| Vérification chaque semaine | même navigateur fermé | navigateur ouvert seulement |
-| Clé et données chiffrées | protégées par Windows | dans le profil du navigateur |
-| Droit de lire tous les sites | inutile | nécessaire pour lire les pages trouvées |
-| Recherche Google automatique | interdite | interdite aussi |
-| Travail | existe | cœur et interface à réécrire en grande partie |
+- Liens extraits sans ceux du moteur, sur des pages de résultats enregistrées ; aucune requête réelle dans les tests.
+- Page de contrôle enregistrée : arrêt immédiat, message clair, résultats déjà trouvés gardés.
+- Désactiver retire la liaison avec le navigateur ; « Tout effacer » et la désinstallation aussi.
 
-Décision proposée : garder l’application.
-
-**Règles** : seuls les liens du presse-papiers sont lus, au clic, puis oubliés ; une page n’est gardée que si le profil y figure ; une page de contrôle de Google n’est jamais contournée.
-
-**Critères** : une page Google, Bing ou DuckDuckGo copiée rend ses liens sans ceux du moteur (tests sur pages enregistrées) ; les liens déjà connus ne sont pas relus.
+**Hors champ** : publication sur les boutiques d’extensions, Firefox, recherches au nom d’un tiers.
