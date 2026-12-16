@@ -188,6 +188,17 @@ test("arrêter garde ce qui est trouvé", async ({ page }) => {
   await expect(page.locator("[data-verification]")).toContainText("Arrêtée avant la fin");
 });
 
+test("limite du jour : dite en clair, rien n’est dit « rien trouvé »", async ({ page }) => {
+  await page.goto("/?limite=1#exposees");
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  await expect(page.getByText("Recherche incomplète")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ajouter une clé" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 page à vérifier vous-même" })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.locator('[data-onglet="donnees"]').click();
+  await expect(page.locator('[data-cle="naissance"]')).toContainText("Recherche incomplète");
+});
+
 test("ce n’est pas moi : écarté, puis remis", async ({ page }) => {
   await page.goto("/#exposees");
   await page.locator('[data-site="club-fictif.example"]').getByRole("button", { name: "Ce n’est pas moi" }).click();

@@ -46,9 +46,9 @@ function page(p: PageTrouvee, demande: Trouvaille | undefined, titre: "h3" | "h4
     <div class="section__tete"><${titre} class="ui-card__title">${esc(p.titre || p.hote)}</${titre}>
       ${p.nouvelle ? `<span class="ui-badge">Nouveau</span>` : ""}${demande ? `<span class="ui-badge ui-badge--outline">${esc(ETATS[demande.etat] ?? demande.etat)}</span>` : ""}</div>
     <p class="petit muet mono page__adresse">${esc(p.adresse)}</p>
-    <p class="page__montre">${p.montre.map((m) => `<span class="ui-badge ${SENSIBLES.includes(m) ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(m)}</span>`).join("")}${p.autre_numero ? `<span class="ui-badge ui-badge--destructive">Numéro inconnu</span>` : ""}</p>
+    <p class="page__montre">${p.montre.map((m) => `<span class="ui-badge ${SENSIBLES.includes(m) ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(m)}</span>`).join("")}${p.autre_numero ? `<span class="ui-badge ui-badge--destructive">Numéro inconnu</span>` : ""}${p.montre.length ? "" : `<span class="ui-badge ui-badge--outline">À vérifier</span>`}</p>
     ${p.extrait ? `<p class="petit">${esc(p.extrait)}</p>` : ""}
-    ${p.lue ? "" : `<p class="petit muet">Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur.</p>`}
+    ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}
     <div class="ligne-actions">${actions}${lienExterne(p.adresse, "Ouvrir la page")}
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-ecarter="${esc(p.adresse)}">Ce n’est pas moi</button></div></div>`;
 }
@@ -104,8 +104,15 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
   // Les nouvelles d'abord ; le cœur a déjà trié par gravité.
   const pages = [...(b?.pages ?? [])].sort((x, y) => Number(y.nouvelle) - Number(x.nouvelle));
   const graves = pages.filter(sensible);
-  const autres = pages.filter((p) => !sensible(p));
+  const citent = pages.filter((p) => !sensible(p) && p.montre.length);
+  const illisibles = pages.filter((p) => !p.montre.length);
   const cartes = parSite(graves, dem);
+  const suite = (id: string, l: PageTrouvee[], titre: string, aide: string) => {
+    if (!l.length) return "";
+    const c = parSite(l, dem);
+    return `<h2 id="${id}">${esc(titre)}</h2><p class="petit muet">${esc(aide)}</p><ul class="fiches">${c.slice(0, MONTREES).join("")}</ul>
+      ${c.length > MONTREES ? `<details class="replie"><summary>${esc(pluriel(c.length - MONTREES, "autre site", "autres sites"))}</summary><ul class="fiches">${c.slice(MONTREES).join("")}</ul></details>` : ""}`;
+  };
   const ecartees = v.ecartees.length + v.comptes_ecartes.length;
   return `${
     b
@@ -113,8 +120,9 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
       ${b.disparues.length ? `<p class="rappel">${I.enOrdre}<span>${esc(pluriel(b.disparues.length, "page que Reflet connaissait ne montre", "pages que Reflet connaissait ne montrent"))} plus rien de vous.</span></p>` : ""}
       ${cartes.length ? `<ul class="fiches">${cartes.slice(0, MONTREES).join("")}</ul>` : ""}
       ${cartes.length > MONTREES ? `<details class="replie"><summary>${esc(pluriel(cartes.length - MONTREES, "autre site", "autres sites"))}</summary><ul class="fiches">${cartes.slice(MONTREES).join("")}</ul></details>` : ""}
-      ${autres.length ? `<details class="replie"><summary>${esc(pluriel(autres.length, "page cite votre nom ou un pseudo", "pages citent votre nom ou un pseudo"))}, peut-être un homonyme</summary><ul class="fiches">${parSite(autres, dem).join("")}</ul></details>` : ""}
-      <p class="petit muet">${esc(pluriel(b.questions, "recherche", "recherches"))} le ${esc(dateLongue(b.le))}, ${esc(pluriel(b.ecartees, "page écartée", "pages écartées"))} (rien de votre profil dedans). Un moteur ne voit pas tout : les réseaux sociaux fermés et les annuaires lui échappent souvent.</p></section>`
+      ${suite("t-citent", citent, pluriel(citent.length, "page cite votre nom ou un pseudo", "pages citent votre nom ou un pseudo"), "Sans coordonnées. Ce peut être un homonyme.")}
+      ${suite("t-illisibles", illisibles, pluriel(illisibles.length, "page à vérifier vous-même", "pages à vérifier vous-même"), "Souvent des réseaux sociaux, fermés aux logiciels.")}
+      <p class="petit muet">${esc(pluriel(b.questions, "recherche", "recherches"))}${b.restantes ? ` (${esc(pluriel(b.restantes, "autre reste", "autres restent"))} à faire)` : ""} le ${esc(dateLongue(b.le))}, ${esc(pluriel(b.ecartees, "page écartée", "pages écartées"))} (rien de votre profil dedans). Un moteur ne voit pas tout : les réseaux sociaux fermés et les annuaires lui échappent souvent.</p></section>`
       : ""
   }
   ${
@@ -143,6 +151,7 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
 function badge(l: LigneDonnee): string {
   if (l.etat === "exposee") return `<span class="ui-badge ui-badge--destructive">Exposée</span>`;
   if (l.etat === "rien") return `<span class="ui-badge ui-badge--success">Rien trouvé</span>`;
+  if (l.etat === "partiel") return `<span class="ui-badge ui-badge--outline">Recherche incomplète</span>`;
   return `<span class="ui-badge ui-badge--outline">Pas encore cherchée</span>`;
 }
 
@@ -199,7 +208,7 @@ export async function afficher(main: HTMLElement, param = "") {
   const dem = new Map(vue.trouvailles.map((t) => [sansBarre(t.adresse), t]));
   const ouvertes = vue.trouvailles.filter(demandes.ouverte).length;
   const onglets: [Onglet, string, string][] = [
-    ["trouve", "#exposees", `Trouvé${veille.bilan ? ` (${veille.bilan.pages.filter(sensible).length})` : ""}`],
+    ["trouve", "#exposees", `Trouvé${veille.bilan ? ` (${veille.bilan.pages.length})` : ""}`],
     ["demandes", "#exposees/demandes", `Mes demandes${ouvertes ? ` (${ouvertes})` : ""}`],
     ["donnees", "#exposees/donnees", "Mes données"],
   ];

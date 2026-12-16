@@ -11,3 +11,4 @@ Statut : codée (2.3.0), demandée par l’utilisateur le 16 décembre 2026. Dé
 - Le premier lancement mène au profil.
 
 **Critères** : une seconde recherche ne marque « Nouveau » que les pages jamais vues (test du cœur) ; l’arrêt rend un bilan partiel ; Playwright et axe-core sur les trois onglets.
+- **2.3.1** : une recherche coupée par la limite du jour s’affiche « Recherche incomplète », jamais « Rien trouvé » ; la suivante reprend par les questions sans réponse. Les pages que Reflet ne peut pas lire sont listées « à vérifier ».

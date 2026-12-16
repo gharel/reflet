@@ -22,14 +22,20 @@ use crate::{Erreur, maintenant, site, telephones};
 
 const API: &str = "https://api.firecrawl.dev/v2/search";
 /// Plafond de requêtes par recherche : l'accès sans compte est limité par jour.
-pub const MAX_QUESTIONS: usize = 24;
+pub const MAX_QUESTIONS: usize = 30;
 const QUESTIONS_A_LA_FOIS: usize = 3;
 /// Avec une clé gratuite : 10 requêtes par minute.
 const PAUSE_AVEC_CLE: Duration = Duration::from_millis(6200);
 /// Plafond de pages lues par recherche.
-pub const MAX_PAGES: usize = 60;
+pub const MAX_PAGES: usize = 120;
 /// Pages connues relues quand le moteur ne les rend plus.
 const MAX_RELUES: usize = 40;
+/// Dit par le bilan quand le moteur refuse pour la journée.
+pub const LIMITE_DU_JOUR: &str = "La limite gratuite du jour est atteinte pour votre connexion.";
+/// Résultats demandés : davantage pour le nom seul, la question la plus large (10 coûtent 2 crédits).
+fn combien(question: &str) -> usize {
+    if question.matches('"').count() == 2 && question.ends_with('"') && question.contains(' ') { 30 } else { 10 }
+}
 const PAGES_A_LA_FOIS: usize = 6;
 const DELAI_PAGE: Duration = Duration::from_secs(12);
 const DELAI_PDF: Duration = Duration::from_secs(20);
@@ -65,6 +71,13 @@ pub struct Page {
 pub struct Bilan {
     pub pages: Vec<Page>,
     pub questions: usize,
+    /// Questions du profil que le moteur n'a encore jamais traitées (limite du jour).
+    pub restantes: usize,
+    /// Toutes les questions du profil, et celles qui ont eu une réponse cette fois.
+    #[serde(skip)]
+    pub attendues: Vec<String>,
+    #[serde(skip)]
+    pub posees: Vec<String>,
     /// Pages proposées par le moteur où rien du profil n'a été reconnu.
     pub ecartees: usize,
     /// Pages au-delà du plafond, jugées sur l'extrait du moteur.
@@ -76,11 +89,19 @@ pub struct Bilan {
     pub le: String,
 }
 
+/// Un annuaire ou une liste écrit souvent « Nom Prénom ».
+fn inverse(p: &Profil) -> Option<String> {
+    (!p.prenom.is_empty() && !p.nom.is_empty()).then(|| format!("{} {}", p.nom, p.prenom))
+}
+
 /// Questions tirées du profil, les plus parlantes d'abord.
 pub fn questions(p: &Profil) -> Vec<String> {
     let noms = noms(p);
     let mut v = Vec::new();
     for n in &noms {
+        v.push(format!("\"{n}\""));
+    }
+    if let Some(n) = inverse(p) {
         v.push(format!("\"{n}\""));
     }
     for t in &p.telephones {
@@ -97,6 +118,7 @@ pub fn questions(p: &Profil) -> Vec<String> {
             v.push(format!("\"{n}\" {}", p.commune));
         }
         v.push(format!("\"{n}\" (tél OR téléphone OR portable OR contact)"));
+        v.push(format!("\"{n}\" (site:facebook.com OR site:linkedin.com OR site:instagram.com)"));
         for ext in ["pdf", "xls"] {
             v.push(format!("\"{n}\" filetype:{ext}"));
         }
@@ -194,10 +216,13 @@ pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
         }
     };
     let mut tous = noms(p);
-    if !p.prenom.is_empty() && !p.nom.is_empty() {
-        tous.push(format!("{} {}", p.nom, p.prenom));
+    if let Some(n) = inverse(p) {
+        tous.push(n);
+        tous.push(format!("{}, {}", p.nom, p.prenom));
     }
-    let nomme = tous.iter().any(|n| contient(&t, &plier(n)));
+    // « Jean-Pierre » et « Jean Pierre » sont le même prénom.
+    let sans_trait = t.replace('-', " ");
+    let nomme = tous.iter().any(|n| contient(&sans_trait, &plier(n).replace('-', " ")));
     let mut numero = String::new();
     if nomme {
         noter("Nom", "nom".into());
@@ -292,10 +317,15 @@ fn echec(statut: u16) -> Echec {
     }
 }
 
-async fn interroger(client: &Client, cle: Option<&str>, question: &str) -> Result<Vec<Resultat>, Echec> {
+async fn interroger(
+    client: &Client,
+    cle: Option<&str>,
+    question: &str,
+    combien: usize,
+) -> Result<Vec<Resultat>, Echec> {
     let jeton = cle.map(|c| format!("Bearer {c}"));
     let entetes: Vec<(&str, &str)> = jeton.iter().map(|j| ("authorization", j.as_str())).collect();
-    let corps = serde_json::json!({ "query": question, "limit": 10, "country": "FR" });
+    let corps = serde_json::json!({ "query": question, "limit": combien, "country": "FR" });
     let r = client.post(SOURCE_RECHERCHE, API, &entetes, &corps).await.map_err(Echec::Autre)?;
     if r.statut != 200 {
         return Err(echec(r.statut));
@@ -305,7 +335,7 @@ async fn interroger(client: &Client, cle: Option<&str>, question: &str) -> Resul
 
 /// Vérifie la clé par une requête neutre, sans donnée du profil.
 pub async fn tester(client: &Client, cle: &str) -> Result<(), Erreur> {
-    match interroger(client, Some(cle), "Nouméa").await {
+    match interroger(client, Some(cle), "Nouméa", 10).await {
         Ok(_) => Ok(()),
         Err(Echec::CleRefusee) => Err(Erreur::Refus("Clé refusée par Firecrawl".into())),
         Err(Echec::Plafond) => Err(Erreur::Refus("Clé reconnue, mais son crédit du mois est épuisé".into())),
@@ -493,6 +523,19 @@ fn poids(p: &Page) -> usize {
         + if p.autre_numero { 4 } else { 0 }
 }
 
+/// Page trouvée par une question entre guillemets, mais que Reflet n'a pas pu lire (réseau social,
+/// accès refusé) : gardée à part, l'utilisateur la vérifie.
+fn a_verifier(p: &Profil, r: &Resultat, hote: String) -> Page {
+    let masquer = |s: &str| masquer_inconnus(p, &sans_markdown(&site::texte_brut(s))).0;
+    Page {
+        adresse: r.url.clone(),
+        hote,
+        titre: masquer(&r.title),
+        extrait: passage(p, &masquer(&r.description)),
+        ..Default::default()
+    }
+}
+
 /// Relit une page connue que le moteur n'a pas rendue ; `None` si elle ne montre plus rien.
 fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
     let mut n = ancienne.clone();
@@ -503,9 +546,9 @@ fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
             let r = reconnaitre(p, t);
             if r.montre.is_empty() {
                 // Jamais lue avec la donnée : le moteur l'avait vue, la page ne prouve rien.
-                return (!ancienne.dans_page).then_some(n);
+                return (!ancienne.dans_page && !ancienne.montre.is_empty()).then_some(n);
             }
-            if ancienne.dans_page {
+            if ancienne.dans_page || ancienne.montre.is_empty() {
                 (n.montre, n.cles, n.numero) = (r.montre, r.cles, r.numero);
             }
             n.lue = true;
@@ -527,13 +570,17 @@ pub async fn chercher(
     p: &Profil,
     cle: Option<&str>,
     connues: &[Page],
+    posees: &BTreeMap<String, String>,
     suivi: &Suivi,
 ) -> Result<Bilan, Erreur> {
-    let questions = questions(p);
+    let mut questions = questions(p);
     if questions.is_empty() {
         return Err(Erreur::Refus("Ajoutez d’abord votre nom ou une adresse à votre profil".into()));
     }
-    let mut bilan = Bilan { le: maintenant(), ..Default::default() };
+    let mut bilan = Bilan { le: maintenant(), attendues: questions.clone(), ..Default::default() };
+    // Les questions jamais traitées d'abord, puis les plus anciennes : si la limite du jour coupe la
+    // recherche, la suivante reprend là où celle-ci s'arrête.
+    questions.sort_by_key(|q| posees.get(q).cloned().unwrap_or_default());
     let mut trouves: BTreeMap<String, (usize, Resultat, String)> = BTreeMap::new();
     let mut echecs = 0;
     // D'abord sans compte ; la clé gratuite, s'il y en a une, ne sert qu'une fois le plafond atteint.
@@ -543,7 +590,8 @@ pub async fn chercher(
         let lot = if avec.is_some() { 1 } else { QUESTIONS_A_LA_FOIS };
         let fin = (i + lot).min(questions.len());
         suivi.avancer("recherche", i, questions.len(), None);
-        let envoi = futures::future::join_all(questions[i..fin].iter().map(|q| interroger(client, avec, q)));
+        let envoi =
+            futures::future::join_all(questions[i..fin].iter().map(|q| interroger(client, avec, q, combien(q))));
         let reponses = tokio::select! {
             biased;
             () = suivi.arret.attendre() => break,
@@ -554,6 +602,7 @@ pub async fn chercher(
             match r {
                 Ok(liste) if arret.is_none() => {
                     bilan.questions += 1;
+                    bilan.posees.push(questions[i].clone());
                     i += 1;
                     for r in liste {
                         let Some(hote) = hote_public(&r.url) else { continue };
@@ -578,15 +627,12 @@ pub async fn chercher(
                 let motif = match e {
                     Echec::CleRefusee => "Clé refusée par Firecrawl : vérifiez-la dans les Réglages.",
                     _ if cle.is_some() => "Le crédit gratuit de votre clé Firecrawl est épuisé ou son rythme dépassé.",
-                    _ => {
-                        "La limite gratuite du jour est atteinte : réessayez demain, ou ajoutez une clé Firecrawl gratuite dans les Réglages."
-                    }
+                    _ => LIMITE_DU_JOUR,
                 };
                 if bilan.questions == 0 {
                     return Err(Erreur::Refus(motif.into()));
                 }
-                bilan.avertissement =
-                    format!("{motif} Recherche incomplète : {} sur {}.", bilan.questions, questions.len());
+                bilan.avertissement = format!("{motif} {} recherches faites sur {}.", bilan.questions, questions.len());
                 break;
             }
             None => {}
@@ -633,12 +679,14 @@ pub async fn chercher(
                         }
                     }
                     let l = if lisible { lire_page(client, &r.url, &hote).await } else { Lecture::Illisible };
-                    (rang, assembler(p, &r, hote, l.texte()), None)
+                    let page = assembler(p, &r, hote.clone(), l.texte())
+                        .or_else(|| (lisible && l == Lecture::Illisible).then(|| a_verifier(p, &r, hote)));
+                    (rang, page, None)
                 }
                 Alire::Connue(x) => {
                     let l = if lisible { lire_page(client, &x.adresse, &x.hote).await } else { Lecture::Illisible };
                     let vue = revoir(p, &x, &l);
-                    let partie = vue.is_none().then_some(x.adresse);
+                    let partie = (vue.is_none() && !x.montre.is_empty()).then_some(x.adresse);
                     (rang, vue, partie)
                 }
             }
@@ -707,6 +755,33 @@ mod tests {
         );
         assert!(q.iter().all(|x| x.chars().count() <= 600 && x.split_whitespace().count() <= 75));
         assert!(questions(&Profil::default()).is_empty());
+    }
+
+    #[test]
+    fn nom_inverse_et_trait_d_union() {
+        assert!(questions(&profil()).contains(&"\"Exemple Marie\"".to_string()));
+        assert_eq!(
+            (combien("\"Marie Exemple\""), combien("\"Marie Exemple\" Nouméa"), combien("\"marie98\"")),
+            (30, 10, 10)
+        );
+        let p = Profil { prenom: "Jean-Paul".into(), nom: "Exemple".into(), ..Default::default() };
+        for t in ["Jean Paul EXEMPLE", "Exemple, Jean-Paul", "EXEMPLE Jean-Paul"] {
+            assert_eq!(reconnaitre(&p, t).montre, ["Nom"], "{t}");
+        }
+    }
+
+    #[test]
+    fn page_illisible_gardee_a_part() {
+        let r = Resultat {
+            title: "Profil".into(),
+            url: "https://reseau.example/x".into(),
+            description: "Tél 55 44 33".into(),
+        };
+        let x = a_verifier(&profil(), &r, "reseau.example".into());
+        assert!(x.montre.is_empty() && !x.lue && !sensible(&x) && x.extrait.contains("[numéro masqué]"));
+        let l = |t: &str| revoir(&profil(), &x, &Lecture::Texte(t.into()));
+        assert!(l("Rien ici").is_none());
+        assert_eq!(l("Marie Exemple").unwrap().montre, ["Nom"]);
     }
 
     #[test]

@@ -49,11 +49,11 @@ export interface PageTrouvee {
   adresse: string; hote: string; titre: string; extrait: string; montre: string[]; cles: string[];
   numero: string; autre_numero: boolean; lue: boolean; dans_page: boolean; nouvelle: boolean; vue_le: string;
 }
-export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; disparues: string[]; avertissement: string; le: string }
+export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; restantes: number; disparues: string[]; avertissement: string; le: string }
 export interface Compte { service: string; identifiant: string; adresse: string; vu_le: string; nouveau: boolean }
 export interface Resume {
   le: string; nouvelles_fuites: number; nouvelles_pages: number; nouveaux_comptes: number; demandes_disparues: number;
-  avertissements: string[]; arretee: boolean;
+  avertissements: string[]; arretee: boolean; limite: boolean;
 }
 export interface VeilleVue {
   questions: number; bilan: Bilan | null; ecartees: PageTrouvee[]; comptes: Compte[]; comptes_ecartes: Compte[];

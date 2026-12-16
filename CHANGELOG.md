@@ -2,6 +2,16 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.3.1 (16 décembre 2026)
+
+Une recherche plus complète.
+
+- **Limite du jour dite en clair** : quand le moteur gratuit s’arrête, l’écran affiche « Recherche incomplète » et n’écrit plus « Rien trouvé ». La vérification suivante reprend par les recherches qui restent, et les résultats s’additionnent.
+- **Plus de résultats** : 30 au lieu de 10 pour votre nom, « Nom Prénom » cherché comme « Prénom Nom », une recherche sur Facebook, LinkedIn et Instagram, et jusqu’à 120 pages lues au lieu de 60.
+- **Pages à vérifier** : une page trouvée mais que Reflet ne peut pas lire, souvent un réseau social, s’affiche au lieu d’être écartée en silence.
+- Les pages qui citent seulement votre nom ne sont plus repliées.
+- « Jean-Paul » et « Jean Paul » sont reconnus comme le même prénom.
+
 ## 2.3.0 (16 décembre 2026)
 
 Un clic, un bilan (specs 012 à 014, ADR 0007).

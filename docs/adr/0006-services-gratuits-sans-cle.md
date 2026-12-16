@@ -26,3 +26,14 @@ La recherche par adresse de Have I Been Pwned demande un abonnement ; Brave Sear
 - Firecrawl (États-Unis) reçoit le nom, les numéros, les adresses de courriel et les pseudos du profil. Ses pages ne disent ni s’il garde les recherches, ni combien de temps. L’écran le dit avant le clic.
 - Un service gratuit peut changer ou fermer : les recherches à la main restent disponibles.
 - Les limites de l’ADR 0005 ne changent pas : profil seul, rien d’enregistré, numéros inconnus masqués.
+
+## Complément (2.3.1, 16 décembre 2026)
+
+La limite du jour de Firecrawl compte des requêtes et des crédits, par adresse IP, sans chiffre publié. Elle a été atteinte le jour même de la publication. Reflet le dit à l’écran et reprend la fois suivante par les questions restantes.
+
+Deux autres moteurs répondent sans clé, essayés avec un nom neutre :
+
+| Service | Constat | Retenu |
+|---|---|---|
+| Exa | 30 résultats par question, pertinents. Sa politique demande de ne pas saisir de données personnelles dans les recherches, et dit s’en servir pour entraîner ses modèles. | non |
+| Parallel | 10 résultats par question. Garde les données « aussi longtemps que nécessaire » hors offre européenne. Recevrait le nom et les numéros du profil. | à décider par l’utilisateur |

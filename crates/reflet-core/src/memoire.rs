@@ -23,6 +23,8 @@ pub struct Resume {
     pub demandes_disparues: usize,
     pub avertissements: Vec<String>,
     pub arretee: bool,
+    /// Le moteur a refusé : limite du jour atteinte.
+    pub limite: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -31,6 +33,8 @@ pub struct Memoire {
     pub bilan: Option<Bilan>,
     /// Clé d'une page ou d'un compte → date où il a été vu la première fois.
     pub connues: BTreeMap<String, String>,
+    /// Question → date de sa dernière réponse : la recherche suivante reprend par les autres.
+    pub posees: BTreeMap<String, String>,
     /// « Ce n'est pas moi ».
     pub ecartees: BTreeSet<String>,
     pub comptes: Vec<Compte>,
@@ -80,6 +84,11 @@ impl Memoire {
             }
             (p.vue_le, p.nouvelle) = self.dater(cle_page(&p.adresse), &bilan.le, premiere);
         }
+        self.posees.retain(|q, _| bilan.attendues.contains(q));
+        for q in std::mem::take(&mut bilan.posees) {
+            self.posees.insert(q, bilan.le.clone());
+        }
+        bilan.restantes = bilan.attendues.iter().filter(|q| !self.posees.contains_key(*q)).count();
         let n = bilan.pages.iter().filter(|p| p.nouvelle && sensible(p) && !self.ecartee(&p.adresse)).count();
         self.bilan = Some(bilan);
         n
@@ -116,6 +125,7 @@ impl Memoire {
             || avant.telephones.iter().any(|t| !apres.telephones.contains(t))
         {
             self.bilan = None;
+            self.posees.clear();
             self.derniere = None;
         }
         self.comptes.retain(|c| apres.pseudos.contains(&c.identifiant) || apres.courriels.contains(&c.identifiant));
@@ -142,6 +152,21 @@ mod tests {
         assert_eq!((p[0].vue_le.as_str(), p[0].nouvelle), ("2026-12-01", false));
         assert!(p[1].nouvelle);
         assert_eq!(m.retenir(bilan("2026-12-15", &["https://b.example/"])), 0);
+    }
+
+    #[test]
+    fn reprise_apres_la_limite() {
+        let mut m = Memoire::default();
+        let b = |le: &str, posees: &[&str]| Bilan {
+            attendues: ["a", "b", "c"].map(String::from).to_vec(),
+            posees: posees.iter().map(|x| x.to_string()).collect(),
+            ..bilan(le, &[])
+        };
+        m.retenir(b("2026-12-16", &["a"]));
+        assert_eq!(m.bilan.as_ref().unwrap().restantes, 2);
+        m.retenir(b("2026-12-17", &["b", "c"]));
+        assert_eq!(m.bilan.as_ref().unwrap().restantes, 0);
+        assert_eq!(m.posees["a"], "2026-12-16");
     }
 
     #[test]

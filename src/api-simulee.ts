@@ -33,7 +33,7 @@ const pagesVues = () => (bilan?.pages ?? []).filter((p) => !ecartees.has(p.adres
 function lignes(): T.LigneDonnee[] {
   const l = (cle: string, genre: string, libelle: string, valeur: string, nature = "", fuite = 0): T.LigneDonnee => {
     const pages = pagesVues().filter((p) => p.cles.includes(cle)).length;
-    return { cle, genre, libelle, valeur, nature, pages, fuites: fuite, etat: pages || fuite ? "exposee" : bilan ? "rien" : "", le: !pages && !fuite && bilan ? bilan.le : "" };
+    return { cle, genre, libelle, valeur, nature, pages, fuites: fuite, etat: pages || fuite ? "exposee" : bilan ? (bilan.restantes ? "partiel" : "rien") : "", le: !pages && !fuite && bilan ? bilan.le : "" };
   };
   const natures: Record<string, string> = { errone: "Numéro erroné associé à mon nom", ancien: "Ancien numéro", mien: "Le mien" };
   return [
@@ -117,15 +117,16 @@ const pagesConnues = [
   pageDe({ adresse: "https://annonces-fictives.example/velo-123", titre: "Vélo de ville, Nouméa", extrait: "Contacter Marie Exemple au 12 34 56 ou par courriel.", montre: ["Nom", "Numéro de téléphone", "Adresse de courriel"], cles: ["nom", "tel:+687123456", "courriel:marie@exemple.nc"], numero: "+687 12 34 56" }),
   pageDe({ adresse: "https://annonces-fictives.example/table-456", titre: "Table en bois, Nouméa", extrait: "Marie Exemple, 12 34 56, après 17 h.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56" }),
   pageDe({ adresse: "https://reseau-fictif.example/marie98", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], lue: false, dans_page: false }),
+  pageDe({ adresse: "https://photos-fictives.example/p/123", titre: "Photo partagée", extrait: "", lue: false, dans_page: false }),
 ];
 const pageNouvelle = pageDe({ adresse: "https://association-fictive.example/ag-2026.pdf", titre: "Compte rendu d’assemblée (PDF)", extrait: "Présents : Marie Exemple, 12 34 56, et 14 membres.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56", nouvelle: true, vue_le: jour(0) });
-const bilanDe = (pages: T.PageTrouvee[], le: string): T.Bilan => ({ questions: 18, ecartees: 41, non_lues: 0, disparues: [], avertissement: "", le, pages });
+const bilanDe = (pages: T.PageTrouvee[], le: string): T.Bilan => ({ questions: 18, restantes: 0, ecartees: 41, non_lues: 0, disparues: [], avertissement: "", le, pages });
 let bilan: T.Bilan | null = vierge ? null : bilanDe(pagesConnues, `${jour(-7)}T09:12:00`);
 let comptes: T.Compte[] = vierge ? [] : [
   { service: "GitHub", identifiant: "marie_ex", adresse: "https://github.com/marie_ex", vu_le: jour(-7), nouveau: false },
   { service: "Lichess", identifiant: "marie_ex", adresse: "https://lichess.org/@/marie_ex", vu_le: jour(-7), nouveau: false },
 ];
-let derniere: T.Resume | null = vierge ? null : { le: `${jour(-7)}T09:12:00`, nouvelles_fuites: 0, nouvelles_pages: 0, nouveaux_comptes: 0, demandes_disparues: 0, avertissements: [], arretee: false };
+let derniere: T.Resume | null = vierge ? null : { le: `${jour(-7)}T09:12:00`, nouvelles_fuites: 0, nouvelles_pages: 0, nouveaux_comptes: 0, demandes_disparues: 0, avertissements: [], arretee: false, limite: false };
 let suiveur: (p: T.Progression) => void = () => {};
 let arretDemande = false;
 let hebdo = false;
@@ -348,7 +349,10 @@ export const api: Api = {
       const t1 = trouvailles.find((t) => t.id === "t1");
       if (t1) Object.assign(t1, { releve: "disparue", releve_le: le });
     }
-    derniere = { le, nouvelles_fuites: 0, nouvelles_pages: premiere ? 0 : 1, nouveaux_comptes: 0, demandes_disparues: arretDemande ? 0 : 1, avertissements: [], arretee: arretDemande };
+    // « ?limite=1 » : le moteur refuse en cours de route.
+    const limite = new URLSearchParams(location.search).get("limite") === "1";
+    if (limite) Object.assign(bilan, { questions: 5, restantes: 13 });
+    derniere = { le, nouvelles_fuites: 0, nouvelles_pages: premiere ? 0 : 1, nouveaux_comptes: 0, demandes_disparues: arretDemande ? 0 : 1, avertissements: [], arretee: arretDemande, limite };
     return structuredClone(derniere);
   },
   demandeRelire: async (id) => {

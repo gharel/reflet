@@ -407,7 +407,8 @@ fn lignes(d: &Donnees) -> Vec<LigneDonnee> {
         let (etat, le) = if pages > 0 || fuites > 0 {
             ("exposee".to_string(), String::new())
         } else if let Some(b) = &d.memoire.bilan {
-            ("rien".to_string(), b.le.clone())
+            // Une recherche coupée par la limite du jour ne permet pas de dire « rien ».
+            (if b.restantes > 0 { "partiel" } else { "rien" }.to_string(), b.le.clone())
         } else {
             // État noté à la main avant la 2.3.
             let e = d.exposition.get(&cle).cloned().unwrap_or_default();
@@ -671,15 +672,20 @@ async fn tout_verifier_avec(s: &Service, suivi: &Suivi) -> R<Resume> {
     }
     if !suivi.arret.demande() {
         let connues = s.lire(|d| d.memoire.bilan.as_ref().map(|b| b.pages.clone()).unwrap_or_default())?;
+        let posees = s.lire(|d| d.memoire.posees.clone())?;
         let cle = stockage::lire_cle_firecrawl();
-        match veille::chercher(&s.client, &profil, cle.as_deref(), &connues, suivi).await {
+        match veille::chercher(&s.client, &profil, cle.as_deref(), &connues, &posees, suivi).await {
             Ok(b) => {
+                r.limite = b.avertissement.starts_with(veille::LIMITE_DU_JOUR);
                 if !b.avertissement.is_empty() {
                     r.avertissements.push(b.avertissement.clone());
                 }
                 r.nouvelles_pages = s.ecrire(|d| Ok(d.memoire.retenir(b)))?;
             }
-            Err(e) => r.avertissements.push(format!("Recherche : {e}")),
+            Err(e) => {
+                r.limite = matches!(&e, reflet_core::Erreur::Refus(m) if m == veille::LIMITE_DU_JOUR);
+                r.avertissements.push(format!("Recherche : {e}"));
+            }
         }
     }
     if !suivi.arret.demande() {

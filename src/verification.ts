@@ -55,7 +55,12 @@ function suivi(): string {
 function repos(derniere: Resume | null): string {
   if (echecDernier) return `<p class="rappel">${I.aSurveiller}<span>${esc(echecDernier)}</span></p>`;
   if (!derniere) return `<p class="petit">Reflet cherche vos données dans les fuites connues et sur le web, lit chaque page trouvée et vous dit ce qu’elle montre de vous. Comptez une à deux minutes.</p>`;
-  return `<p class="petit">${derniere.arretee ? "Arrêtée avant la fin" : "Terminée"} le ${esc(dateHeure(derniere.le))} : ${esc(phraseResume(derniere))}.</p>
+  const limite = derniere.limite
+    ? `<div class="ui-alert" role="note">${I.aSurveiller}<div><p class="ui-alert__title">Recherche incomplète</p>
+      <p class="ui-alert__description">Le moteur gratuit a atteint sa limite du jour pour votre connexion. Reflet garde ce qui est trouvé et reprendra par les recherches qui restent : relancez demain. Pour continuer tout de suite, ajoutez une clé Firecrawl gratuite, sans carte bancaire.</p>
+      <p><a class="ui-btn ui-btn--outline ui-btn--sm" href="#reglages">${I.cle}Ajouter une clé</a></p></div></div>`
+    : "";
+  return `${limite}<p class="petit">${derniere.arretee ? "Arrêtée avant la fin" : "Terminée"} le ${esc(dateHeure(derniere.le))} : ${esc(phraseResume(derniere))}.</p>
     ${derniere.avertissements.length ? `<details class="replie"><summary>${esc(pluriel(derniere.avertissements.length, "source incomplète", "sources incomplètes"))}</summary><ul class="liste petit">${derniere.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></details>` : ""}`;
 }
 
