@@ -110,7 +110,7 @@ const recherches: T.Recherche[] = [
 const vierge = new URLSearchParams(location.search).get("vierge") === "1";
 const pageDe = (p: Partial<T.PageTrouvee>): T.PageTrouvee => ({
   adresse: "", hote: new URL(p.adresse ?? "https://x.example").hostname, titre: "", extrait: "", montre: [], cles: [], numero: "",
-  autre_numero: false, lue: true, dans_page: true, nouvelle: false, vue_le: jour(-7), ...p,
+  autre_numero: false, lue: true, dans_page: true, nouvelle: false, pdf: (p.adresse ?? "").endsWith(".pdf"), vue_le: jour(-7), ...p,
 });
 const pagesConnues = [
   pageDe({ adresse: "https://club-fictif.example/contacts", titre: "Contacts du club fictif", extrait: "Marie Exemple, trésorière, 98 76 54.", montre: ["Nom", "Numéro erroné"], cles: ["nom", "tel:+687987654"], numero: "+687 98 76 54" }),

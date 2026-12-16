@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::exposition::noms;
 use crate::moi::Profil;
-use crate::reseau::{Autorisation, Client, SOURCE_PAGE, SOURCE_RECHERCHE};
+use crate::reseau::{Autorisation, Client, SOURCE_PAGE, SOURCE_RECHERCHE, adresse_pdf};
 use crate::suivi::Suivi;
 use crate::{Erreur, maintenant, site, telephones};
 
@@ -27,7 +27,7 @@ const QUESTIONS_A_LA_FOIS: usize = 3;
 /// Avec une clé gratuite : 10 requêtes par minute.
 const PAUSE_AVEC_CLE: Duration = Duration::from_millis(6200);
 /// Plafond de pages lues par recherche.
-pub const MAX_PAGES: usize = 200;
+pub const MAX_PAGES: usize = 300;
 /// Pages connues relues quand le moteur ne les rend plus.
 const MAX_RELUES: usize = 40;
 /// Dit par le bilan quand le moteur refuse pour la journée.
@@ -35,11 +35,17 @@ pub const LIMITE_DU_JOUR: &str = "La limite gratuite du jour est atteinte pour v
 /// Résultats demandés (10 coûtent 2 crédits) : davantage avec une clé, ou pour le nom seul, la
 /// question la plus large.
 fn combien(question: &str, cle: bool) -> usize {
+    let question = question.strip_suffix(PDF).unwrap_or(question);
     if cle || question.matches('"').count() == 2 && question.ends_with('"') && question.contains(' ') { 30 } else { 10 }
 }
 const PAGES_A_LA_FOIS: usize = 10;
 const DELAI_PAGE: Duration = Duration::from_secs(12);
-const DELAI_PDF: Duration = Duration::from_secs(20);
+const DELAI_PDF: Duration = Duration::from_secs(60);
+/// Fin d'une question limitée aux PDF : remplacée à l'envoi par le filtre du moteur.
+const PDF: &str = " filetype:pdf";
+/// PDF liés depuis les pages qui citent le profil : par page, et en tout.
+const LIES_PAR_PAGE: usize = 8;
+const MAX_LIES: usize = 60;
 
 /// Une page trouvée et ce qu'elle montre du profil.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -61,6 +67,8 @@ pub struct Page {
     pub lue: bool,
     /// Les données figurent dans le texte lu, pas seulement dans l'extrait du moteur.
     pub dans_page: bool,
+    /// Document PDF.
+    pub pdf: bool,
     /// Jamais vue par une recherche précédente.
     pub nouvelle: bool,
     /// Date où elle a été vue la première fois.
@@ -105,6 +113,16 @@ pub fn questions(p: &Profil) -> Vec<String> {
     if let Some(n) = inverse(p) {
         v.push(format!("\"{n}\""));
     }
+    // Comptes rendus, programmes, listes officielles : beaucoup ne sont qu'en PDF.
+    let du_nom: Vec<String> = noms.iter().cloned().chain(inverse(p)).collect();
+    for n in du_nom.iter().chain(&p.pseudos) {
+        v.push(format!("\"{n}\"{PDF}"));
+    }
+    if !p.commune.is_empty() {
+        for n in &noms {
+            v.push(format!("\"{n}\" {}{PDF}", p.commune));
+        }
+    }
     for t in &p.telephones {
         let ou = telephones::ecritures(&t.numero).iter().map(|e| format!("\"{e}\"")).collect::<Vec<_>>().join(" OR ");
         for n in &noms {
@@ -120,9 +138,7 @@ pub fn questions(p: &Profil) -> Vec<String> {
         }
         v.push(format!("\"{n}\" (tél OR téléphone OR portable OR contact)"));
         v.push(format!("\"{n}\" (site:facebook.com OR site:linkedin.com OR site:instagram.com)"));
-        for ext in ["pdf", "xls"] {
-            v.push(format!("\"{n}\" filetype:{ext}"));
-        }
+        v.push(format!("\"{n}\" filetype:xls"));
     }
     for s in &p.pseudos {
         v.push(format!("\"{s}\""));
@@ -326,8 +342,17 @@ async fn interroger(
 ) -> Result<Vec<Resultat>, Echec> {
     let jeton = cle.map(|c| format!("Bearer {c}"));
     let entetes: Vec<(&str, &str)> = jeton.iter().map(|j| ("authorization", j.as_str())).collect();
-    let corps = serde_json::json!({ "query": question, "limit": combien, "country": "FR" });
-    let r = client.post(SOURCE_RECHERCHE, API, &entetes, &corps).await.map_err(Echec::Autre)?;
+    let mut corps = serde_json::json!({ "query": question, "limit": combien, "country": "FR" });
+    if let Some(q) = question.strip_suffix(PDF) {
+        corps["query"] = q.into();
+        corps["categories"] = serde_json::json!(["pdf"]);
+    }
+    let mut r = client.post(SOURCE_RECHERCHE, API, &entetes, &corps).await.map_err(Echec::Autre)?;
+    if r.statut == 400 && question.ends_with(PDF) {
+        // Filtre retiré par le moteur un jour : la question part avec l'opérateur habituel.
+        let corps = serde_json::json!({ "query": question, "limit": combien, "country": "FR" });
+        r = client.post(SOURCE_RECHERCHE, API, &entetes, &corps).await.map_err(Echec::Autre)?;
+    }
     if r.statut != 200 {
         return Err(echec(r.statut));
     }
@@ -418,27 +443,110 @@ async fn texte_pdf(octets: Vec<u8>) -> Option<String> {
     let tache = tokio::task::spawn_blocking(move || pdf_extract::extract_text_from_mem(&octets).ok());
     let t = tokio::time::timeout(DELAI_PDF, tache).await.ok()?.ok()??;
     // Un PDF fait d'images n'a pas de texte.
-    (!t.trim().is_empty()).then(|| t.chars().take(2_000_000).collect())
+    (!t.trim().is_empty()).then(|| defaire_ligatures(&t))
+}
+
+/// Les PDF collent souvent deux lettres en un signe (« ﬁ »), posent l'accent à part ou coupent les mots.
+fn defaire_ligatures(t: &str) -> String {
+    let mut s = String::with_capacity(t.len());
+    for c in t.chars().take(4_000_000) {
+        match c {
+            '\u{fb00}' => s.push_str("ff"),
+            '\u{fb01}' => s.push_str("fi"),
+            '\u{fb02}' => s.push_str("fl"),
+            '\u{fb03}' => s.push_str("ffi"),
+            '\u{fb04}' => s.push_str("ffl"),
+            '\u{ad}' | '\u{200b}' | '\u{300}'..='\u{36f}' => {}
+            c => s.push(c),
+        }
+    }
+    s
+}
+
+/// PDF du même site vers lesquels une page pointe.
+fn pdf_lies(html: &str, adresse: &str, hote: &str) -> Vec<String> {
+    let (Ok(re), Ok(base)) =
+        (Regex::new(r#"(?i)href\s*=\s*["']([^"']+\.pdf(?:[?#][^"']*)?)["']"#), url::Url::parse(adresse))
+    else {
+        return Vec::new();
+    };
+    let nu = |h: &str| h.strip_prefix("www.").unwrap_or(h).to_string();
+    let mut v: Vec<String> = Vec::new();
+    for c in re.captures_iter(html) {
+        let Ok(mut u) = base.join(&c[1].replace("&amp;", "&")) else { continue };
+        u.set_fragment(None);
+        let a = u.to_string();
+        if hote_public(&a).is_some_and(|h| nu(&h) == nu(hote)) && !v.contains(&a) {
+            v.push(a);
+        }
+        if v.len() >= LIES_PAR_PAGE {
+            break;
+        }
+    }
+    v
+}
+
+/// Prénom et nom figurent dans le texte à peu de distance : colonnes d'un tableau, second prénom.
+fn noms_proches(p: &Profil, texte: &str) -> bool {
+    const ECART: usize = 60;
+    if p.prenom.is_empty() || p.nom.is_empty() {
+        return false;
+    }
+    let t = plier(texte).replace('-', " ");
+    let places = |quoi: &str| {
+        let q = plier(quoi).replace('-', " ");
+        t.match_indices(q.as_str())
+            .filter(|(i, m)| {
+                !t[..*i].chars().next_back().is_some_and(char::is_alphanumeric)
+                    && !t[i + m.len()..].chars().next().is_some_and(char::is_alphanumeric)
+            })
+            .map(|(i, _)| i)
+            .collect::<Vec<_>>()
+    };
+    let b = places(&p.nom);
+    places(&p.prenom).iter().any(|i| b.iter().any(|j| i.abs_diff(*j) <= ECART))
+}
+
+/// Une page lue, si c'est un PDF, et les PDF vers lesquels elle pointe.
+struct Lue {
+    lecture: Lecture,
+    pdf: bool,
+    lies: Vec<String>,
 }
 
 pub async fn lire_page(client: &Client, adresse: &str, hote: &str) -> Lecture {
+    lire(client, adresse, hote).await.lecture
+}
+
+async fn lire(client: &Client, adresse: &str, hote: &str) -> Lue {
+    let mut lue = Lue { lecture: Lecture::Illisible, pdf: adresse_pdf(adresse), lies: Vec::new() };
     let nu = hote.strip_prefix("www.").unwrap_or(hote).to_string();
     let autorisation = Autorisation::avec([hote.to_string(), format!("www.{nu}"), nu]);
     let entetes = [("accept", "text/html,text/plain,application/pdf")];
     let lecture = client.get(SOURCE_PAGE, adresse, &entetes, &autorisation);
-    let Ok(Ok(r)) = tokio::time::timeout(DELAI_PAGE, lecture).await else { return Lecture::Illisible };
+    let delai = if lue.pdf { DELAI_PDF } else { DELAI_PAGE };
+    let Ok(Ok(r)) = tokio::time::timeout(delai, lecture).await else { return lue };
     let texte = match r.statut {
-        404 | 410 => return Lecture::Absente,
+        404 | 410 => {
+            lue.lecture = Lecture::Absente;
+            return lue;
+        }
         200 => match r.pdf {
-            Some(octets) => texte_pdf(octets).await,
-            None => r
-                .entete("content-type")
-                .is_none_or(|t| t.starts_with("text/") || t.contains("html"))
-                .then(|| site::texte_brut(&r.corps)),
+            Some(octets) => {
+                lue.pdf = true;
+                texte_pdf(octets).await
+            }
+            None => r.entete("content-type").is_none_or(|t| t.starts_with("text/") || t.contains("html")).then(|| {
+                lue.lies = pdf_lies(&r.corps, &r.adresse_finale, hote);
+                site::texte_brut(&r.corps)
+            }),
         },
         _ => None,
     };
-    texte.map_or(Lecture::Illisible, Lecture::Texte)
+    if let Some(t) = texte {
+        lue.lecture = Lecture::Texte(t);
+    }
+    lue
 }
 
 /// Clé d'une page : sans protocole, « www. », ancre ni barre finale.
@@ -537,6 +645,29 @@ fn a_verifier(p: &Profil, r: &Resultat, hote: String) -> Page {
     }
 }
 
+/// PDF scanné : presque pas de texte, le nom peut figurer dans l'image.
+fn scanne(texte: &str) -> bool {
+    texte.chars().filter(|c| c.is_alphanumeric()).count() < 400
+}
+
+/// Ce que Reflet garde d'une page proposée par le moteur ou liée depuis une autre.
+fn retenir(p: &Profil, r: &Resultat, hote: String, lue: &Lue, proposee: bool) -> Option<Page> {
+    let mut page = assembler(p, r, hote.clone(), lue.lecture.texte()).or_else(|| match &lue.lecture {
+        Lecture::Illisible => proposee.then(|| a_verifier(p, r, hote)),
+        Lecture::Texte(t) if lue.pdf && noms_proches(p, t) => Some(Page { lue: true, ..a_verifier(p, r, hote) }),
+        Lecture::Texte(t) if lue.pdf && proposee && scanne(t) => Some(a_verifier(p, r, hote)),
+        _ => None,
+    })?;
+    page.pdf = lue.pdf;
+    Some(page)
+}
+
+/// Nom de fichier lisible, pour un PDF dont le moteur ne donne pas le titre.
+fn nom_de_fichier(adresse: &str) -> String {
+    let nom = adresse.split(['?', '#']).next().unwrap_or_default().rsplit('/').next().unwrap_or_default();
+    nom.replace("%20", " ").replace(['_', '+'], " ")
+}
+
 /// Relit une page connue que le moteur n'a pas rendue ; `None` si elle ne montre plus rien.
 fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
     let mut n = ancienne.clone();
@@ -547,7 +678,8 @@ fn revoir(p: &Profil, ancienne: &Page, l: &Lecture) -> Option<Page> {
             let r = reconnaitre(p, t);
             if r.montre.is_empty() {
                 // Jamais lue avec la donnée : le moteur l'avait vue, la page ne prouve rien.
-                return (!ancienne.dans_page && !ancienne.montre.is_empty()).then_some(n);
+                // Un PDF « à vérifier » le reste.
+                return (!ancienne.dans_page && (ancienne.pdf || !ancienne.montre.is_empty())).then_some(n);
             }
             if ancienne.dans_page || ancienne.montre.is_empty() {
                 (n.montre, n.cles, n.numero) = (r.montre, r.cles, r.numero);
@@ -660,6 +792,8 @@ pub async fn chercher(
         .filter(|x| !est_renvoi(&x.adresse) && !trouves.contains_key(&cle_page(&x.adresse)))
         .cloned()
         .collect();
+    let deja: std::collections::HashSet<String> =
+        trouves.keys().cloned().chain(connues.iter().map(|x| cle_page(&x.adresse))).collect();
     let mut liste: Vec<_> = trouves.into_values().collect();
     liste.sort_by_key(|(rang, ..)| *rang);
     bilan.non_lues = liste.len().saturating_sub(MAX_PAGES);
@@ -680,35 +814,70 @@ pub async fn chercher(
                             None => lisible = false,
                         }
                     }
-                    let l = if lisible { lire_page(client, &r.url, &hote).await } else { Lecture::Illisible };
-                    let page = assembler(p, &r, hote.clone(), l.texte())
-                        .or_else(|| (lisible && l == Lecture::Illisible).then(|| a_verifier(p, &r, hote)));
-                    (rang, page, None)
+                    let lue = if lisible {
+                        lire(client, &r.url, &hote).await
+                    } else {
+                        Lue { lecture: Lecture::Illisible, pdf: adresse_pdf(&r.url), lies: Vec::new() }
+                    };
+                    let page = retenir(p, &r, hote, &lue, lisible);
+                    // Seule une page où le profil figure vraiment mène à ses documents.
+                    let lies = if page.as_ref().is_some_and(|x| x.dans_page) { lue.lies } else { Vec::new() };
+                    (rang, page, None, lies)
                 }
                 Alire::Connue(x) => {
                     let l = if lisible { lire_page(client, &x.adresse, &x.hote).await } else { Lecture::Illisible };
                     let vue = revoir(p, &x, &l);
                     let partie = (vue.is_none() && !x.montre.is_empty()).then_some(x.adresse);
-                    (rang, vue, partie)
+                    (rang, vue, partie, Vec::new())
                 }
             }
         })
         .buffer_unordered(PAGES_A_LA_FOIS);
     let mut pages: Vec<(usize, Page)> = Vec::new();
     let mut fait = 0;
+    let mut lies: Vec<String> = Vec::new();
     loop {
         let suivant = tokio::select! {
             biased;
             () = suivi.arret.attendre() => break,
             x = flux.next() => x,
         };
-        let Some((rang, page, partie)) = suivant else { break };
+        let Some((rang, page, partie, documents)) = suivant else { break };
         fait += 1;
+        lies.extend(documents);
         suivi.avancer("lecture", fait, total, page.clone().filter(sensible));
         match (page, partie) {
             (Some(x), _) => pages.push((rang, x)),
             (None, Some(a)) => bilan.disparues.push(a),
             (None, None) => bilan.ecartees += 1,
+        }
+    }
+    drop(flux);
+    // Les PDF liés depuis une page qui cite le profil : gardés seulement si le profil y figure.
+    lies.retain(|a| !deja.contains(&cle_page(a)));
+    let mut vus = std::collections::HashSet::new();
+    lies.retain(|a| vus.insert(cle_page(a)));
+    lies.truncate(MAX_LIES);
+    let total = total + lies.len();
+    let mut flux = futures::stream::iter(lies)
+        .map(|url| async move {
+            let hote = hote_public(&url)?;
+            let lue = lire(client, &url, &hote).await;
+            let r = Resultat { title: nom_de_fichier(&url), url, description: String::new() };
+            retenir(p, &r, hote, &lue, false).filter(|x| x.lue)
+        })
+        .buffer_unordered(PAGES_A_LA_FOIS);
+    loop {
+        let suivant = tokio::select! {
+            biased;
+            () = suivi.arret.attendre() => break,
+            x = flux.next() => x,
+        };
+        let Some(page) = suivant else { break };
+        fait += 1;
+        suivi.avancer("lecture", fait, total, page.clone().filter(sensible));
+        if let Some(x) = page {
+            pages.push((usize::MAX, x));
         }
     }
     pages.sort_by_key(|(rang, _)| *rang);
@@ -872,6 +1041,41 @@ mod tests {
     #[tokio::test]
     async fn pdf_abime_illisible() {
         assert!(texte_pdf(b"%PDF-1.4 nimporte quoi".to_vec()).await.is_none());
+    }
+
+    #[test]
+    fn pdf_cherches_et_gardes() {
+        let p = profil();
+        let q = questions(&p);
+        for x in ["\"Marie Exemple\" filetype:pdf", "\"Exemple Marie\" filetype:pdf", "\"marie98\" filetype:pdf"] {
+            assert!(q.iter().any(|y| y == x), "{x}");
+        }
+        assert_eq!(combien("\"Marie Exemple\" filetype:pdf", false), 30);
+
+        let r = Resultat { url: "https://x.example/l.pdf".into(), title: "Liste".into(), ..Default::default() };
+        let garde = |t: Lecture, proposee| {
+            let lue = Lue { lecture: t, pdf: true, lies: Vec::new() };
+            retenir(&p, &r, "x.example".into(), &lue, proposee)
+        };
+        let texte = |t: &str| Lecture::Texte(format!("{t} {}", "mot ".repeat(300)));
+        assert!(garde(texte("Présents : EXEMPLE Marie"), true).is_some_and(|x| x.pdf && x.montre == ["Nom"]));
+        // Colonnes éloignées, scan sans texte : à vérifier ; document lu sans le nom : écarté.
+        assert!(garde(texte("Marie, née à Nouméa, Exemple"), true).is_some_and(|x| x.lue && x.montre.is_empty()));
+        assert!(garde(Lecture::Texte("Page 1".into()), true).is_some_and(|x| !x.lue && x.montre.is_empty()));
+        assert!(garde(Lecture::Texte("Page 1".into()), false).is_none());
+        assert!(garde(texte("Rien ici"), true).is_none());
+        assert_eq!(defaire_ligatures("o\u{fb03}ce Andre\u{301} cou\u{ad}pe"), "office Andre coupe");
+    }
+
+    #[test]
+    fn pdf_lies_du_meme_site() {
+        let html = r#"<a href="/doc/ag.pdf#page=2">x</a><a href='https://www.x.example/b.PDF?v=1&amp;w=2'>y</a>
+            <a href="/doc/ag.pdf">z</a><a href="https://autre.example/c.pdf">a</a><a href="/page">b</a>"#;
+        assert_eq!(
+            pdf_lies(html, "https://x.example/actu/", "x.example"),
+            ["https://x.example/doc/ag.pdf", "https://www.x.example/b.PDF?v=1&w=2"]
+        );
+        assert_eq!(nom_de_fichier("https://x.example/a/Compte_rendu%202026.pdf?x=1"), "Compte rendu 2026.pdf");
     }
 
     #[test]

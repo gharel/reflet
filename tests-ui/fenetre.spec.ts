@@ -217,6 +217,19 @@ test("résultats par domaine : sous-domaines réunis, dépliage gardé", async (
   await expect(page.locator("[data-page]:visible")).toHaveCount(0);
 });
 
+test("PDF seulement : les documents à part", async ({ page }) => {
+  await page.goto("/#exposees");
+  await page.getByRole("button", { name: "Tout vérifier" }).click();
+  const bouton = page.getByRole("button", { name: "PDF seulement (1)" });
+  await bouton.click();
+  await expect(bouton).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-site]")).toHaveCount(1);
+  await expect(page.locator("[data-page]").getByText("PDF", { exact: true })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await bouton.click();
+  await expect(page.locator('[data-site="club-fictif.example"]')).toBeVisible();
+});
+
 test("ce n’est pas moi : écarté, puis remis", async ({ page }) => {
   await page.goto("/#exposees");
   await page.locator('[data-site="club-fictif.example"]').getByRole("button", { name: "Ce n’est pas moi" }).click();

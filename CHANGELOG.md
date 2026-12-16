@@ -2,6 +2,13 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.3.3 (16 décembre 2026)
+
+- **Plus de PDF** : Reflet les cherche à part, avec « Prénom Nom », « Nom Prénom », vos pseudos et votre commune, et ouvre ceux vers lesquels pointe une page qui vous cite.
+- **PDF lourds** : lus jusqu’à 60 Mo au lieu de 12, avec une minute pour les télécharger.
+- **PDF scannés**, ou dont le nom est réparti dans un tableau : listés « à vérifier » au lieu d’être écartés.
+- **PDF seulement** : un bouton n’affiche que les documents.
+
 ## 2.3.2 (16 décembre 2026)
 
 - **Mes données exposées** : les pages trouvées sont regroupées par domaine, dans une liste à déplier. Chaque domaine n’apparaît qu’une fois, avec son nombre de pages et ce qu’elles montrent ; ceux qui publient vos coordonnées sont ouverts d’emblée.

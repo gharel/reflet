@@ -179,7 +179,12 @@ pub struct Client {
 
 pub const AGENT: &str = concat!("Reflet/", env!("CARGO_PKG_VERSION"), " (+https://github.com/gharel/reflet)");
 const CORPS_MAX: usize = 3 * 1024 * 1024;
-const PDF_MAX: usize = 12 * 1024 * 1024;
+const PDF_MAX: usize = 60 * 1024 * 1024;
+
+/// L'adresse désigne un PDF.
+pub fn adresse_pdf(adresse: &str) -> bool {
+    url::Url::parse(adresse).is_ok_and(|u| u.path().to_ascii_lowercase().ends_with(".pdf"))
+}
 
 impl Client {
     pub fn nouveau(journal: Journal) -> Result<Self, Erreur> {
@@ -265,6 +270,10 @@ impl Client {
             Some(c) => client.post(url.clone()).json(c),
             None => client.get(url.clone()),
         };
+        // Un document pèse souvent des dizaines de mégaoctets.
+        if corps_envoye.is_none() && adresse_pdf(adresse) {
+            requete = requete.timeout(Duration::from_secs(60));
+        }
         for (k, v) in entetes {
             requete = requete.header(*k, *v);
         }
@@ -288,7 +297,7 @@ impl Client {
             .collect();
         let est_pdf = entetes_lus.iter().any(|(k, v)| {
             k.eq_ignore_ascii_case("content-type") && v.to_ascii_lowercase().starts_with("application/pdf")
-        });
+        }) || (adresse_pdf(adresse) && statut == 200);
         let plafond = if est_pdf { PDF_MAX } else { CORPS_MAX };
         let mut corps = Vec::new();
         while let Ok(Some(morceau)) = reponse.chunk().await {
@@ -298,6 +307,8 @@ impl Client {
                 break;
             }
         }
+        // Adresse en .pdf mais autre contenu (page d'erreur, accès refusé).
+        let est_pdf = est_pdf && corps.windows(5).take(1024).any(|o| o == b"%PDF-");
         self.journal.noter(source, adresse, &statut.to_string(), debut.elapsed());
         Ok(Reponse {
             statut,

@@ -13,3 +13,4 @@ Statut : codée (2.3.0), demandée par l’utilisateur le 16 décembre 2026. Dé
 **Critères** : une seconde recherche ne marque « Nouveau » que les pages jamais vues (test du cœur) ; l’arrêt rend un bilan partiel ; Playwright et axe-core sur les trois onglets.
 - **2.3.1** : une recherche coupée par la limite du jour s’affiche « Recherche incomplète », jamais « Rien trouvé » ; la suivante reprend par les questions sans réponse. Les pages que Reflet ne peut pas lire sont listées « à vérifier ».
 - **2.3.2** : les pages sont regroupées par domaine (sous-domaines réunis, sauf chez les hébergeurs), en blocs à déplier. Un domaine paraît une seule fois, dans la partie de sa page la plus gênante ; ceux qui montrent des coordonnées sont ouverts d’emblée.
+- **2.3.3** : les PDF ont leurs propres questions (filtre `pdf` de Firecrawl) et un filtre à l’écran. Un PDF sans texte, ou dont le prénom et le nom sont séparés, est « à vérifier ».

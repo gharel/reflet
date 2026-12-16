@@ -25,3 +25,7 @@ Google et Bing n’offrent pas leurs résultats à un logiciel sans contourner l
 
 - Le nom, les numéros, les adresses de courriel et les pseudos du profil partent vers Brave Search. L’écran le dit avant le premier clic.
 - Reflet ne peut toujours pas prouver que le profil est celui de l’utilisateur. Les interdits ci-dessus limitent ce qu’un profil au nom d’un tiers apprendrait de plus qu’un moteur de recherche.
+
+## Complément (2.3.3) : PDF liés
+
+Reflet ouvre aussi les PDF vers lesquels pointe une page trouvée, si le profil figure dans le texte de cette page et si le PDF est sur le même site : 8 par page, 60 par vérification. Il ne garde que ceux où le profil figure.

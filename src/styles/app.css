@@ -293,3 +293,4 @@ p.petit > .a-relire > .ico { align-self: center; }
 .page__tete > .lien { min-width: 0; text-align: left; font-size: var(--text-sm); font-weight: 500; }
 .page__tete > .ui-btn { margin-left: auto; flex: none; }
 @media (prefers-reduced-motion: reduce) { .domaine > summary::before { transition: none; } }
+[data-pdf][aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }

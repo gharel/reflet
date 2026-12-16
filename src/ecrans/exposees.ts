@@ -29,6 +29,8 @@ type Onglet = "trouve" | "demandes" | "donnees";
 let ongletClique = false;
 
 const sensible = (p: PageTrouvee) => p.autre_numero || p.montre.some((m) => SENSIBLES.includes(m));
+/** Les pages gardées avant la 2.3.3 ne disent pas encore qu'elles sont des PDF. */
+const estPdf = (p: PageTrouvee) => p.pdf || /\.pdf([?#]|$)/i.test(p.adresse);
 const sansBarre = (a: string) => a.replace(/#.*$/, "").replace(/\/$/, "");
 const erronee = (p: PageTrouvee) => p.montre.includes("Numéro erroné");
 
@@ -64,13 +66,17 @@ function chemin(p: PageTrouvee, dom: string): string {
 
 function page(p: PageTrouvee, demande: Trouvaille | undefined, dom: string): string {
   return `<li class="page" data-page="${esc(p.adresse)}">
-    <div class="page__tete">${lienExterne(p.adresse, p.titre || p.hote)}${p.nouvelle ? `<span class="ui-badge">Nouveau</span>` : ""}${demande ? `<span class="ui-badge ui-badge--outline">${esc(ETATS[demande.etat] ?? demande.etat)}</span>` : ""}
+    <div class="page__tete">${lienExterne(p.adresse, p.titre || p.hote)}${estPdf(p) ? `<span class="ui-badge ui-badge--outline">PDF</span>` : ""}${p.nouvelle ? `<span class="ui-badge">Nouveau</span>` : ""}${demande ? `<span class="ui-badge ui-badge--outline">${esc(ETATS[demande.etat] ?? demande.etat)}</span>` : ""}
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-ecarter="${esc(p.adresse)}" aria-label="Ce n’est pas moi, ${esc(p.titre || p.hote)}">Ce n’est pas moi</button></div>
     <p class="petit muet mono page__adresse">${esc(chemin(p, dom))}</p>
     <p class="page__montre">${badges([p])}</p>
     ${p.extrait ? `<p class="petit">${esc(p.extrait)}</p>` : ""}
-    ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}</li>`;
+    ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : estPdf(p) ? "Le moteur propose ce PDF, mais Reflet n’a pas pu le lire (souvent un document scanné) : ouvrez-le pour vérifier." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}
+    ${p.lue && !p.montre.length ? `<p class="petit muet">Votre prénom et votre nom y figurent, mais pas côte à côte : ouvrez-le pour vérifier.</p>` : ""}</li>`;
 }
+
+/** « PDF seulement » : gardé quand l'écran se redessine. */
+let seulementPdf = false;
 
 /** Domaines ouverts ou fermés à la main, gardés quand l'écran se redessine. */
 const ouverts = new Map<string, boolean>();
@@ -117,7 +123,9 @@ function tableauRecherches(liste: Recherche[]): string {
 function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]): string {
   const b = v.bilan;
   // Les nouvelles d'abord ; le cœur a déjà trié par gravité.
-  const pages = [...(b?.pages ?? [])].sort((x, y) => Number(y.nouvelle) - Number(x.nouvelle));
+  const nPdf = (b?.pages ?? []).filter(estPdf).length;
+  const filtre = seulementPdf && nPdf > 0;
+  const pages = (b?.pages ?? []).filter((p) => !filtre || estPdf(p)).sort((x, y) => Number(y.nouvelle) - Number(x.nouvelle));
   const sites = new Map<string, PageTrouvee[]>();
   for (const p of pages) sites.set(domaine(p.hote), [...(sites.get(domaine(p.hote)) ?? []), p]);
   // Chaque domaine paraît une seule fois, dans la partie de sa page la plus gênante.
@@ -137,11 +145,11 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
   const ecartees = v.ecartees.length + v.comptes_ecartes.length;
   return `${
     b
-      ? `<section class="section" id="resultats" aria-labelledby="t-pages"><div class="section__tete"><h2 id="t-pages">${nGraves ? esc(pluriel(nGraves, "page montre vos coordonnées", "pages montrent vos coordonnées") + sur(graves)) : "Aucune page trouvée ne montre vos coordonnées"}</h2>${tous.length > 1 ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-deplier>Tout déplier</button>` : ""}</div>
+      ? `<section class="section" id="resultats" aria-labelledby="t-pages"><div class="section__tete"><h2 id="t-pages">${nGraves ? esc(pluriel(nGraves, "page montre vos coordonnées", "pages montrent vos coordonnées") + sur(graves)) : filtre ? "Aucun PDF trouvé ne montre vos coordonnées" : "Aucune page trouvée ne montre vos coordonnées"}</h2><div class="ligne-actions">${nPdf ? `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-pdf aria-pressed="${filtre}">PDF seulement (${nPdf})</button>` : ""}${tous.length > 1 ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-deplier>Tout déplier</button>` : ""}</div></div>
       ${b.disparues.length ? `<p class="rappel">${I.enOrdre}<span>${esc(pluriel(b.disparues.length, "page que Reflet connaissait ne montre", "pages que Reflet connaissait ne montrent"))} plus rien de vous.</span></p>` : ""}
       ${graves.length ? liste(graves) : ""}
       ${suite("t-citent", citent, "page cite votre nom ou un pseudo", "pages citent votre nom ou un pseudo", "Sans coordonnées. Ce peut être un homonyme.")}
-      ${suite("t-illisibles", illisibles, "page à vérifier vous-même", "pages à vérifier vous-même", "Souvent des réseaux sociaux, fermés aux logiciels.")}
+      ${suite("t-illisibles", illisibles, "page à vérifier vous-même", "pages à vérifier vous-même", "Réseaux sociaux fermés aux logiciels, PDF scannés.")}
       <p class="petit muet">${esc(pluriel(b.questions, "recherche", "recherches"))}${b.restantes ? ` (${esc(pluriel(b.restantes, "autre reste", "autres restent"))} à faire)` : ""} le ${esc(dateLongue(b.le))}, ${esc(pluriel(b.ecartees, "page écartée", "pages écartées"))} (rien de votre profil dedans). Un moteur ne voit pas tout : les réseaux sociaux fermés et les annuaires lui échappent souvent.</p></section>`
       : ""
   }
@@ -260,6 +268,11 @@ export async function afficher(main: HTMLElement, param = "") {
   for (const b of $$<HTMLButtonElement>("[data-remettre]", main)) b.addEventListener("click", () => void ecarter(b.dataset.remettre!, false));
   for (const d of $$<HTMLDetailsElement>("details[data-site]", main))
     d.querySelector("summary")?.addEventListener("click", () => ouverts.set(d.dataset.site!, !d.open));
+  main.querySelector("[data-pdf]")?.addEventListener("click", async () => {
+    seulementPdf = !seulementPdf;
+    await relire();
+    document.querySelector<HTMLElement>("[data-pdf]")?.focus({ preventScroll: true });
+  });
   main.querySelector("[data-deplier]")?.addEventListener("click", (ev) => {
     const b = ev.currentTarget as HTMLButtonElement;
     const ouvrir = b.textContent === "Tout déplier";
