@@ -274,3 +274,22 @@ p.petit > .a-relire { font-size: inherit; align-items: baseline; }
 p.petit > .a-relire > .ico { align-self: center; }
 .ui-alert > div > * { grid-column: 1; }
 #resultats > .fiches + h2, #resultats > .replie + h2 { margin-top: 16px; }
+
+/* 2.3.2 : résultats par domaine. */
+.domaine { padding-block: 14px; }
+.domaine:not([open]) { gap: 0; }
+.domaine > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; cursor: pointer; list-style: none; border-radius: var(--radius-md); }
+.domaine > summary::-webkit-details-marker { display: none; }
+.domaine > summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--muted-foreground); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 160ms ease-out; }
+.domaine[open] > summary::before { transform: rotate(45deg); }
+.domaine > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.domaine__nom { margin: 0; font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
+.domaine__montre { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.domaine[open] > summary > .domaine__montre { display: none; }
+.domaine__pages { list-style: none; margin: 12px 0; padding: 0 0 0 17px; }
+.domaine__pages .page { gap: 6px; padding-block: 12px; border-top: 1px solid var(--border); }
+.domaine > .ligne-actions { padding-left: 17px; }
+.page__tete { display: flex; align-items: center; gap: 8px; }
+.page__tete > .lien { min-width: 0; text-align: left; font-size: var(--text-sm); font-weight: 500; }
+.page__tete > .ui-btn { margin-left: auto; flex: none; }
+@media (prefers-reduced-motion: reduce) { .domaine > summary::before { transition: none; } }

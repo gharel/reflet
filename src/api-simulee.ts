@@ -117,6 +117,7 @@ const pagesConnues = [
   pageDe({ adresse: "https://annonces-fictives.example/velo-123", titre: "Vélo de ville, Nouméa", extrait: "Contacter Marie Exemple au 12 34 56 ou par courriel.", montre: ["Nom", "Numéro de téléphone", "Adresse de courriel"], cles: ["nom", "tel:+687123456", "courriel:marie@exemple.nc"], numero: "+687 12 34 56" }),
   pageDe({ adresse: "https://annonces-fictives.example/table-456", titre: "Table en bois, Nouméa", extrait: "Marie Exemple, 12 34 56, après 17 h.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56" }),
   pageDe({ adresse: "https://reseau-fictif.example/marie98", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], lue: false, dans_page: false }),
+  pageDe({ adresse: "https://fr.reseau-fictif.example/groupes/noumea", titre: "Groupe Nouméa", extrait: "Nouveau membre : marie98.", montre: ["Pseudo"] }),
   pageDe({ adresse: "https://photos-fictives.example/p/123", titre: "Photo partagée", extrait: "", lue: false, dans_page: false }),
 ];
 const pageNouvelle = pageDe({ adresse: "https://association-fictive.example/ag-2026.pdf", titre: "Compte rendu d’assemblée (PDF)", extrait: "Présents : Marie Exemple, 12 34 56, et 14 membres.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56", nouvelle: true, vue_le: jour(0) });

@@ -164,7 +164,7 @@ test("tout vérifier : un clic, la nouveauté en tête, puis un courrier par sit
   // La vérification continue pendant qu'on change d'écran.
   await page.locator('#nav [data-ecran="exposees"]').click();
   await expect(page.locator("#annonce")).toContainText("1 nouvelle page avec vos coordonnées");
-  await expect(page.getByRole("heading", { name: "4 pages montrent vos coordonnées" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /4 pages montrent vos coordonnées, sur 3 sites/ })).toBeVisible();
   const premier = page.locator("[data-site]").first();
   await expect(premier).toContainText("Compte rendu d’assemblée (PDF)");
   await expect(premier).toContainText("Nouveau");
@@ -199,13 +199,31 @@ test("limite du jour : dite en clair, rien n’est dit « rien trouvé »", asyn
   await expect(page.locator('[data-cle="naissance"]')).toContainText("Recherche incomplète");
 });
 
+test("résultats par domaine : sous-domaines réunis, dépliage gardé", async ({ page }) => {
+  await page.goto("/#exposees");
+  const reseau = page.locator('[data-site="reseau-fictif.example"]');
+  await expect(reseau.locator("summary")).toContainText("2 pages");
+  await expect(reseau.locator("[data-page]").first()).toBeHidden();
+  await reseau.locator("summary").click();
+  await expect(reseau.getByText("fr.reseau-fictif.example/groupes/noumea")).toBeVisible();
+  // Écarter une page redessine l'écran : le domaine reste ouvert.
+  await reseau.getByRole("button", { name: /Ce n’est pas moi, marie98/ }).click();
+  await expect(reseau.locator("[data-page]")).toHaveCount(1);
+  await expect(reseau.locator("[data-page]")).toBeVisible();
+  await page.getByRole("button", { name: "Tout déplier" }).click();
+  await expect(page.locator('[data-site="photos-fictives.example"] [data-page]')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  await page.getByRole("button", { name: "Tout replier" }).click();
+  await expect(page.locator("[data-page]:visible")).toHaveCount(0);
+});
+
 test("ce n’est pas moi : écarté, puis remis", async ({ page }) => {
   await page.goto("/#exposees");
   await page.locator('[data-site="club-fictif.example"]').getByRole("button", { name: "Ce n’est pas moi" }).click();
-  await expect(page.getByRole("heading", { name: "2 pages montrent vos coordonnées" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /2 pages montrent vos coordonnées/ })).toBeVisible();
   await page.getByText("1 résultat écarté").click();
   await page.getByRole("button", { name: "Remettre" }).click();
-  await expect(page.getByRole("heading", { name: "3 pages montrent vos coordonnées" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /3 pages montrent vos coordonnées/ })).toBeVisible();
 });
 
 test("première vérification : rien n’est dit nouveau", async ({ page }) => {

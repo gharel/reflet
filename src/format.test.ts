@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, lienCourriel } from "./format";
+import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, domaine, lienCourriel } from "./format";
 
 describe("format", () => {
   it("dates", () => {
@@ -37,5 +37,10 @@ describe("format", () => {
 
   it("accorde un courrier qui vise plusieurs pages", () => {
     expect(accorder("au sujet de la page suivante : x\nCette page publie")).toBe("au sujet des pages suivantes : x\nCes pages publient");
+  });
+
+  it("regroupe les sous-domaines", () => {
+    const d = ["www.linkedin.com", "fr.linkedin.com", "la1ere.franceinfo.fr", "dass.gouv.nc", "shop.exemple.co.uk", "marie.blogspot.com", "exemple.nc"].map(domaine);
+    expect(d).toEqual(["linkedin.com", "linkedin.com", "franceinfo.fr", "dass.gouv.nc", "exemple.co.uk", "marie.blogspot.com", "exemple.nc"]);
   });
 });

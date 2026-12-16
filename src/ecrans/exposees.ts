@@ -2,7 +2,7 @@
 // et l'état de chaque donnée du profil, en trois onglets.
 import { api } from "../api";
 import { aRelire, lienExterne, teteEcran } from "../composants";
-import { dateLongue, pluriel } from "../format";
+import { dateLongue, domaine, pluriel } from "../format";
 import { I } from "../icones";
 import { relire } from "../navigation";
 import type { Compte, Demarche, ExpositionVue, LigneDonnee, PageTrouvee, Recherche, Trouvaille, VeilleVue } from "../types";
@@ -12,7 +12,7 @@ import * as demandes from "./demandes";
 
 const SENSIBLES = ["Numéro de téléphone", "Numéro erroné", "Adresse postale", "Date de naissance", "Adresse de courriel"];
 const ETATS: Record<string, string> = { "a-demander": "Demande à envoyer", demandee: "Demande envoyée", retiree: "Retirée", refusee: "Refusée" };
-/** Cartes montrées d'emblée ; les suivantes se déplient. */
+/** Domaines montrés d'emblée ; les suivants se déplient. */
 const MONTREES = 8;
 
 const CAS: [string, string][] = [
@@ -41,36 +41,51 @@ function enTrouvaille(p: PageTrouvee): Trouvaille {
   };
 }
 
-function page(p: PageTrouvee, demande: Trouvaille | undefined, titre: "h3" | "h4", actions = ""): string {
-  return `<div class="page" data-page="${esc(p.adresse)}">
-    <div class="section__tete"><${titre} class="ui-card__title">${esc(p.titre || p.hote)}</${titre}>
-      ${p.nouvelle ? `<span class="ui-badge">Nouveau</span>` : ""}${demande ? `<span class="ui-badge ui-badge--outline">${esc(ETATS[demande.etat] ?? demande.etat)}</span>` : ""}</div>
-    <p class="petit muet mono page__adresse">${esc(p.adresse)}</p>
-    <p class="page__montre">${p.montre.map((m) => `<span class="ui-badge ${SENSIBLES.includes(m) ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(m)}</span>`).join("")}${p.autre_numero ? `<span class="ui-badge ui-badge--destructive">Numéro inconnu</span>` : ""}${p.montre.length ? "" : `<span class="ui-badge ui-badge--outline">À vérifier</span>`}</p>
-    ${p.extrait ? `<p class="petit">${esc(p.extrait)}</p>` : ""}
-    ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}
-    <div class="ligne-actions">${actions}${lienExterne(p.adresse, "Ouvrir la page")}
-      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-ecarter="${esc(p.adresse)}">Ce n’est pas moi</button></div></div>`;
+const badgeDonnee = (m: string) => `<span class="ui-badge ${SENSIBLES.includes(m) || m === "Numéro inconnu" ? "ui-badge--destructive" : "ui-badge--outline"}">${esc(m)}</span>`;
+const badges = (l: PageTrouvee[]) => {
+  const vus = [...new Set(l.flatMap((p) => [...p.montre, ...(p.autre_numero ? ["Numéro inconnu"] : []), ...(p.montre.length ? [] : ["À vérifier"])]))];
+  // Dans l'en-tête d'un domaine, les données gênantes suffisent quand il y en a.
+  const graves = vus.filter((m) => SENSIBLES.includes(m) || m === "Numéro inconnu");
+  return (l.length > 1 && graves.length ? graves : vus).map(badgeDonnee).join("");
+};
+
+/** Chemin de la page, sans le domaine déjà écrit au-dessus ; le sous-domaine reste s'il y en a un. */
+function chemin(p: PageTrouvee, dom: string): string {
+  const sous = p.hote.replace(/^www\./, "");
+  const reste = p.adresse.replace(/^https?:\/\/[^/]+/, "") || "/";
+  let lisible = reste;
+  try {
+    lisible = decodeURIComponent(reste);
+  } catch {
+    // Adresse mal encodée : montrée telle quelle.
+  }
+  return (sous === dom ? "" : sous) + lisible;
 }
 
-/** Une carte par site : ses pages partagent la même demande. */
-function parSite(pages: PageTrouvee[], dem: Map<string, Trouvaille>): string[] {
-  const sites = new Map<string, PageTrouvee[]>();
-  for (const p of pages) {
-    const cle = p.hote.replace(/^www\./, "");
-    sites.set(cle, [...(sites.get(cle) ?? []), p]);
-  }
-  return [...sites].map(([hote, l]) => {
-    const reste = l.filter((p) => !dem.has(sansBarre(p.adresse)));
-    const faite = l.map((p) => dem.get(sansBarre(p.adresse))).find(Boolean);
-    const verbe = reste.some(erronee) ? "Demander la correction" : "Demander le retrait";
-    const actions = `${reste.length ? `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-demander>${I.courriel}${verbe}${reste.length > 1 ? ` (${reste.length} pages)` : ""}</button>` : ""}${faite ? `<a class="ui-btn ui-btn--outline ui-btn--sm" href="#exposees/demandes">Voir la demande</a>` : ""}`;
-    if (l.length === 1) return `<li class="ui-card" data-site="${esc(hote)}">${page(l[0], faite, "h3", actions)}</li>`;
-    return `<li class="ui-card" data-site="${esc(hote)}">
-      <h3 class="petit muet">${esc(hote)}, ${l.length} pages</h3>
-      ${l.map((p) => page(p, dem.get(sansBarre(p.adresse)), "h4")).join("")}
-      <div class="ligne-actions">${actions}</div></li>`;
-  });
+function page(p: PageTrouvee, demande: Trouvaille | undefined, dom: string): string {
+  return `<li class="page" data-page="${esc(p.adresse)}">
+    <div class="page__tete">${lienExterne(p.adresse, p.titre || p.hote)}${p.nouvelle ? `<span class="ui-badge">Nouveau</span>` : ""}${demande ? `<span class="ui-badge ui-badge--outline">${esc(ETATS[demande.etat] ?? demande.etat)}</span>` : ""}
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-ecarter="${esc(p.adresse)}" aria-label="Ce n’est pas moi, ${esc(p.titre || p.hote)}">Ce n’est pas moi</button></div>
+    <p class="petit muet mono page__adresse">${esc(chemin(p, dom))}</p>
+    <p class="page__montre">${badges([p])}</p>
+    ${p.extrait ? `<p class="petit">${esc(p.extrait)}</p>` : ""}
+    ${p.lue ? "" : `<p class="petit muet">${p.montre.length ? "Page que Reflet n’a pas pu lire : jugée sur l’extrait du moteur." : "Le moteur la propose, mais Reflet n’a pas pu la lire : ouvrez-la pour vérifier."}</p>`}</li>`;
+}
+
+/** Domaines ouverts ou fermés à la main, gardés quand l'écran se redessine. */
+const ouverts = new Map<string, boolean>();
+
+/** Un bloc à déplier par domaine, avec toutes ses pages. */
+function bloc(dom: string, l: PageTrouvee[], dem: Map<string, Trouvaille>): string {
+  const graves = l.filter(sensible);
+  const reste = (graves.length ? graves : l).filter((p) => !dem.has(sansBarre(p.adresse)));
+  const faite = l.some((p) => dem.has(sansBarre(p.adresse)));
+  const verbe = reste.some(erronee) ? "Demander la correction" : "Demander le retrait";
+  const n = l.filter((p) => p.nouvelle).length;
+  return `<li><details class="ui-card domaine" data-site="${esc(dom)}" ${(ouverts.get(dom) ?? graves.length > 0) ? "open" : ""}>
+    <summary><h3 class="domaine__nom">${esc(dom)}</h3><span class="petit muet">${esc(pluriel(l.length, "page", "pages"))}</span>${n ? `<span class="ui-badge">${n > 1 ? `${n} nouvelles` : "Nouveau"}</span>` : ""}<span class="domaine__montre">${badges(l)}</span></summary>
+    <ul class="domaine__pages">${[...graves, ...l.filter((p) => !sensible(p))].map((p) => page(p, dem.get(sansBarre(p.adresse)), dom)).join("")}</ul>
+    <div class="ligne-actions">${reste.length ? `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-demander="${esc(reste.map((p) => p.adresse).join(" "))}">${I.courriel}${verbe}${reste.length > 1 ? ` (${reste.length} pages)` : ""}</button>` : ""}${faite ? `<a class="ui-btn ui-btn--outline ui-btn--sm" href="#exposees/demandes">Voir la demande</a>` : ""}</div></details></li>`;
 }
 
 function comptes(l: Compte[]): string {
@@ -103,25 +118,30 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
   const b = v.bilan;
   // Les nouvelles d'abord ; le cœur a déjà trié par gravité.
   const pages = [...(b?.pages ?? [])].sort((x, y) => Number(y.nouvelle) - Number(x.nouvelle));
-  const graves = pages.filter(sensible);
-  const citent = pages.filter((p) => !sensible(p) && p.montre.length);
-  const illisibles = pages.filter((p) => !p.montre.length);
-  const cartes = parSite(graves, dem);
-  const suite = (id: string, l: PageTrouvee[], titre: string, aide: string) => {
-    if (!l.length) return "";
-    const c = parSite(l, dem);
-    return `<h2 id="${id}">${esc(titre)}</h2><p class="petit muet">${esc(aide)}</p><ul class="fiches">${c.slice(0, MONTREES).join("")}</ul>
-      ${c.length > MONTREES ? `<details class="replie"><summary>${esc(pluriel(c.length - MONTREES, "autre site", "autres sites"))}</summary><ul class="fiches">${c.slice(MONTREES).join("")}</ul></details>` : ""}`;
+  const sites = new Map<string, PageTrouvee[]>();
+  for (const p of pages) sites.set(domaine(p.hote), [...(sites.get(domaine(p.hote)) ?? []), p]);
+  // Chaque domaine paraît une seule fois, dans la partie de sa page la plus gênante.
+  const tous = [...sites];
+  const graves = tous.filter(([, l]) => l.some(sensible));
+  const citent = tous.filter(([, l]) => !l.some(sensible) && l.some((p) => p.montre.length));
+  const illisibles = tous.filter(([, l]) => l.every((p) => !p.montre.length && !sensible(p)));
+  const total = (l: typeof tous) => l.reduce((n, [, x]) => n + x.length, 0);
+  const sur = (l: typeof tous) => (l.length > 1 ? `, sur ${l.length} sites` : "");
+  const liste = (l: typeof tous) => {
+    const c = l.map(([d, x]) => bloc(d, x, dem));
+    return `<ul class="fiches">${c.slice(0, MONTREES).join("")}</ul>${c.length > MONTREES ? `<details class="replie"><summary>${esc(pluriel(c.length - MONTREES, "autre site", "autres sites"))}</summary><ul class="fiches">${c.slice(MONTREES).join("")}</ul></details>` : ""}`;
   };
+  const suite = (id: string, l: typeof tous, un: string, plusieurs: string, aide: string) =>
+    l.length ? `<h2 id="${id}">${esc(pluriel(total(l), un, plusieurs) + sur(l))}</h2><p class="petit muet">${esc(aide)}</p>${liste(l)}` : "";
+  const nGraves = pages.filter(sensible).length;
   const ecartees = v.ecartees.length + v.comptes_ecartes.length;
   return `${
     b
-      ? `<section class="section" id="resultats" aria-labelledby="t-pages"><h2 id="t-pages">${graves.length ? esc(pluriel(graves.length, "page montre vos coordonnées", "pages montrent vos coordonnées")) : "Aucune page trouvée ne montre vos coordonnées"}</h2>
+      ? `<section class="section" id="resultats" aria-labelledby="t-pages"><div class="section__tete"><h2 id="t-pages">${nGraves ? esc(pluriel(nGraves, "page montre vos coordonnées", "pages montrent vos coordonnées") + sur(graves)) : "Aucune page trouvée ne montre vos coordonnées"}</h2>${tous.length > 1 ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-deplier>Tout déplier</button>` : ""}</div>
       ${b.disparues.length ? `<p class="rappel">${I.enOrdre}<span>${esc(pluriel(b.disparues.length, "page que Reflet connaissait ne montre", "pages que Reflet connaissait ne montrent"))} plus rien de vous.</span></p>` : ""}
-      ${cartes.length ? `<ul class="fiches">${cartes.slice(0, MONTREES).join("")}</ul>` : ""}
-      ${cartes.length > MONTREES ? `<details class="replie"><summary>${esc(pluriel(cartes.length - MONTREES, "autre site", "autres sites"))}</summary><ul class="fiches">${cartes.slice(MONTREES).join("")}</ul></details>` : ""}
-      ${suite("t-citent", citent, pluriel(citent.length, "page cite votre nom ou un pseudo", "pages citent votre nom ou un pseudo"), "Sans coordonnées. Ce peut être un homonyme.")}
-      ${suite("t-illisibles", illisibles, pluriel(illisibles.length, "page à vérifier vous-même", "pages à vérifier vous-même"), "Souvent des réseaux sociaux, fermés aux logiciels.")}
+      ${graves.length ? liste(graves) : ""}
+      ${suite("t-citent", citent, "page cite votre nom ou un pseudo", "pages citent votre nom ou un pseudo", "Sans coordonnées. Ce peut être un homonyme.")}
+      ${suite("t-illisibles", illisibles, "page à vérifier vous-même", "pages à vérifier vous-même", "Souvent des réseaux sociaux, fermés aux logiciels.")}
       <p class="petit muet">${esc(pluriel(b.questions, "recherche", "recherches"))}${b.restantes ? ` (${esc(pluriel(b.restantes, "autre reste", "autres restent"))} à faire)` : ""} le ${esc(dateLongue(b.le))}, ${esc(pluriel(b.ecartees, "page écartée", "pages écartées"))} (rien de votre profil dedans). Un moteur ne voit pas tout : les réseaux sociaux fermés et les annuaires lui échappent souvent.</p></section>`
       : ""
   }
@@ -238,18 +258,29 @@ export async function afficher(main: HTMLElement, param = "") {
   };
   for (const b of $$<HTMLButtonElement>("[data-ecarter]", main)) b.addEventListener("click", () => void ecarter(b.dataset.ecarter!, true));
   for (const b of $$<HTMLButtonElement>("[data-remettre]", main)) b.addEventListener("click", () => void ecarter(b.dataset.remettre!, false));
-  for (const li of $$<HTMLElement>("[data-site]", main))
-    li.querySelector("[data-demander]")?.addEventListener("click", async (ev) => {
-      (ev.currentTarget as HTMLButtonElement).disabled = true;
-      const adresses = $$<HTMLElement>("[data-page]", li).map((x) => x.dataset.page);
-      const pages = (veille.bilan?.pages ?? []).filter((p) => adresses.includes(p.adresse) && !dem.has(sansBarre(p.adresse)));
+  for (const d of $$<HTMLDetailsElement>("details[data-site]", main))
+    d.querySelector("summary")?.addEventListener("click", () => ouverts.set(d.dataset.site!, !d.open));
+  main.querySelector("[data-deplier]")?.addEventListener("click", (ev) => {
+    const b = ev.currentTarget as HTMLButtonElement;
+    const ouvrir = b.textContent === "Tout déplier";
+    for (const d of $$<HTMLDetailsElement>("#resultats details", main)) {
+      d.open = ouvrir;
+      if (d.dataset.site) ouverts.set(d.dataset.site, ouvrir);
+    }
+    b.textContent = ouvrir ? "Tout replier" : "Tout déplier";
+  });
+  for (const b of $$<HTMLButtonElement>("[data-demander]", main))
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      const adresses = b.dataset.demander!.split(" ");
+      const pages = (veille.bilan?.pages ?? []).filter((p) => adresses.includes(p.adresse));
       try {
         let premiere: Trouvaille | undefined;
         for (const p of pages) {
           const t = await api.trouvailleEnregistrer(enTrouvaille(p));
           premiere ??= t;
         }
-        annoncer(pages.length > 1 ? `${pages.length} pages ajoutées à vos demandes, un seul courrier` : "Page ajoutée à vos demandes, courrier prêt");
+        annoncer(pages.length > 1 ? `${pages.length} pages ajoutées à vos demandes${new Set(pages.map((p) => p.hote.replace(/^www\./, ""))).size === 1 ? ", un seul courrier" : ""}` : "Page ajoutée à vos demandes, courrier prêt");
         if (premiere) location.hash = `#exposees/demandes/courrier-${premiere.id}`;
       } catch (e) {
         annoncer(erreur(e), "erreur");

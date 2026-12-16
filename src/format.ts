@@ -91,3 +91,16 @@ export function lienCourriel(a: string, objet: string, corps: string): { lien: s
   const entier = `${base}&body=${encodeURIComponent(corps.replace(/\r?\n/g, "\r\n"))}`;
   return entier.length <= 1900 ? { lien: entier, complet: true } : { lien: base, complet: false };
 }
+
+/** Sous-domaines loués à des auteurs différents : ils ne se regroupent pas. */
+const HEBERGEURS = ["blogspot.com", "wordpress.com", "github.io", "over-blog.com", "canalblog.com", "myportfolio.com", "wixsite.com", "free.fr", "jimdofree.com", "weebly.com", "tumblr.com"];
+
+/** Domaine d'un hôte, pour regrouper ses sous-domaines : « fr.linkedin.com » → « linkedin.com ». */
+export function domaine(hote: string): string {
+  const h = hote.toLowerCase().replace(/^www\./, "");
+  if (HEBERGEURS.some((x) => h.endsWith(`.${x}`))) return h;
+  const m = h.split(".");
+  // « gouv.nc », « co.uk » : le nom est un cran plus à gauche.
+  const deux = m.length > 2 && m[m.length - 1].length === 2 && ["co", "com", "net", "org", "gouv", "gov", "gob", "ac", "edu", "asso", "nom"].includes(m[m.length - 2]);
+  return m.slice(deux ? -3 : -2).join(".");
+}

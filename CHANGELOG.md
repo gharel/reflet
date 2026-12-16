@@ -2,6 +2,10 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.3.2 (16 décembre 2026)
+
+- **Mes données exposées** : les pages trouvées sont regroupées par domaine, dans une liste à déplier. Chaque domaine n’apparaît qu’une fois, avec son nombre de pages et ce qu’elles montrent ; ceux qui publient vos coordonnées sont ouverts d’emblée.
+
 ## 2.3.1 (16 décembre 2026)
 
 Une recherche plus complète.
