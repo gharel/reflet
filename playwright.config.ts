@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 // La fenêtre tourne dans Chromium avec le faux cœur (mode « essai ») : aucune requête aux sources.
 export default defineConfig({
   testDir: "tests-ui",
+  globalSetup: "./tests-ui/prechauffer.ts",
   fullyParallel: true,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:1431", locale: "fr-FR" },
