@@ -1,6 +1,6 @@
 # 017 : Carte de mes données
 
-Statut : **à valider** (demandée par l’utilisateur le 16 décembre 2026)
+Statut : **codée (2.5.0)**, validée par l’utilisateur le 16 décembre 2026
 
 **Objectif** : montrer comment on remonte d’un pseudo à votre nom, puis à votre numéro, et quel lien couper en premier.
 

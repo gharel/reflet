@@ -13,7 +13,8 @@ const ETAPES: Record<string, { de: number; a: number; texte: string }> = {
   recherche: { de: 8, a: 35, texte: "Recherches sur le web" },
   lecture: { de: 35, a: 82, texte: "Lecture des pages trouvées" },
   comptes: { de: 82, a: 94, texte: "Comptes à vos pseudos" },
-  demandes: { de: 94, a: 100, texte: "Relecture de vos demandes" },
+  registres: { de: 94, a: 97, texte: "Registres d’entreprises" },
+  demandes: { de: 97, a: 100, texte: "Relecture de vos demandes" },
 };
 /** Avec l'extension compagnon, les recherches du navigateur prennent l'essentiel du temps. */
 const AVEC_NAVIGATEUR: typeof ETAPES = {
@@ -36,6 +37,7 @@ export function phraseResume(r: Resume): string {
     r.nouvelles_fuites && pluriel(r.nouvelles_fuites, "nouvelle fuite", "nouvelles fuites"),
     r.nouvelles_pages && pluriel(r.nouvelles_pages, "nouvelle page avec vos coordonnées", "nouvelles pages avec vos coordonnées"),
     r.nouveaux_comptes && pluriel(r.nouveaux_comptes, "nouveau compte", "nouveaux comptes"),
+    r.nouveaux_registres && pluriel(r.nouveaux_registres, "nouvelle entrée dans un registre", "nouvelles entrées dans des registres"),
     r.demandes_disparues && pluriel(r.demandes_disparues, "demande aboutie à confirmer", "demandes abouties à confirmer"),
   ].filter(Boolean);
   return v.length ? v.join(", ") : "rien de nouveau";
@@ -102,6 +104,7 @@ export function carteVerification(derniere: Resume | null, questions: number, mo
         <li>Leginova, le Journal officiel de la Nouvelle-Calédonie : votre nom, si votre profil est en Nouvelle-Calédonie.</li>
         <li>XposedOrNot : vos adresses de courriel. LeakCheck et Gravatar : leur empreinte seulement.</li>
         <li>GitHub, Bluesky, Wikipédia et huit autres services : vos pseudos, pour savoir si un compte existe.</li>
+        <li>Recherche d’entreprises, BODACC et RIDET, registres publics : votre prénom et votre nom.</li>
         <li>Votre date de naissance et votre adresse postale ne partent jamais.</li></ul></details>`
         : ""
     }</section>`;

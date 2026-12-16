@@ -6,20 +6,20 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-Version 2.4.0 publiée le 16 décembre 2026 (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 à 014 et 018 codées (012 à 014 en 2.3.0, 018 en 2.4.0), ADR 0001 à 0008 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
+Version 2.4.0 publiée le 16 décembre 2026 (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 à 018 codées (012 à 014 en 2.3.0, 018 en 2.4.0, 015 à 017 en 2.5.0), ADR 0001 à 0009 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
 
 Services gratuits et sans clé (ADR 0006) : XposedOrNot et LeakCheck (fuites), Firecrawl (recherche), Pwned Passwords. Ne pas réintroduire un service payant ou à carte bancaire.
 
 ## Organisation prévue
 
 ```
-crates/reflet-core/   Cœur sans interface : sources (rdap, dns, crtsh, ridet, sirene, bodacc, fuites, veille, comptes, contact, demandes), mémoire des
+crates/reflet-core/   Cœur sans interface : sources (rdap, dns, crtsh, ridet, sirene, bodacc, fuites, veille, comptes, registres, photos, contact, demandes), mémoire des
                       recherches (memoire), suivi et arrêt (suivi), liste blanche
                       d’hôtes, constats, base chiffrée, journal des requêtes
 src-tauri/            Colle Tauri : commandes, événements ; hebdo.rs (tâche planifiée, notification), `--veille`
 extension/            Extension compagnon Chrome, Brave et Edge (spec 018, ADR 0008) ; écrite dans %APPDATA%\Reflet par navigateur.rs
 src/                  Interface Vite + TypeScript sans framework ; src/styles/socle-shadcn.css (copie exacte de perso/socle) ;
-                      src/api-simulee.ts : faux cœur du mode essai (npm run essai), données fictives
+                      src/carte.ts : liens entre les données (calcul pur) ; src/api-simulee.ts : faux cœur du mode essai (npm run essai), données fictives
 tests-ui/             Playwright (muet) et axe-core
 catalogue/hygiene/    Fiches du parcours d’hygiène (TOML)
 docs/                 PLAN.md, specs/, adr/, identite/

@@ -1,6 +1,6 @@
 # 015 : Registres d’entreprises à mon nom
 
-Statut : **à valider** (demandée par l’utilisateur le 16 décembre 2026)
+Statut : **codée (2.5.0)**, validée par l’utilisateur le 16 décembre 2026
 
 **Objectif** : savoir si un registre public publie votre nom, votre activité ou votre adresse personnelle, cas fréquent des indépendants et des gérants.
 

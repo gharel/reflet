@@ -42,12 +42,22 @@ pub const HOTES_FIXES: &[&str] = &[
     "fr.wikipedia.org",
     "hacker-news.firebaseio.com",
     "gravatar.com",
+    // Photos publiques de ces comptes (spec 016).
+    "www.gravatar.com",
+    "secure.gravatar.com",
+    "avatars.githubusercontent.com",
+    "cdn.bsky.app",
+    "files.mastodon.social",
+    "images.chesscomfiles.com",
+    "cdn2.scratch.mit.edu",
 ];
 
 /// Recherche automatique (spec 011) : le journal ne garde ni la question ni la page trouvée.
 pub const SOURCE_RECHERCHE: &str = "Firecrawl";
 pub const SOURCE_LEGINOVA: &str = "Leginova (Journal officiel NC)";
 pub const SOURCE_PAGE: &str = "Page trouvée";
+/// Registres d'entreprises au nom du profil (spec 015) : le journal ne garde que l'hôte.
+pub const SOURCE_REGISTRES: &str = "Registres à votre nom";
 pub const SOURCE_COMPTES: &str = "Comptes publics";
 
 /// Sources qui ont droit à 60 s au lieu de 25.
@@ -77,7 +87,7 @@ impl Journal {
         let entree = EntreeJournal {
             heure: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
             source: source.to_string(),
-            adresse: if [SOURCE_RECHERCHE, SOURCE_PAGE, SOURCE_COMPTES].contains(&source) {
+            adresse: if [SOURCE_RECHERCHE, SOURCE_PAGE, SOURCE_COMPTES, SOURCE_REGISTRES].contains(&source) {
                 sans_detail(adresse)
             } else {
                 masquer(adresse)
@@ -163,6 +173,8 @@ pub struct Reponse {
     pub certificat: Option<Vec<u8>>,
     /// Octets bruts, gardés seulement pour un PDF.
     pub pdf: Option<Vec<u8>>,
+    /// Octets bruts d'une image.
+    pub image: Option<Vec<u8>>,
 }
 
 impl Reponse {
@@ -182,6 +194,7 @@ pub struct Client {
 
 pub const AGENT: &str = concat!("Reflet/", env!("CARGO_PKG_VERSION"), " (+https://github.com/gharel/reflet)");
 const CORPS_MAX: usize = 3 * 1024 * 1024;
+const IMAGE_MAX: usize = 12 * 1024 * 1024;
 const PDF_MAX: usize = 60 * 1024 * 1024;
 
 /// L'adresse désigne un PDF.
@@ -304,7 +317,17 @@ impl Client {
         let est_pdf = entetes_lus.iter().any(|(k, v)| {
             k.eq_ignore_ascii_case("content-type") && v.to_ascii_lowercase().starts_with("application/pdf")
         }) || (adresse_pdf(adresse) && statut == 200);
-        let plafond = if est_pdf { PDF_MAX } else { CORPS_MAX };
+        let est_image = statut == 200
+            && entetes_lus
+                .iter()
+                .any(|(k, v)| k.eq_ignore_ascii_case("content-type") && v.to_ascii_lowercase().starts_with("image/"));
+        let plafond = if est_pdf {
+            PDF_MAX
+        } else if est_image {
+            IMAGE_MAX
+        } else {
+            CORPS_MAX
+        };
         let mut corps = Vec::new();
         while let Ok(Some(morceau)) = reponse.chunk().await {
             corps.extend_from_slice(&morceau);
@@ -320,8 +343,9 @@ impl Client {
             statut,
             adresse_finale: url.to_string(),
             entetes: entetes_lus,
-            corps: if est_pdf { String::new() } else { String::from_utf8_lossy(&corps).into_owned() },
+            corps: if est_pdf || est_image { String::new() } else { String::from_utf8_lossy(&corps).into_owned() },
             certificat,
+            image: (est_image && !est_pdf).then(|| corps.clone()),
             pdf: est_pdf.then_some(corps),
         })
     }

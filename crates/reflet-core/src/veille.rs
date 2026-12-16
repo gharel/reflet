@@ -185,7 +185,7 @@ pub struct Lien {
 }
 
 /// Minuscules, sans accents, espaces réduites : pour comparer sans dépendre de la mise en page.
-fn plier(s: &str) -> String {
+pub(crate) fn plier(s: &str) -> String {
     let mut sortie = String::with_capacity(s.len());
     for c in s.chars().flat_map(char::to_lowercase) {
         let c = match c {
@@ -306,7 +306,7 @@ pub(crate) fn reconnaitre(p: &Profil, texte: &str) -> Reconnu {
     }
     for s in &p.pseudos {
         if contient(&t, &plier(s)) {
-            noter("Pseudo", String::new());
+            noter("Pseudo", format!("pseudo:{s}"));
         }
     }
     r.numero = numero;

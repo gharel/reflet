@@ -108,3 +108,42 @@ titre = "Être aidé"
 texte = "17Cyber, service de la Police nationale, de la Gendarmerie nationale et de Cybermalveillance.gouv.fr, oriente les victimes de fuites, d’usurpation et d’arnaques en ligne. En cas d’urgence, appelez le 17 ou le 112."
 lien = "https://www.17cyber.gouv.fr/"
 verifie = "2026-12-16"
+
+# Page Insee « Demander la modification de son statut de diffusion », lue le 16 décembre 2026.
+[[demarche]]
+id = "registre-sirene"
+cas = "registre"
+territoire = "tous"
+titre = "Masquer votre nom et votre adresse dans Sirene (entreprise individuelle)"
+texte = "Une personne qui exerce en son nom peut s’opposer à la diffusion de ses nom, prénoms, enseigne et adresse par l’Insee. La demande se fait en ligne avec FranceConnect. Elle ne vaut que pour Sirene : les sites qui ont déjà recopié la fiche se contactent un par un."
+lien = "https://www.insee.fr/fr/information/7456564"
+verifie = "2026-12-16"
+
+# Actualité de Service Public Entreprendre du 27 août 2025 (décret n° 2025-840 du 22 août 2025).
+[[demarche]]
+id = "registre-rcs"
+cas = "registre"
+territoire = "tous"
+titre = "Masquer votre adresse personnelle au registre du commerce (dirigeant, société en métropole)"
+texte = "Depuis le décret du 22 août 2025, un dirigeant de société peut demander la confidentialité de son domicile au registre du commerce. La demande passe par le guichet unique des entreprises. Pour la suite, une domiciliation évite de déclarer votre adresse personnelle comme siège."
+lien = "https://entreprendre.service-public.gouv.fr/actualites/A18435"
+verifie = "2026-12-16"
+
+# Notice de l'ISEE sur le répertoire RIDET et les données personnelles, lue le 16 décembre 2026.
+[[demarche]]
+id = "registre-ridet"
+cas = "registre"
+territoire = "nc"
+titre = "Vous opposer à la diffusion de votre fiche RIDET (travailleur indépendant)"
+texte = "L’ISEE indique qu’un travailleur indépendant peut s’opposer à la diffusion de ses données du RIDET. Écrivez à isee@isee.nc avec votre numéro RIDET et une copie de votre pièce d’identité. Sans réponse, la réclamation se fait auprès de la CNIL."
+lien = "https://isee.nc/sites/default/files/2025-11/ridet-re%CC%81pertoire-rgpd_0.pdf"
+verifie = "2026-12-16"
+
+[[demarche]]
+id = "registre-annonce"
+cas = "registre"
+territoire = "tous"
+titre = "Une annonce légale ou un acte du Journal officiel"
+texte = "Une publication légale reste dans son registre. Vous pouvez demander aux moteurs de recherche de ne plus la proposer quand on tape votre nom : c’est le déréférencement."
+lien = "https://www.cnil.fr/fr/le-dereferencement-dun-contenu-dans-un-moteur-de-recherche"
+verifie = ""

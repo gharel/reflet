@@ -25,6 +25,8 @@ const ECRANS = [
   ["profil", "Mon profil"],
   ["fuites", "Fuites de données"],
   ["exposees", "Mes données exposées"],
+  ["exposees/carte", "Mes données exposées"],
+  ["exposees/photos", "Mes données exposées"],
   ["exposees/demandes", "Mes données exposées"],
   ["exposees/donnees", "Mes données exposées"],
   ["hygiene", "Hygiène numérique"],
@@ -237,7 +239,7 @@ test("navigateur : activation, mise en garde, contrôle signalé", async ({ page
   expect(await axe(page)).toEqual([]);
   await page.goto("/?navigateur=1&lent=1#exposees");
   await page.getByRole("button", { name: "Tout vérifier" }).click();
-  await expect(page.getByText("sur 7")).toBeVisible();
+  await expect(page.getByText("sur 8")).toBeVisible();
 });
 
 test("PDF seulement : les documents à part", async ({ page }) => {
@@ -251,6 +253,57 @@ test("PDF seulement : les documents à part", async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   await bouton.click();
   await expect(page.locator('[data-site="club-fictif.example"]')).toBeVisible();
+});
+
+test("registres : ce qu’ils montrent, la démarche, l’homonyme écarté", async ({ page }) => {
+  await page.goto("/#exposees");
+  const entrees = page.locator("[data-registre]");
+  await expect(entrees).toHaveCount(2);
+  await expect(entrees.first()).toContainText("L’année de naissance publiée est la vôtre");
+  await page.getByText("Masquer ce qui peut l’être").click();
+  await expect(page.locator("#t-registres").locator("..")).toContainText("FranceConnect");
+  await entrees.nth(1).getByRole("button", { name: /Ce n’est pas moi/ }).click();
+  await expect(entrees).toHaveCount(1);
+  expect(await axe(page)).toEqual([]);
+});
+
+test("carte : suivre une donnée, couper une page", async ({ page }) => {
+  await page.goto("/#exposees/carte");
+  await expect(page.locator(".carte")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#t-chemins").locator("..")).toContainText(/marie98 à Marie Exemple .*puis à \+687 12 34 56/);
+  const bouton = page.locator('[data-suivre="pseudo:marie98"]');
+  await bouton.click();
+  await expect(bouton).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#liste-carte tbody tr:visible")).toHaveCount(1);
+  expect(await axe(page)).toEqual([]);
+  const premiere = page.locator(".carte__couper li").first();
+  await expect(premiere).toContainText("Vélo de ville");
+  await premiere.getByRole("button", { name: /Demander le retrait/ }).click();
+  await expect(page.locator(".courrier")).toContainText("velo-123");
+  // Une page écartée quitte la carte.
+  await page.goto("/#exposees");
+  await page.locator('[data-site="club-fictif.example"]').getByRole("button", { name: "Ce n’est pas moi" }).click();
+  await page.locator('[data-onglet="carte"]').click();
+  await expect(page.locator("#liste-carte")).not.toContainText("club-fictif.example");
+});
+
+test("photos : comparer, demander le retrait, examiner un fichier", async ({ page }) => {
+  await page.goto("/#exposees/photos");
+  await page.getByRole("button", { name: "Comparer" }).click();
+  await expect(page.getByRole("heading", { name: "1 page reprend une de vos photos" })).toBeVisible();
+  await expect(page.locator('[data-photo="p1"] [data-lien^="https://tineye.com/search?url=https%3A"]')).toBeVisible();
+  await page.getByLabel("Photo à examiner").setInputFiles({ name: "plage.heic", mimeType: "image/heic", buffer: Buffer.from("x") });
+  await expect(page.getByText("ne lit pas le format HEIC")).toBeVisible();
+  await page.getByLabel("Photo à examiner").setInputFiles({ name: "plage.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+  await expect(page.getByText("Cette photo dit où elle a été prise")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await deborde(page)).toBe(false);
+  await page.getByRole("button", { name: "Enregistrer une copie nettoyée" }).click();
+  await expect(page.locator("#annonce")).toContainText("plage-propre.jpg");
+  await page.getByRole("button", { name: "Suivre cette photo" }).click();
+  await expect(page.locator("[data-photo]")).toHaveCount(2);
+  await page.locator("[data-copie]").getByRole("button", { name: /Demander le retrait/ }).click();
+  await expect(page.locator(".courrier")).toContainText("velo-123");
 });
 
 test("ce n’est pas moi : écarté, puis remis", async ({ page }) => {

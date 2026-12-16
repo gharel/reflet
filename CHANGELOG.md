@@ -2,6 +2,12 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.5.0 (16 décembre 2026)
+
+- **Registres d’entreprises** : « Tout vérifier » cherche aussi votre nom dans la Recherche d’entreprises, le BODACC et le RIDET, et montre ce qu’ils publient de vous. Un homonyme d’une autre année de naissance est écarté ; les démarches pour masquer ce qui peut l’être sont jointes.
+- **Carte** : un nouvel onglet montre quelles pages relient vos données entre elles, comment on remonte d’un pseudo à votre numéro, et les trois pages à faire retirer en premier.
+- **Photos** : Reflet compare les photos de vos comptes aux images des pages trouvées, sur votre ordinateur, et prépare la recherche par image. Avant une publication, il montre les données cachées d’un fichier (position, appareil, date) et en enregistre une copie nettoyée.
+
 ## 2.4.0 (16 décembre 2026)
 
 - **Recherches dans votre navigateur** : une extension pour Chrome, Brave et Edge, désactivée par défaut, fait les recherches de Reflet dans Google, Bing, DuckDuckGo, Brave Search, Qwant et Ecosia, au choix. Reflet lit ensuite les pages et les PDF trouvés.

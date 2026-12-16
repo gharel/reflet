@@ -60,6 +60,8 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | Moi | Google, Bing, DuckDuckGo, Brave Search, Qwant, Ecosia : les recherches du profil (ADR 0008) | extension compagnon, dans le navigateur de l’utilisateur, désactivée par défaut | gratuit |
 | Moi | Firecrawl, puis une lecture de chaque page trouvée (ADR 0005 et 0006) | API sans compte, limitée par jour ; clé gratuite facultative | gratuit |
 | Moi | Comptes publics par pseudo : GitHub, GitLab, Codeberg, Docker Hub, Bluesky, Mastodon, Lichess, Chess.com, Scratch, Wikipédia, Hacker News ; Gravatar par empreinte (ADR 0007) | API sans clé | gratuits |
+| Moi | Recherche d’entreprises, BODACC et RIDET, au prénom et au nom du profil (ADR 0009) | API sans clé | gratuits |
+| Moi | Photos publiques de ces comptes et images des pages trouvées, comparées sur l’ordinateur (ADR 0009) | lecture directe, au clic | gratuit |
 | Moi | Moteurs de recherche, recherche d’images inversée, outil « Résultats vous concernant » de Google | liens préparés ouverts dans le navigateur de l’utilisateur | gratuit |
 | Entreprises | RIDET (ISEE, données ouvertes de Nouvelle-Calédonie) | API Opendatasoft de data.gouv.nc (à confirmer) | gratuite |
 | Entreprises | Recherche d’entreprises (État, SIRENE et RNE) | `recherche-entreprises.api.gouv.fr` | gratuite |

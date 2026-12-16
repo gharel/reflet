@@ -15,7 +15,7 @@ const DEMARCHES: &str = include_str!("../../../catalogue/demarches.toml");
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Demarche {
     pub id: String,
-    /// « page-web », « numero-errone », « annuaire », « demarchage », « fuite », « identite », « banque ».
+    /// « page-web », « numero-errone », « annuaire », « demarchage », « fuite », « identite », « banque », « registre ».
     pub cas: String,
     /// « nc », « metropole » ou « tous ».
     pub territoire: String,

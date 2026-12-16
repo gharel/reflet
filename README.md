@@ -36,6 +36,8 @@ Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://g
 | Google, Bing, DuckDuckGo, Brave Search, Qwant, Ecosia | Les mêmes recherches, dans votre navigateur, par une extension désactivée par défaut |
 | Leginova | Journal officiel de la Nouvelle-Calédonie, à votre nom |
 | GitHub, GitLab, Codeberg, Docker Hub, Bluesky, Mastodon, Lichess, Chess.com, Scratch, Wikipédia, Hacker News, Gravatar | Existence d’un compte à vos pseudos ou à vos adresses |
+| Recherche d’entreprises, BODACC, RIDET | Ce que les registres publient à votre nom |
+| Photos publiques de vos comptes, images des pages trouvées | Copies de vos photos, comparées sur votre ordinateur |
 | RIDET, données ouvertes de l’ISEE (data.gouv.nc) | Entreprises et établissements actifs de Nouvelle-Calédonie |
 | Recherche d’entreprises (recherche-entreprises.api.gouv.fr) | Entreprises françaises (SIRENE, RNE) |
 | BODACC (bodacc-datadila.opendatasoft.com) | Annonces légales |

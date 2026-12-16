@@ -1,14 +1,17 @@
 // Mes données exposées (specs 010 à 012) : ce que la vérification a trouvé, les demandes de retrait
-// et l'état de chaque donnée du profil, en trois onglets.
+// et l'état de chaque donnée du profil ; la carte (017) et les photos (016) ont leur propre fichier.
 import { api } from "../api";
+import { construire } from "../carte";
 import { aRelire, lienExterne, teteEcran } from "../composants";
 import { dateLongue, domaine, pluriel } from "../format";
 import { I } from "../icones";
 import { relire } from "../navigation";
-import type { Compte, Demarche, ExpositionVue, LigneDonnee, PageTrouvee, Recherche, Trouvaille, VeilleVue } from "../types";
+import type { Compte, Demarche, ExpositionVue, Inscription, LigneDonnee, PageTrouvee, Recherche, Trouvaille, VeilleVue } from "../types";
 import { $$, annoncer, erreur, esc } from "../ui";
 import { carteVerification } from "../verification";
+import { brancherCarte, carte } from "./carte";
 import * as demandes from "./demandes";
+import * as photos from "./photos";
 
 const SENSIBLES = ["Numéro de téléphone", "Numéro erroné", "Adresse postale", "Date de naissance", "Adresse de courriel"];
 const ETATS: Record<string, string> = { "a-demander": "Demande à envoyer", demandee: "Demande envoyée", retiree: "Retirée", refusee: "Refusée" };
@@ -19,13 +22,14 @@ const CAS: [string, string][] = [
   ["page-web", "Une page publie vos données"],
   ["numero-errone", "Un numéro erroné à côté de votre nom"],
   ["annuaire", "Les annuaires"],
+  ["registre", "Les registres d’entreprises"],
   ["demarchage", "Le démarchage"],
   ["fuite", "Les fuites de données"],
   ["identite", "Pièce d’identité"],
   ["banque", "Coordonnées bancaires"],
 ];
 
-type Onglet = "trouve" | "demandes" | "donnees";
+type Onglet = "trouve" | "carte" | "photos" | "demandes" | "donnees";
 let ongletClique = false;
 
 const sensible = (p: PageTrouvee) => p.autre_numero || p.montre.some((m) => SENSIBLES.includes(m));
@@ -104,6 +108,20 @@ function comptes(l: Compte[]): string {
     .join("")}</tbody></table>`;
 }
 
+function registres(l: Inscription[], demarches: Demarche[]): string {
+  return `<section class="ui-card" aria-labelledby="t-registres"><h2 id="t-registres">Registres officiels : ${esc(pluriel(l.length, "entrée à votre nom", "entrées à votre nom"))}</h2>
+    <ul class="domaine__pages photos__liste">${l
+      .map((r) => {
+        const titre = r.titre || r.role || r.registre;
+        return `<li class="page" data-registre><div class="page__tete">${lienExterne(r.adresse, titre)}${r.nouveau ? `<span class="ui-badge">Nouveau</span>` : ""}<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-ecarter="${esc(r.adresse)}" aria-label="Ce n’est pas moi, ${esc(titre)}">Ce n’est pas moi</button></div>
+      <p class="petit muet">${esc([r.registre, r.titre ? r.role : "", r.lieu, r.date ? dateLongue(r.date) : "", r.active ? "" : "cessée"].filter(Boolean).join(", "))}.</p>
+      <p class="page__montre">${r.montre.map(badgeDonnee).join("")}</p>
+      <p class="petit muet">${r.confirme ? "L’année de naissance publiée est la vôtre." : "Même nom que vous, sans année de naissance pour trancher : ce peut être un homonyme."}</p></li>`;
+      })
+      .join("")}</ul>
+    <details class="replie"><summary>Masquer ce qui peut l’être</summary>${fiches(demarches)}<p class="petit">${aRelire()}</p></details></section>`;
+}
+
 function tableauRecherches(liste: Recherche[]): string {
   const groupes = new Map<string, Map<string, Recherche[]>>();
   for (const r of liste) {
@@ -121,7 +139,7 @@ function tableauRecherches(liste: Recherche[]): string {
     .join("");
 }
 
-function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]): string {
+function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[], demarches: Demarche[]): string {
   const b = v.bilan;
   // Les nouvelles d'abord ; le cœur a déjà trié par gravité.
   const nPdf = (b?.pages ?? []).filter(estPdf).length;
@@ -143,7 +161,7 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
   const suite = (id: string, l: typeof tous, un: string, plusieurs: string, aide: string) =>
     l.length ? `<h2 id="${id}">${esc(pluriel(total(l), un, plusieurs) + sur(l))}</h2><p class="petit muet">${esc(aide)}</p>${liste(l)}` : "";
   const nGraves = pages.filter(sensible).length;
-  const ecartees = v.ecartees.length + v.comptes_ecartes.length;
+  const ecartees = v.ecartees.length + v.comptes_ecartes.length + v.registres_ecartes.length;
   return `${
     b
       ? `<section class="section" id="resultats" aria-labelledby="t-pages"><div class="section__tete"><h2 id="t-pages">${nGraves ? esc(pluriel(nGraves, "page montre vos coordonnées", "pages montrent vos coordonnées") + sur(graves)) : filtre ? "Aucun PDF trouvé ne montre vos coordonnées" : "Aucune page trouvée ne montre vos coordonnées"}</h2><div class="ligne-actions">${nPdf ? `<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-pdf aria-pressed="${filtre}">PDF seulement (${nPdf})</button>` : ""}${tous.length > 1 ? `<button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-deplier>Tout déplier</button>` : ""}</div></div>
@@ -154,6 +172,7 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
       <p class="petit muet">${esc(pluriel(b.questions, "recherche", "recherches"))}${b.restantes ? ` (${esc(pluriel(b.restantes, "autre reste", "autres restent"))} à faire)` : ""} le ${esc(dateLongue(b.le))}, ${esc(pluriel(b.ecartees, "page écartée", "pages écartées"))} (rien de votre profil dedans). Un moteur ne voit pas tout : les réseaux sociaux fermés et les annuaires lui échappent souvent.</p></section>`
       : ""
   }
+  ${v.registres.length ? registres(v.registres, demarches.filter((d) => d.cas === "registre")) : ""}
   ${
     v.comptes.length
       ? `<section class="ui-card" aria-labelledby="t-comptes"><h2 id="t-comptes">${esc(pluriel(v.comptes.length, "compte existe", "comptes existent"))} à vos pseudos</h2>
@@ -166,6 +185,7 @@ function trouve(v: VeilleVue, dem: Map<string, Trouvaille>, aLaMain: Recherche[]
       ? `<details class="ui-card replie"><summary>${esc(pluriel(ecartees, "résultat écarté", "résultats écartés"))} (« Ce n’est pas moi »)</summary><ul class="liste-ecartes">${[
           ...v.ecartees.map((p) => [p.adresse, p.titre || p.hote]),
           ...v.comptes_ecartes.map((c) => [c.adresse, `${c.service}, ${c.identifiant}`]),
+          ...v.registres_ecartes.map((r) => [r.adresse, r.titre || r.registre]),
         ]
           .map(([a, t]) => `<li><span><strong>${esc(t)}</strong><br><span class="petit muet mono page__adresse">${esc(a)}</span></span><button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-remettre="${esc(a)}">Remettre</button></li>`)
           .join("")}</ul></details>`
@@ -187,6 +207,7 @@ function badge(l: LigneDonnee): string {
 function detail(l: LigneDonnee): string {
   const v: string[] = [];
   if (l.pages) v.push(`<a class="lien" href="#exposees">Sur ${esc(pluriel(l.pages, "page", "pages"))}</a>`);
+  if (l.registres) v.push(`<a class="lien" href="#exposees">Dans ${esc(pluriel(l.registres, "entrée de registre", "entrées de registres"))}</a>`);
   if (l.fuites) v.push(`<a class="lien" href="#fuites">${esc(pluriel(l.fuites, "fuite", "fuites"))} à traiter</a>`);
   if (!v.length && l.le) v.push(`Le ${esc(dateLongue(l.le))}`);
   if (l.genre === "telephone" && l.nature) v.push(esc(l.nature));
@@ -194,17 +215,19 @@ function detail(l: LigneDonnee): string {
   return v.join(". ") + (v.length ? "." : "");
 }
 
+const fiches = (liste: Demarche[]) =>
+  `<ul class="fiches">${liste
+    .map(
+      (d) => `<li class="fiche"><div class="fiche__corps fiche__corps--seul"><p><strong>${esc(d.titre)}</strong></p><p class="petit">${esc(d.texte)}</p>
+            ${d.cas === "page-web" || d.cas === "numero-errone" ? `<p><a class="ui-btn ui-btn--outline ui-btn--sm" href="#exposees/demandes/nouvelle">${I.plus}Noter une page</a></p>` : ""}
+            ${d.lien ? `<p>${lienExterne(d.lien, "Ouvrir la page officielle")}</p>` : ""}</div></li>`,
+    )
+    .join("")}</ul>`;
+
 function listeDemarches(liste: Demarche[]): string {
   return CAS.filter(([c]) => liste.some((d) => d.cas === c))
     .map(
-      ([c, titre]) => `<details class="replie"><summary>${esc(titre)}</summary><ul class="fiches">${liste
-        .filter((d) => d.cas === c)
-        .map(
-          (d) => `<li class="fiche"><div class="fiche__corps fiche__corps--seul"><p><strong>${esc(d.titre)}</strong></p><p class="petit">${esc(d.texte)}</p>
-            ${d.cas === "page-web" || d.cas === "numero-errone" ? `<p><a class="ui-btn ui-btn--outline ui-btn--sm" href="#exposees/demandes/nouvelle">${I.plus}Noter une page</a></p>` : ""}
-            ${d.lien ? `<p>${lienExterne(d.lien, "Ouvrir la page officielle")}</p>` : ""}</div></li>`,
-        )
-        .join("")}</ul></details>`,
+      ([c, titre]) => `<details class="replie"><summary>${esc(titre)}</summary>${fiches(liste.filter((d) => d.cas === c))}</details>`,
     )
     .join("");
 }
@@ -232,29 +255,52 @@ function donnees(v: ExpositionVue): string {
 
 export async function afficher(main: HTMLElement, param = "") {
   const [premier, ...reste] = param.split("/");
-  const onglet: Onglet = premier === "demandes" || premier === "donnees" ? premier : "trouve";
+  const onglet = (["demandes", "donnees", "carte", "photos"] as Onglet[]).find((o) => o === premier) ?? "trouve";
   const [v, veille, vue, recherches] = await Promise.all([api.expositionLire(), api.veilleLire(), api.trouvaillesLire(), api.recherchesLire()]);
   const dem = new Map(vue.trouvailles.map((t) => [sansBarre(t.adresse), t]));
   const ouvertes = vue.trouvailles.filter(demandes.ouverte).length;
   const onglets: [Onglet, string, string][] = [
     ["trouve", "#exposees", `Trouvé${veille.bilan ? ` (${veille.bilan.pages.length})` : ""}`],
+    ["carte", "#exposees/carte", "Carte"],
+    ["photos", "#exposees/photos", "Photos"],
     ["demandes", "#exposees/demandes", `Mes demandes${ouvertes ? ` (${ouvertes})` : ""}`],
     ["donnees", "#exposees/donnees", "Mes données"],
   ];
+  let plan = "";
+  if (onglet === "carte") {
+    const [e, f] = await Promise.all([api.etatInitial(), api.fuitesListe()]);
+    plan = carte(construire({ lignes: v.lignes, pseudos: e.profil.pseudos, pages: veille.bilan?.pages ?? [], comptes: veille.comptes, registres: veille.registres, fuites: f.fuites, demandes: vue.trouvailles }), veille.bilan !== null);
+  }
   main.innerHTML = `<section class="ecran">
     ${teteEcran("Mes données exposées", "Où votre nom, vos numéros et vos adresses apparaissent, et comment les faire effacer.")}
     <nav class="ui-tabs ui-tabs--block onglets" aria-label="Mes données exposées">${onglets
       .map(([id, h, t]) => `<a class="ui-tabs__trigger" href="${h}" ${id === onglet ? 'aria-current="true"' : ""} data-onglet="${id}">${esc(t)}</a>`)
       .join("")}</nav>
-    ${onglet === "trouve" ? carteVerification(veille.derniere, veille.questions, veille.moteurs) + trouve(veille, dem, [...v.recherches, ...recherches]) : ""}
+    ${onglet === "trouve" ? carteVerification(veille.derniere, veille.questions, veille.moteurs) + trouve(veille, dem, [...v.recherches, ...recherches], v.demarches) : ""}
+    ${plan}
     ${onglet === "donnees" ? donnees(v) : ""}
-    ${onglet === "demandes" ? `<div data-demandes></div>` : ""}</section>`;
+    ${onglet === "demandes" ? `<div data-demandes></div>` : ""}
+    ${onglet === "photos" ? `<div class="section" data-photos></div>` : ""}</section>`;
 
   for (const a of $$<HTMLAnchorElement>("[data-onglet]", main)) a.addEventListener("click", () => (ongletClique = true));
   if (ongletClique) main.querySelector<HTMLElement>('[data-onglet][aria-current="true"]')?.focus({ preventScroll: true });
   ongletClique = false;
 
   if (onglet === "demandes") demandes.afficher(main.querySelector<HTMLElement>("[data-demandes]")!, vue, reste.join("/"));
+
+  if (onglet === "carte") brancherCarte(main);
+  if (onglet === "photos")
+    await photos.afficher(main.querySelector<HTMLElement>("[data-photos]")!, veille.bilan !== null, new Set(vue.trouvailles.map((t) => t.adresse)), async (adresse) => {
+      const p = (veille.bilan?.pages ?? []).find((x) => x.adresse === adresse);
+      const base = p ? enTrouvaille(p) : { ...demandes.VIDE, adresse, montre: [] };
+      try {
+        const t = await api.trouvailleEnregistrer({ ...base, montre: [...base.montre.filter((m) => m !== "Autre"), "Photo"] });
+        annoncer("Page ajoutée à vos demandes, courrier prêt");
+        location.hash = `#exposees/demandes/courrier-${t.id}`;
+      } catch (e) {
+        annoncer(erreur(e), "erreur");
+      }
+    });
 
   const ecarter = async (adresse: string, oui: boolean) => {
     try {

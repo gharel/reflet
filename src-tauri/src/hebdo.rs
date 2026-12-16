@@ -123,6 +123,7 @@ pub fn message(r: &Resume) -> Option<String> {
         compte(r.nouvelles_fuites, "nouvelle fuite", "nouvelles fuites"),
         compte(r.nouvelles_pages, "nouvelle page avec vos coordonnées", "nouvelles pages avec vos coordonnées"),
         compte(r.nouveaux_comptes, "nouveau compte à votre pseudo", "nouveaux comptes à vos pseudos"),
+        compte(r.nouveaux_registres, "nouvelle entrée dans un registre", "nouvelles entrées dans les registres"),
         compte(r.demandes_disparues, "page retirée", "pages retirées"),
     ]
     .into_iter()

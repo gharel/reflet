@@ -14,9 +14,9 @@ pub const SOURCE_RIDET: &str = "RIDET (ISEE, data.gouv.nc)";
 pub const SOURCE_SIRENE: &str = "Recherche d’entreprises (État)";
 pub const SOURCE_BODACC: &str = "BODACC (DILA)";
 
-const ODS_NC: &str = "https://data.gouv.nc/api/explore/v2.1/catalog/datasets";
-const RECHERCHE: &str = "https://recherche-entreprises.api.gouv.fr/search";
-const BODACC: &str =
+pub(crate) const ODS_NC: &str = "https://data.gouv.nc/api/explore/v2.1/catalog/datasets";
+pub(crate) const RECHERCHE: &str = "https://recherche-entreprises.api.gouv.fr/search";
+pub(crate) const BODACC: &str =
     "https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -89,7 +89,7 @@ pub struct Candidat {
     pub actif: bool,
 }
 
-fn texte(v: &Value, cle: &str) -> String {
+pub(crate) fn texte(v: &Value, cle: &str) -> String {
     match v.get(cle) {
         Some(Value::String(s)) => s.trim().to_string(),
         Some(Value::Number(n)) => n.to_string(),
@@ -97,12 +97,12 @@ fn texte(v: &Value, cle: &str) -> String {
     }
 }
 
-fn encoder(s: &str) -> String {
+pub(crate) fn encoder(s: &str) -> String {
     url::form_urlencoded::byte_serialize(s.as_bytes()).collect()
 }
 
 /// Échappe une chaîne pour une requête ODSQL.
-fn odsql(s: &str) -> String {
+pub(crate) fn odsql(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
@@ -170,7 +170,7 @@ pub async fn fiche_ridet(client: &Client, rid7: &str) -> FicheEntreprise {
     fiche
 }
 
-fn lieu_nc(e: &Value) -> String {
+pub(crate) fn lieu_nc(e: &Value) -> String {
     let commune = texte(e, "libelle_commune");
     let province = texte(e, "province");
     match (commune.is_empty(), province.is_empty()) {

@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::comptes::Compte;
 use crate::moi::Profil;
+use crate::photos::Album;
+use crate::registres::Inscription;
 use crate::veille::{Bilan, Page, cle_page, est_renvoi, sensible, trier};
 
 const MAX_CONNUES: usize = 3000;
@@ -19,6 +21,8 @@ pub struct Resume {
     /// Pages nouvelles qui montrent des coordonnées.
     pub nouvelles_pages: usize,
     pub nouveaux_comptes: usize,
+    /// Nouvelles entrées d'un registre d'entreprises (spec 015).
+    pub nouveaux_registres: usize,
     /// Demandes dont la page ne montre plus les données.
     pub demandes_disparues: usize,
     pub avertissements: Vec<String>,
@@ -39,6 +43,11 @@ pub struct Memoire {
     pub ecartees: BTreeSet<String>,
     pub comptes: Vec<Compte>,
     pub comptes_le: String,
+    /// Registres d'entreprises au nom du profil (spec 015).
+    pub registres: Vec<Inscription>,
+    pub registres_le: String,
+    /// Photos suivies et copies trouvées (spec 016).
+    pub album: Album,
     pub derniere: Option<Resume>,
 }
 
@@ -96,7 +105,7 @@ impl Memoire {
 
     /// Aucune recherche n'a encore été gardée : rien ne peut être dit « nouveau ».
     pub fn vierge(&self) -> bool {
-        self.bilan.is_none() && self.connues.keys().all(|c| c.starts_with("compte:"))
+        self.bilan.is_none() && self.connues.keys().all(|c| c.starts_with("compte:") || c.starts_with("registre:"))
     }
 
     /// Ajoute au bilan les pages venues du navigateur ; rend le nombre de nouvelles qui montrent des
@@ -135,6 +144,25 @@ impl Memoire {
         n
     }
 
+    /// Garde les entrées des registres ; celles d'un registre muet restent.
+    pub fn retenir_registres(&mut self, mut trouves: Vec<Inscription>, muets: &[String], le: &str) -> usize {
+        let premiere = self.registres_le.is_empty();
+        for ancienne in &self.registres {
+            if muets.contains(&ancienne.registre) && !trouves.iter().any(|x| x.adresse == ancienne.adresse) {
+                trouves.push(ancienne.clone());
+            }
+        }
+        for x in &mut trouves {
+            (x.vu_le, x.nouveau) = self.dater(format!("registre:{}", cle_page(&x.adresse)), le, premiere);
+        }
+        // Vous à coup sûr, puis en activité, puis le plus récent.
+        trouves.sort_by(|a, b| (b.confirme, b.active, &b.date).cmp(&(a.confirme, a.active, &a.date)));
+        let n = trouves.iter().filter(|x| x.nouveau && !self.ecartee(&x.adresse)).count();
+        self.registres = trouves;
+        self.registres_le = le.to_string();
+        n
+    }
+
     /// Après un changement de profil : une donnée retirée ne doit plus apparaître nulle part.
     pub fn suivre_profil(&mut self, avant: &Profil, apres: &Profil) {
         let retire = |a: &[String], b: &[String]| a.iter().any(|x| !b.contains(x));
@@ -151,8 +179,15 @@ impl Memoire {
             self.bilan = None;
             self.posees.clear();
             self.derniere = None;
+            self.registres.clear();
+            self.registres_le.clear();
+            self.album.copies.clear();
         }
         self.comptes.retain(|c| apres.pseudos.contains(&c.identifiant) || apres.courriels.contains(&c.identifiant));
+        let restants: Vec<&str> = self.comptes.iter().map(|c| c.adresse.as_str()).collect();
+        self.album.photos.retain(|p| p.compte.is_empty() || restants.contains(&p.compte.as_str()));
+        let suivies: Vec<&str> = self.album.photos.iter().map(|p| p.id.as_str()).collect();
+        self.album.copies.retain(|c| suivies.contains(&c.photo.as_str()));
     }
 }
 
@@ -201,6 +236,19 @@ mod tests {
         assert_eq!(m.completer(vec![page("https://a.example/x/"), page("https://b.example/")], "2026-12-02", false), 1);
         assert_eq!(m.pages().count(), 2);
         assert_eq!(m.completer(vec![page("https://b.example/")], "2026-12-03", false), 0);
+    }
+
+    #[test]
+    fn registres_gardes_si_muets_et_oublies_avec_le_nom() {
+        let i = |r: &str, a: &str| Inscription { registre: r.into(), adresse: a.into(), ..Default::default() };
+        let mut m = Memoire::default();
+        assert_eq!(m.retenir_registres(vec![i("A", "https://a.example/1")], &[], "2026-12-01"), 0);
+        assert!(m.vierge());
+        assert_eq!(m.retenir_registres(vec![i("B", "https://b.example/1")], &["A".into()], "2026-12-02"), 1);
+        assert_eq!(m.registres.len(), 2);
+        let avant = Profil { nom: "Exemple".into(), ..Default::default() };
+        m.suivre_profil(&avant, &Profil { nom: "Autre".into(), ..Default::default() });
+        assert!(m.registres.is_empty());
     }
 
     #[test]

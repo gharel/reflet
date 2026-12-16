@@ -28,7 +28,9 @@ use reflet_core::hygiene::{self, Courriers, Theme};
 use reflet_core::memoire::Resume;
 use reflet_core::moi::{self, Profil};
 use reflet_core::numeros::{self, Requete};
+use reflet_core::photos::{self, Album, Examen};
 use reflet_core::recherches::{self, Recherche};
+use reflet_core::registres::{self, Inscription};
 use reflet_core::reseau::{Client, EntreeJournal, Journal};
 use reflet_core::stockage::{self, CleTrousseau, Coffre, Donnees, EnCache, EtatFiche, Historique, Trouvaille};
 use reflet_core::suivi::{Arret, Suivi};
@@ -375,6 +377,8 @@ struct LigneDonnee {
     etat: String,
     /// Pages du dernier bilan qui la montrent.
     pages: usize,
+    /// Entrées des registres d'entreprises qui la montrent.
+    registres: usize,
     le: String,
     fuites: usize,
 }
@@ -407,7 +411,9 @@ fn lignes(d: &Donnees) -> Vec<LigneDonnee> {
     let p = &d.profil;
     let ligne = |cle: String, genre: &str, libelle: &str, valeur: String, nature: &str, fuites: usize| {
         let pages = d.memoire.pages().filter(|p| p.cles.contains(&cle)).count();
-        let (etat, le) = if pages > 0 || fuites > 0 {
+        let m = &d.memoire;
+        let registres = m.registres.iter().filter(|r| !m.ecartee(&r.adresse) && r.cles.contains(&cle)).count();
+        let (etat, le) = if pages > 0 || fuites > 0 || registres > 0 {
             ("exposee".to_string(), String::new())
         } else if let Some(b) = &d.memoire.bilan {
             // Une recherche coupée par la limite du jour ne permet pas de dire « rien ».
@@ -425,6 +431,7 @@ fn lignes(d: &Donnees) -> Vec<LigneDonnee> {
             nature: nature.into(),
             etat,
             pages,
+            registres,
             le,
             fuites,
         }
@@ -613,6 +620,9 @@ struct VeilleVue {
     comptes: Vec<Compte>,
     comptes_ecartes: Vec<Compte>,
     comptes_le: String,
+    registres: Vec<Inscription>,
+    registres_ecartes: Vec<Inscription>,
+    registres_le: String,
     derniere: Option<Resume>,
     en_cours: bool,
     /// Moteurs de l'extension compagnon, par leur nom.
@@ -630,7 +640,11 @@ fn veille_lire(s: State<'_, Service>) -> R<VeilleVue> {
             (ecartees, b.pages) = std::mem::take(&mut b.pages).into_iter().partition(|p| m.ecartee(&p.adresse));
         }
         let (comptes_ecartes, comptes) = m.comptes.iter().cloned().partition(|c| m.ecartee(&c.adresse));
+        let (registres_ecartes, registres) = m.registres.iter().cloned().partition(|r| m.ecartee(&r.adresse));
         VeilleVue {
+            registres,
+            registres_ecartes,
+            registres_le: m.registres_le.clone(),
             questions: veille::questions(&d.profil).len(),
             bilan,
             ecartees,
@@ -706,6 +720,13 @@ async fn tout_verifier_avec(s: &Service, suivi: &Suivi, avec_navigateur: bool) -
         }
         r.nouveaux_comptes = s.ecrire(|d| Ok(d.memoire.retenir_comptes(trouves, &muets, &r.le)))?;
     }
+    if !suivi.arret.demande() {
+        let (trouves, muets) = registres::chercher(&s.client, &profil, suivi).await;
+        if !muets.is_empty() && !suivi.arret.demande() {
+            r.avertissements.push(format!("Registres : pas de réponse de {}.", muets.join(", ")));
+        }
+        r.nouveaux_registres = s.ecrire(|d| Ok(d.memoire.retenir_registres(trouves, &muets, &r.le)))?;
+    }
     let ouvertes: Vec<(String, String)> = s.lire(|d| {
         d.trouvailles.iter().filter(|t| demandes::ouverte(t)).map(|t| (t.id.clone(), t.adresse.clone())).collect()
     })?;
@@ -764,6 +785,89 @@ async fn chercher_par_le_navigateur(
         r.nouvelles_pages += s.ecrire(|d| Ok(d.memoire.completer(pages, &r.le, premiere)))?;
     }
     Ok(())
+}
+
+// ---------- Mes photos ailleurs (spec 016) ----------
+
+#[tauri::command]
+fn photos_lire(s: State<'_, Service>) -> R<Album> {
+    s.lire(|d| {
+        let mut a = d.memoire.album.clone();
+        a.copies.retain(|c| !d.memoire.ecartee(&c.page));
+        a
+    })
+}
+
+#[tauri::command]
+async fn photos_comparer(app: tauri::AppHandle, s: State<'_, Service>) -> R<Album> {
+    if s.en_cours.swap(true, Ordering::AcqRel) {
+        return Err("Une vérification est déjà en cours".into());
+    }
+    s.arret.lever();
+    let suivi = Suivi::nouveau(s.arret.clone(), move |p| {
+        let _ = app.emit("progression", p);
+    });
+    let avant = s.lire(|d| (d.memoire.album.clone(), d.memoire.comptes.clone(), d.profil.clone()));
+    let r = match avant {
+        Ok((album, comptes, profil)) => {
+            let comptes: Vec<Compte> = s
+                .lire(|d| comptes.into_iter().filter(|c| !d.memoire.ecartee(&c.adresse)).collect())
+                .unwrap_or_default();
+            let pages: Vec<Page> = s.lire(|d| d.memoire.pages().cloned().collect()).unwrap_or_default();
+            let album = photos::comparer(&s.client, &album, &comptes, &pages, &suivi).await;
+            s.ecrire(|d| {
+                d.memoire.album = album.clone();
+                let actuel = d.profil.clone();
+                d.memoire.suivre_profil(&profil, &actuel);
+                Ok(d.memoire.album.clone())
+            })
+        }
+        Err(e) => Err(e),
+    };
+    s.en_cours.store(false, Ordering::Release);
+    r
+}
+
+/// Empreinte et données cachées d'un fichier choisi. Le décodage d'une grande photo prend du temps.
+#[tauri::command]
+async fn photo_examiner(donnees: String) -> R<Examen> {
+    tauri::async_runtime::spawn_blocking(move || photos::examiner(&donnees)).await.map_err(texte)?.map_err(texte)
+}
+
+#[tauri::command]
+fn photo_suivre(s: State<'_, Service>, empreinte: String) -> R<()> {
+    s.au_repos()?;
+    s.ecrire(|d| photos::suivre(&mut d.memoire.album, &empreinte).map_err(texte))
+}
+
+#[tauri::command]
+fn photo_retirer(s: State<'_, Service>, id: String) -> R<()> {
+    s.au_repos()?;
+    s.ecrire(|d| {
+        photos::retirer(&mut d.memoire.album, &id);
+        Ok(())
+    })
+}
+
+/// Enregistre une copie sans données cachées dans Documents, sans jamais écraser un fichier.
+#[tauri::command]
+async fn photo_nettoyer(s: State<'_, Service>, donnees: String, nom: String) -> R<String> {
+    let (octets, ext) = tauri::async_runtime::spawn_blocking(move || photos::nettoyer(&donnees))
+        .await
+        .map_err(texte)?
+        .map_err(texte)?;
+    let base = nom.rsplit_once('.').map_or(nom.as_str(), |(b, _)| b);
+    let base = match nom_de_fichier(base) {
+        b if b.is_empty() => "photo".to_string(),
+        b => b,
+    };
+    let dossier = dossier_documents(&s)?;
+    let chemin = (1..1000)
+        .map(|i| dossier.join(if i == 1 { format!("{base}-propre.{ext}") } else { format!("{base}-propre-{i}.{ext}") }))
+        .find(|c| !c.exists())
+        .ok_or("Trop de copies du même nom")?;
+    std::fs::write(&chemin, octets).map_err(texte)?;
+    Ok(chemin.display().to_string())
 }
 
 /// Relit la page d'une demande ; vrai si elle vient de disparaître.
@@ -1169,6 +1273,12 @@ pub fn lancer() {
             demande_relire,
             demande_contact,
             veille_hebdo_regler,
+            photos_lire,
+            photos_comparer,
+            photo_examiner,
+            photo_suivre,
+            photo_retirer,
+            photo_nettoyer,
             navigateur_regler,
             navigateur_tester,
             navigateur_dossier,

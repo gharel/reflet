@@ -50,13 +50,22 @@ export interface PageTrouvee {
   numero: string; autre_numero: boolean; lue: boolean; dans_page: boolean; nouvelle: boolean; pdf: boolean; vue_le: string;
 }
 export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; restantes: number; disparues: string[]; avertissement: string; le: string }
-export interface Compte { service: string; identifiant: string; adresse: string; vu_le: string; nouveau: boolean }
+export interface Compte { service: string; identifiant: string; adresse: string; vu_le: string; nouveau: boolean; photo: string }
+export interface Inscription {
+  registre: string; adresse: string; numero: string; titre: string; role: string; lieu: string; montre: string[]; cles: string[];
+  confirme: boolean; active: boolean; date: string; vu_le: string; nouveau: boolean;
+}
+export interface Photo { id: string; nom: string; image: string; compte: string; empreinte: string; ajoutee_le: string }
+export interface Copie { photo: string; page: string; hote: string; titre: string; image: string; vu_le: string }
+export interface Album { photos: Photo[]; copies: Copie[]; le: string; images: number; pages: number }
+export interface Examen { empreinte: string; largeur: number; hauteur: number; cachees: [string, string][]; position: boolean }
 export interface Resume {
-  le: string; nouvelles_fuites: number; nouvelles_pages: number; nouveaux_comptes: number; demandes_disparues: number;
+  le: string; nouvelles_fuites: number; nouvelles_pages: number; nouveaux_comptes: number; nouveaux_registres: number; demandes_disparues: number;
   avertissements: string[]; arretee: boolean; limite: boolean;
 }
 export interface VeilleVue {
   questions: number; bilan: Bilan | null; ecartees: PageTrouvee[]; comptes: Compte[]; comptes_ecartes: Compte[];
+  registres: Inscription[]; registres_ecartes: Inscription[]; registres_le: string;
   comptes_le: string; derniere: Resume | null; en_cours: boolean; moteurs: string[];
 }
 export interface Progression { etape: string; fait: number; total: number; page: PageTrouvee | null; controles?: string[] }
@@ -64,7 +73,7 @@ export interface Contact { courriels: string[]; formulaire: string; source: stri
 
 export interface LigneDonnee {
   cle: string; genre: "nom" | "telephone" | "courriel" | "naissance" | "adresse" | string; libelle: string; valeur: string;
-  nature: string; etat: "exposee" | "rien" | "" | string; pages: number; le: string; fuites: number;
+  nature: string; etat: "exposee" | "rien" | "" | string; registres: number; pages: number; le: string; fuites: number;
 }
 export interface Demarche { id: string; cas: string; territoire: string; titre: string; texte: string; lien: string; verifie: string }
 export interface ExpositionVue { lignes: LigneDonnee[]; recherches: Recherche[]; demarches: Demarche[]; territoire: string }

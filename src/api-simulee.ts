@@ -14,7 +14,7 @@ const profil: T.Profil = {
   nom: "Exemple",
   commune: "Nouméa",
   courriels: ["marie@exemple.nc", "m.exemple@exemple.com"],
-  pseudos: ["marie_ex"],
+  pseudos: ["marie_ex", "marie98"],
   services: ["google", "facebook", "whatsapp", "banque"],
   territoire: "nc",
   graphies: ["Marie Exemple-Fictif"],
@@ -33,7 +33,8 @@ const pagesVues = () => (bilan?.pages ?? []).filter((p) => !ecartees.has(p.adres
 function lignes(): T.LigneDonnee[] {
   const l = (cle: string, genre: string, libelle: string, valeur: string, nature = "", fuite = 0): T.LigneDonnee => {
     const pages = pagesVues().filter((p) => p.cles.includes(cle)).length;
-    return { cle, genre, libelle, valeur, nature, pages, fuites: fuite, etat: pages || fuite ? "exposee" : bilan ? (bilan.restantes ? "partiel" : "rien") : "", le: !pages && !fuite && bilan ? bilan.le : "" };
+    const inscrit = registres.filter((r) => !ecartees.has(r.adresse) && r.cles.includes(cle)).length;
+    return { cle, genre, libelle, valeur, nature, pages, registres: inscrit, fuites: fuite, etat: pages || fuite || inscrit ? "exposee" : bilan ? (bilan.restantes ? "partiel" : "rien") : "", le: !pages && !fuite && bilan ? bilan.le : "" };
   };
   const natures: Record<string, string> = { errone: "Numéro erroné associé à mon nom", ancien: "Ancien numéro", mien: "Le mien" };
   return [
@@ -66,6 +67,7 @@ const demarches: T.Demarche[] = [
   { id: "page-web", cas: "page-web", territoire: "tous", titre: "Une page publie vos coordonnées", texte: "Notez la page, puis envoyez le courrier de retrait au site.", lien: "", verifie: "" },
   { id: "numero-errone", cas: "numero-errone", territoire: "tous", titre: "Un numéro qui n’est pas le vôtre est publié à côté de votre nom", texte: "Préparez le courrier de rectification pour chaque page trouvée.", lien: "", verifie: "" },
   { id: "liste-rouge-opt", cas: "annuaire", territoire: "nc", titre: "Liste rouge de l’OPT", texte: "La liste rouge retire vos coordonnées de l’annuaire papier, de 1012.nc et des renseignements téléphoniques. La demande se fait auprès du service clientèle de l’OPT.", lien: "https://service-public.nc/annuaire/opt-nc", verifie: "2026-12-16" },
+  { id: "registre-sirene", cas: "registre", territoire: "tous", titre: "Masquer votre nom et votre adresse dans Sirene (entreprise individuelle)", texte: "La demande se fait en ligne avec FranceConnect. Elle ne vaut que pour Sirene.", lien: "https://www.insee.fr/fr/information/7456564", verifie: "2026-12-16" },
   { id: "demarchage-nc", cas: "demarchage", territoire: "nc", titre: "Démarchage téléphonique en Nouvelle-Calédonie", texte: "Aucun dispositif calédonien d’opposition au démarchage n’a été trouvé.", lien: "", verifie: "2026-12-16" },
   { id: "fuite-numero", cas: "fuite", territoire: "tous", titre: "Votre numéro figure dans une fuite de données", texte: "Une base qui a fuité ne s’efface pas. Demandez à votre opérateur un code contre le transfert frauduleux de la ligne.", lien: "", verifie: "" },
   { id: "identite", cas: "identite", territoire: "tous", titre: "Votre pièce d’identité est exposée ou utilisée", texte: "Déposez une main courante ou une plainte, prévenez vos banques.", lien: "https://www.service-public.gouv.fr/particuliers/vosdroits/F37944", verifie: "2026-12-16" },
@@ -119,8 +121,8 @@ const pagesConnues = [
   pageDe({ adresse: "https://club-fictif.example/contacts", titre: "Contacts du club fictif", extrait: "Marie Exemple, trésorière, 98 76 54.", montre: ["Nom", "Numéro erroné"], cles: ["nom", "tel:+687987654"], numero: "+687 98 76 54" }),
   pageDe({ adresse: "https://annonces-fictives.example/velo-123", titre: "Vélo de ville, Nouméa", extrait: "Contacter Marie Exemple au 12 34 56 ou par courriel.", montre: ["Nom", "Numéro de téléphone", "Adresse de courriel"], cles: ["nom", "tel:+687123456", "courriel:marie@exemple.nc"], numero: "+687 12 34 56" }),
   pageDe({ adresse: "https://annonces-fictives.example/table-456", titre: "Table en bois, Nouméa", extrait: "Marie Exemple, 12 34 56, après 17 h.", montre: ["Nom", "Numéro de téléphone"], cles: ["nom", "tel:+687123456"], numero: "+687 12 34 56" }),
-  pageDe({ adresse: "https://reseau-fictif.example/marie98", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], lue: false, dans_page: false }),
-  pageDe({ adresse: "https://fr.reseau-fictif.example/groupes/noumea", titre: "Groupe Nouméa", extrait: "Nouveau membre : marie98.", montre: ["Pseudo"] }),
+  pageDe({ adresse: "https://reseau-fictif.example/marie98", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], cles: ["pseudo:marie98"], lue: false, dans_page: false }),
+  pageDe({ adresse: "https://fr.reseau-fictif.example/groupes/noumea", titre: "Groupe Nouméa", extrait: "Nouveau membre : marie98 (Marie Exemple).", montre: ["Nom", "Pseudo"], cles: ["nom", "pseudo:marie98"] }),
   pageDe({ adresse: "https://annuaire-fictif.example/e", titre: "Artisans de Nouméa", extrait: "Marie Exemple, couture, [numéro masqué].", montre: ["Nom"], cles: ["nom"], autre_numero: true }),
   pageDe({ adresse: "https://photos-fictives.example/p/123", titre: "Photo partagée", extrait: "", lue: false, dans_page: false }),
 ];
@@ -128,11 +130,17 @@ const pageNouvelle = pageDe({ adresse: "https://association-fictive.example/ag-2
 const bilanDe = (pages: T.PageTrouvee[], le: string): T.Bilan => ({ questions: 18, restantes: 0, ecartees: 41, non_lues: 0, disparues: [], avertissement: "", le, pages });
 let bilan: T.Bilan | null = vierge ? null : bilanDe(pagesConnues, `${jour(-7)}T09:12:00`);
 let comptes: T.Compte[] = vierge ? [] : [
-  { service: "GitHub", identifiant: "marie_ex", adresse: "https://github.com/marie_ex", vu_le: jour(-7), nouveau: false },
-  { service: "Lichess", identifiant: "marie_ex", adresse: "https://lichess.org/@/marie_ex", vu_le: jour(-7), nouveau: false },
+  { service: "GitHub", identifiant: "marie_ex", adresse: "https://github.com/marie_ex", vu_le: jour(-7), nouveau: false, photo: "" },
+  { service: "Lichess", identifiant: "marie_ex", adresse: "https://lichess.org/@/marie_ex", vu_le: jour(-7), nouveau: false, photo: "" },
 ];
-let derniere: T.Resume | null = vierge ? null : { le: `${jour(-7)}T09:12:00`, nouvelles_fuites: 0, nouvelles_pages: 0, nouveaux_comptes: 0, demandes_disparues: 0, avertissements: [], arretee: false, limite: false };
-let suiveur: (p: T.Progression) => void = () => {};
+let derniere: T.Resume | null = vierge ? null : { le: `${jour(-7)}T09:12:00`, nouvelles_fuites: 0, nouvelles_pages: 0, nouveaux_comptes: 0, nouveaux_registres: 0, demandes_disparues: 0, avertissements: [], arretee: false, limite: false };
+let registres: T.Inscription[] = vierge ? [] : [
+  { registre: "Recherche d’entreprises", adresse: "https://annuaire-entreprises.data.gouv.fr/entreprise/123456782", numero: "123456782", titre: "Marie Exemple", role: "Entrepreneur individuel", lieu: "Nouméa", montre: ["Nom", "Année de naissance", "Adresse postale"], cles: ["nom", "adresse"], confirme: true, active: true, date: jour(-900), vu_le: jour(-7), nouveau: false },
+  { registre: "BODACC", adresse: "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:X1", numero: "", titre: "Atelier Fictif", role: "Immatriculations", lieu: "Lyon", montre: ["Nom"], cles: ["nom"], confirme: false, active: true, date: jour(-2000), vu_le: jour(-7), nouveau: false },
+];
+let album: T.Album = { photos: [], copies: [], le: "", images: 0, pages: 0 };
+const suiveurs: ((p: T.Progression) => void)[] = [];
+const suiveur = (p: T.Progression) => suiveurs.forEach((f) => f(p));
 let arretDemande = false;
 let hebdo = false;
 
@@ -325,6 +333,7 @@ export const api: Api = {
   veilleLire: async () => structuredClone({
     questions: 18, bilan: bilan && { ...bilan, pages: pagesVues() }, ecartees: (bilan?.pages ?? []).filter((p) => ecartees.has(p.adresse)),
     comptes: comptes.filter((c) => !ecartees.has(c.adresse)), comptes_ecartes: comptes.filter((c) => ecartees.has(c.adresse)),
+    registres: registres.filter((r) => !ecartees.has(r.adresse)), registres_ecartes: registres.filter((r) => ecartees.has(r.adresse)), registres_le: derniere?.le ?? "",
     comptes_le: derniere?.le ?? "", derniere, en_cours: false,
     moteurs: MOTEURS.filter(([m]) => moteurs.includes(m)).map(([, n]) => n),
   }),
@@ -332,6 +341,8 @@ export const api: Api = {
   veilleOublier: async () => {
     bilan = derniere = null;
     comptes = [];
+    registres = [];
+    album = { photos: [], copies: [], le: "", images: 0, pages: 0 };
     ecartees.clear();
   },
   navigateurRegler: async (m) => void (moteurs = m),
@@ -341,13 +352,31 @@ export const api: Api = {
   },
   navigateurDossier: async () => {},
   veilleHebdoRegler: async (a) => void (hebdo = a),
-  suivre: async (f) => void (suiveur = f),
+  suivre: async (f) => void suiveurs.push(f),
   verificationArreter: async () => void (arretDemande = true),
+  photosLire: async () => structuredClone(album),
+  photosComparer: async () => {
+    for (let fait = 0; fait <= 7; fait++) {
+      suiveur({ etape: "photos", fait, total: 7, page: null });
+      await attendre(40);
+    }
+    const choisies = album.photos.filter((p) => !p.compte);
+    album = {
+      photos: [...choisies, { id: "p1", nom: "GitHub, marie_ex", image: "https://avatars.githubusercontent.com/u/1?v=4", compte: "https://github.com/marie_ex", empreinte: "00", ajoutee_le: maintenant() }],
+      copies: [{ photo: "p1", page: "https://annonces-fictives.example/velo-123", hote: "annonces-fictives.example", titre: "Vélo de ville, Nouméa", image: "https://annonces-fictives.example/v.jpg", vu_le: maintenant() }],
+      le: maintenant(), images: 38, pages: 7,
+    };
+    return structuredClone(album);
+  },
+  photoExaminer: async () => ({ empreinte: "ab", largeur: 4000, hauteur: 3000, cachees: [["Latitude", "22 deg 16 min 30 sec S"], ["Longitude", "166 deg 26 min 0 sec E"], ["Date de prise de vue", "2026-11-02 08:14:00"], ["Modèle de l’appareil", "Téléphone fictif"]], position: true }),
+  photoSuivre: async (empreinte) => void album.photos.push({ id: empreinte, nom: "Photo choisie", image: "", compte: "", empreinte, ajoutee_le: maintenant() }),
+  photoRetirer: async (id) => void (album.photos = album.photos.filter((p) => p.id !== id)),
+  photoNettoyer: async (_d, nom) => `C:\\Users\\vous\\Documents\\Reflet\\${nom.replace(/\.[^.]+$/, "")}-propre.jpg`,
   toutVerifier: async () => {
     arretDemande = false;
     const premiere = !bilan;
     const pages = [{ ...pageNouvelle, nouvelle: !premiere }, ...pagesConnues];
-    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["comptes", 12], ["demandes", 2], ...(moteurs.length ? ([["navigateur", 23 * moteurs.length], ["liens", 30]] as [string, number][]) : [])];
+    const etapes: [string, number][] = [["fuites", 2], ["recherche", 18], ["lecture", 12], ["comptes", 12], ["registres", 3], ["demandes", 2], ...(moteurs.length ? ([["navigateur", 23 * moteurs.length], ["liens", 30]] as [string, number][]) : [])];
     // « ?lent=1 » : le temps de regarder la progression.
     const pas = new URLSearchParams(location.search).get("lent") === "1" ? 250 : 12;
     for (const [etape, total] of etapes)
@@ -364,7 +393,7 @@ export const api: Api = {
     // « ?limite=1 » : le moteur refuse en cours de route.
     const limite = new URLSearchParams(location.search).get("limite") === "1";
     if (limite) Object.assign(bilan, { questions: 5, restantes: 13 });
-    derniere = { le, nouvelles_fuites: 0, nouvelles_pages: premiere ? 0 : 1, nouveaux_comptes: 0, demandes_disparues: arretDemande ? 0 : 1, avertissements: [], arretee: arretDemande, limite };
+    derniere = { le, nouvelles_fuites: 0, nouvelles_pages: premiere ? 0 : 1, nouveaux_comptes: 0, nouveaux_registres: 0, demandes_disparues: arretDemande ? 0 : 1, avertissements: [], arretee: arretDemande, limite };
     return structuredClone(derniere);
   },
   demandeRelire: async (id) => {

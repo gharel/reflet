@@ -8,8 +8,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::moi::Profil;
-use crate::reseau::{Client, Reponse, SOURCE_COMPTES};
+use crate::reseau::{Autorisation, Client, Reponse, SOURCE_COMPTES};
 use crate::suivi::Suivi;
+use crate::veille::hote_public;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 #[serde(default)]
@@ -20,6 +21,8 @@ pub struct Compte {
     pub adresse: String,
     pub vu_le: String,
     pub nouveau: bool,
+    /// Adresse publique de la photo du compte, si un hôte de la liste la sert (spec 016).
+    pub photo: String,
 }
 
 struct Service {
@@ -85,6 +88,17 @@ const SERVICES: &[Service] = &[
     ),
 ];
 
+/// La photo que le service publie, sous le nom qu'il lui donne.
+fn photo(v: &Value) -> String {
+    ["/avatar_url", "/0/avatar_url", "/avatar", "/gravatar_url", "/profile/images/90x90"]
+        .iter()
+        .filter_map(|c| v.pointer(c).and_then(Value::as_str))
+        .map(|a| if a.starts_with("//") { format!("https:{a}") } else { a.to_string() })
+        // « missing » : image par défaut de Mastodon.
+        .find(|a| !a.contains("/missing") && hote_public(a).is_some_and(|h| Autorisation::default().permet(&h)))
+        .unwrap_or_default()
+}
+
 /// Un pseudo que ces services acceptent : lettres sans accent, chiffres, tiret, souligné.
 fn pseudo_simple(p: &str) -> bool {
     (2..=39).contains(&p.len()) && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
@@ -134,6 +148,7 @@ fn demandes(p: &Profil) -> Vec<Demande> {
                 service: GRAVATAR.into(),
                 identifiant: c.clone(),
                 adresse: format!("https://gravatar.com/{e}"),
+                photo: format!("https://gravatar.com/avatar/{e}?d=404&s=400"),
                 ..Default::default()
             },
         });
@@ -148,11 +163,15 @@ pub async fn chercher(client: &Client, p: &Profil, suivi: &Suivi) -> (Vec<Compte
     let mut flux = futures::stream::iter(demandes)
         .map(|d| async move {
             let r = client.get(SOURCE_COMPTES, &d.question, &[], &Default::default()).await.ok();
+            let mut compte = d.compte;
             let trouve = r.and_then(|r| match d.service {
-                Some(s) => verdict(s, &r),
+                Some(s) => {
+                    compte.photo = serde_json::from_str(&r.corps).map(|v| photo(&v)).unwrap_or_default();
+                    verdict(s, &r)
+                }
                 None => matches!(r.statut, 200 | 404).then_some(r.statut == 200),
             });
-            (trouve, d.compte)
+            (trouve, compte)
         })
         .buffer_unordered(6);
     let (mut comptes, mut muets, mut fait) = (Vec::new(), Vec::<String>::new(), 0);
@@ -200,6 +219,21 @@ mod tests {
         assert_eq!(v("Wikipédia", 200, r#"{"query":{"users":[{"name":"X","missing":""}]}}"#), Some(false));
         assert_eq!(v("Wikipédia", 200, r#"{"query":{"users":[{"userid":12,"name":"X"}]}}"#), Some(true));
         assert_eq!(v("Lichess", 200, r#"{"id":"x","disabled":true}"#), Some(false));
+    }
+
+    #[test]
+    fn photo_des_hotes_connus_seulement() {
+        let p = |t: &str| photo(&serde_json::from_str(t).unwrap());
+        assert_eq!(
+            p(r#"{"avatar_url":"https://avatars.githubusercontent.com/u/1"}"#),
+            "https://avatars.githubusercontent.com/u/1"
+        );
+        assert_eq!(
+            p(r#"[{"avatar_url":"https://secure.gravatar.com/avatar/x"}]"#),
+            "https://secure.gravatar.com/avatar/x"
+        );
+        assert_eq!(p(r#"{"avatar":"https://ailleurs.example/x.png"}"#), "");
+        assert_eq!(p(r#"{"avatar":"https://mastodon.social/avatars/original/missing.png"}"#), "");
     }
 
     #[test]
