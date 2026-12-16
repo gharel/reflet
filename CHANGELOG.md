@@ -2,6 +2,10 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.2.1 (16 décembre 2026)
+
+- **Fuites de données** : un bouton « Copier » à côté de chacune de vos adresses.
+
 ## 2.2.0 (16 décembre 2026)
 
 Reflet cherche à votre place, gratuitement et sans clé (spec 011, ADR 0005 et 0006).

@@ -43,10 +43,10 @@ export async function afficher(main: HTMLElement) {
         ${courriels.length ? `<button type="button" class="ui-btn" id="verifier">${I.fuite}Vérifier mes adresses</button>` : ""}</div>
       ${
         courriels.length
-          ? `<table class="tableau"><thead><tr><th>Adresse</th><th>Dernière vérification</th><th class="nombre">Fuites</th></tr></thead><tbody>${courriels
+          ? `<table class="tableau"><thead><tr><th>Adresse</th><th>Dernière vérification</th><th class="nombre">Fuites</th><th><span class="sr">Copier</span></th></tr></thead><tbody>${courriels
               .map(
                 (c) =>
-                  `<tr><td class="mono">${esc(c)}</td><td>${etat.verifications[c] ? esc(ilYa(etat.verifications[c])) : "jamais"}</td><td class="nombre">${esc(nombre(etat.fuites.filter((f) => f.courriel === c).length))}</td></tr>`,
+                  `<tr><td class="mono">${esc(c)}</td><td>${etat.verifications[c] ? esc(ilYa(etat.verifications[c])) : "jamais"}</td><td class="nombre">${esc(nombre(etat.fuites.filter((f) => f.courriel === c).length))}</td><td class="nombre"><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-copier-adresse="${esc(c)}" aria-label="Copier ${esc(c)}">${I.copier}Copier</button></td></tr>`,
               )
               .join("")}</tbody></table>`
           : `<p class="petit">Ajoutez vos adresses de courriel dans <a class="lien" href="#profil">votre profil</a> pour les vérifier.</p>`
@@ -77,6 +77,16 @@ export async function afficher(main: HTMLElement) {
       </form>
       <p id="resultat-mdp" class="petit" role="status"></p>
     </section></section>`;
+
+  for (const b of $$<HTMLButtonElement>("[data-copier-adresse]", main))
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copierAdresse!);
+        annoncer("Adresse copiée");
+      } catch {
+        annoncer("Copie impossible : sélectionnez l’adresse à la main", "erreur");
+      }
+    });
 
   main.querySelector("#verifier")?.addEventListener("click", async (ev) => {
     const b = ev.currentTarget as HTMLButtonElement;

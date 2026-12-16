@@ -180,6 +180,18 @@ test("tout marche sans clé : recherche et fuites", async ({ page }) => {
   await expect(page.getByText("LeakCheck signale cette fuite")).toBeVisible();
 });
 
+test("fuites : chaque adresse se copie", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#fuites");
+  const boutons = page.locator("[data-copier-adresse]");
+  await expect(boutons).toHaveCount(2);
+  for (const b of await boutons.all()) {
+    await b.click();
+    await expect(page.locator("#annonce")).toContainText("Adresse copiée");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await b.getAttribute("data-copier-adresse"));
+  }
+});
+
 test("mes données exposées : un numéro sous toutes ses écritures, jamais la date de naissance", async ({ page }) => {
   await page.goto("/#exposees");
   await expect(page.getByRole("heading", { level: 1, name: "Mes données exposées" })).toBeVisible();
