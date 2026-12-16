@@ -2,7 +2,7 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
-## 2.6.0 (à publier)
+## 2.6.0 (16 décembre 2026)
 
 - **Profil** : le bouton « Enregistrer » reste visible, et Reflet demande avant de quitter une saisie non enregistrée.
 - **Mes données exposées** : un sommaire, un filtre « À traiter » et moins de blocs ouverts. « Mes données » s’appelle « État par donnée ».
