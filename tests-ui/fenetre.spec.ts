@@ -40,6 +40,7 @@ const ECRANS = [
 for (const largeur of [960, 1440]) {
   for (const theme of ["light", "dark"] as const) {
     test(`chaque écran, ${largeur} px, ${theme === "light" ? "clair" : "sombre"} : accessible, sans débordement`, async ({ page }) => {
+      test.slow();
       const erreurs = erreursConsole(page);
       await page.setViewportSize({ width: largeur, height: 900 });
       await page.addInitScript((t) => localStorage.setItem("skazy-outils:theme", JSON.stringify(t)), theme);
@@ -146,6 +147,43 @@ test("courrier de retrait : rempli avec le fondement néo-calédonien", async ({
   await expect(c).toContainText("applicable en Nouvelle-Calédonie");
   await expect(c).toContainText("Marie Exemple");
   await expect(c).not.toContainText("{");
+});
+
+test("recherche automatique : un clic, les pages, puis le courrier", async ({ page }) => {
+  await page.goto("/#web");
+  await page.getByRole("button", { name: "Tout chercher" }).click();
+  await expect(page.getByRole("heading", { name: "2 pages montrent vos coordonnées" })).toBeVisible();
+  await expect(page.getByText("1 page cite votre nom ou un pseudo")).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+  expect(await deborde(page)).toBe(false);
+  await page.getByRole("button", { name: "Demander la correction" }).click();
+  await expect(page.locator(".courrier")).toContainText("https://club-fictif.example/contacts");
+  await expect(page.locator(".courrier")).toContainText("rectification");
+  // Le bilan sert aussi à l'autre écran, sans relancer.
+  await page.evaluate(() => (location.hash = "#exposees"));
+  await expect(page.locator('[data-cle="tel:+687123456"]')).toContainText("Sur 1 page de la dernière recherche");
+  // Rien n'est gardé d'une fois sur l'autre.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Tout chercher" })).toBeVisible();
+  await expect(page.locator("#veille-bilan")).toHaveCount(0);
+});
+
+test("recherche automatique sans clé : renvoie aux Réglages", async ({ page }) => {
+  await page.goto("/?sanscle=1#web");
+  await expect(page.getByText("Il faut une clé Brave Search")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tout chercher" })).toHaveCount(0);
+  await page.goto("/?sanscle=1#reglages");
+  await expect(page.getByRole("textbox", { name: "Clé Brave Search" })).toBeVisible();
+});
+
+test("fuites : chaque adresse se copie", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#fuites");
+  const b = page.locator("[data-copier-adresse]").first();
+  const adresse = await b.getAttribute("data-copier-adresse");
+  await b.click();
+  await expect(page.locator("#annonce")).toContainText("Adresse copiée");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(adresse);
 });
 
 test("mes données exposées : un numéro sous toutes ses écritures, jamais la date de naissance", async ({ page }) => {

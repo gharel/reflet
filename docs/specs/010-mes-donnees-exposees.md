@@ -4,6 +4,8 @@ Statut : codée (2.1.0), validée par l’utilisateur le 16 décembre 2026 (« O
 
 À la lecture des sources (16 décembre 2026) : l’API de Have I Been Pwned ne cherche que des adresses de courriel ; aucun numéro ne part donc vers une source, et la vérification d’un numéro se fait par les recherches guidées. Vérifié le 16 décembre 2026 (2.1.1) : liste rouge de l’OPT (opt.nc par extraits de recherche, contact par service-public.nc) ; Bloctel a cessé d’exister le 11 août 2026, remplacé en métropole par l’accord préalable obligatoire (loi n° 2025-594 du 30 juin 2025, article 13) ; aucun dispositif calédonien d’opposition au démarchage trouvé, et l’application de cette loi en Nouvelle-Calédonie non confirmée. Les sources sont citées en commentaire dans `catalogue/demarches.toml`.
 
+Modifiée par la spec 011 (2.2.0) : la recherche automatique envoie les numéros du profil, avec votre nom, à Brave Search, et lit les résultats.
+
 **Objectif** : savoir où vos propres coordonnées et données sensibles sont exposées (fuites de données, pages web, annuaires), à partir de votre nom et prénom, puis les faire effacer quand c’est possible ou vous en protéger quand ce ne l’est pas.
 
 **Écrans**

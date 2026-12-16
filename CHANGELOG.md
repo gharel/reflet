@@ -2,6 +2,15 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.2.0 (16 décembre 2026)
+
+Reflet cherche à votre place (spec 011, ADR 0005).
+
+- **Recherche automatique** : un bouton lance toutes les recherches de votre profil (nom, numéros, adresses, pseudos, documents), lit chaque page trouvée et montre celles qui exposent vos coordonnées, les plus graves d’abord. Rien n’est enregistré : le bilan disparaît à la fermeture. Il faut une clé Brave Search, à coller une fois dans les Réglages (carte bancaire demandée par Brave, environ 1 000 recherches offertes par mois).
+- **Demander le retrait** ou la correction d’une page trouvée en un clic : la page rejoint vos demandes et le courrier s’ouvre, rempli.
+- **Fuites de données** : un bouton copie chaque adresse, pour la coller dans Have I Been Pwned quand vous n’avez pas de clé.
+- **Corrigé** : l’écran Hygiène numérique ne s’affichait pas dans l’application (« Cannot read properties of undefined »). Le même défaut empêchait de préparer un courrier.
+
 ## 2.1.1 (16 décembre 2026)
 
 Démarches de « Mes données exposées » vérifiées sur les sources officielles.

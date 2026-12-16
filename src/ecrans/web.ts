@@ -1,4 +1,4 @@
-// Ce que le web montre de moi (spec 004) : recherches guidées ouvertes dans le navigateur,
+// Ce que le web montre de moi (specs 004 et 011) : recherche automatique, recherches à la main,
 // trouvailles notées par l'utilisateur, courriers de demande de retrait.
 import { api } from "../api";
 import { aRelire, lienExterne, teteEcran } from "../composants";
@@ -6,13 +6,14 @@ import { dateLongue, ilYa, remplir } from "../format";
 import { I } from "../icones";
 import type { Trouvaille, TrouvaillesVue } from "../types";
 import { $, $$, annoncer, confirmer, erreur, esc } from "../ui";
+import { brancherVeille, carteVeille } from "../veille";
 
 const MONTRE = ["Adresse postale", "Numéro de téléphone", "Numéro erroné", "Adresse de courriel", "Date de naissance", "Pièce d’identité", "Coordonnées bancaires", "Photo", "Propos ou publication", "Informations de santé", "Informations professionnelles", "Autre"];
 const SOUHAITS: [string, string][] = [["retirer", "La faire retirer"], ["corriger", "La faire corriger"], ["dereferencer", "Ne plus la voir dans les moteurs"]];
 const ETATS: [string, string][] = [["a-demander", "À demander"], ["demandee", "Demandée"], ["retiree", "Retirée"], ["refusee", "Refusée"]];
 
 export async function afficher(main: HTMLElement, param = "") {
-  const [recherches, vue] = await Promise.all([api.recherchesLire(), api.trouvaillesLire()]);
+  const [recherches, vue, veille] = await Promise.all([api.recherchesLire(), api.trouvaillesLire(), api.veilleEtat()]);
   const groupes = new Map<string, typeof recherches>();
   for (const r of recherches) groupes.set(r.groupe, [...(groupes.get(r.groupe) ?? []), r]);
   const titres = new Map<string, Map<string, typeof recherches>>();
@@ -22,9 +23,16 @@ export async function afficher(main: HTMLElement, param = "") {
     titres.set(g, m);
   }
   main.innerHTML = `<section class="ecran">
-    ${teteEcran("Ce que le web montre", "Ce qu’un inconnu trouve en tapant votre nom ou vos pseudos. Reflet prépare les recherches et les ouvre dans votre navigateur : il ne lit pas les résultats.")}
-    <section class="ui-card" aria-labelledby="t-rech">
-      <h2 id="t-rech">Recherches guidées</h2>
+    ${teteEcran("Ce que le web montre", "Ce qu’un inconnu trouve en tapant votre nom, vos numéros ou vos pseudos, et comment le faire retirer.")}
+    ${carteVeille(veille)}
+    <section class="section" aria-labelledby="t-trouv">
+      <div class="section__tete"><h2 id="t-trouv">Mes demandes</h2>
+        <button type="button" class="ui-btn ui-btn--outline" id="ajouter">${I.plus}Noter une page</button></div>
+      <p class="petit muet">Les pages dont vous demandez le retrait ou la correction, et où en est chaque demande.</p>
+      <div id="zone-form"></div>
+      ${vue.trouvailles.length ? `<ul class="fiches">${vue.trouvailles.map((t) => carte(t)).join("")}</ul>` : `<p class="petit muet">Aucune page notée.</p>`}
+    </section>
+    <details class="ui-card replie" id="a-la-main"><summary>Chercher à la main dans votre navigateur (Google, Bing, recherche par photo)</summary><div class="section">
       ${groupes.size <= 2 ? `<p class="rappel">${I.profil}<span>Ajoutez votre nom, vos pseudos et vos adresses dans <a class="lien" href="#profil">votre profil</a> pour préparer les recherches.</span></p>` : ""}
       ${[...titres]
         .map(
@@ -33,14 +41,7 @@ export async function afficher(main: HTMLElement, param = "") {
             .join("")}</tbody></table></div>`,
         )
         .join("")}
-    </section>
-    <section class="section" aria-labelledby="t-trouv">
-      <div class="section__tete"><h2 id="t-trouv">Mes trouvailles</h2>
-        <button type="button" class="ui-btn ui-btn--outline" id="ajouter">${I.plus}Noter une page</button></div>
-      <p class="petit muet">Une page qui montre de vous ce que vous ne voulez pas : notez-la ici pour suivre votre demande de retrait.</p>
-      <div id="zone-form"></div>
-      ${vue.trouvailles.length ? `<ul class="fiches">${vue.trouvailles.map((t) => carte(t)).join("")}</ul>` : `<p class="petit muet">Aucune page notée.</p>`}
-    </section>
+    </div></details>
     <section class="ui-card" aria-labelledby="t-recours" id="recours">
       <h2 id="t-recours">Vos recours ${vue.territoire === "metropole" ? "en métropole" : "en Nouvelle-Calédonie"}</h2>
       <p class="petit">${esc(vue.territoire === "metropole" ? vue.courriers.fondement.metropole : vue.courriers.fondement.nc)}</p>
@@ -110,7 +111,16 @@ export async function afficher(main: HTMLElement, param = "") {
       }
     });
   }
+  brancherVeille(main, () => afficher(main));
   if (param === "nouvelle") formulaire();
+  const visee = param.startsWith("courrier-") ? vue.trouvailles.find((t) => t.id === param.slice(9)) : undefined;
+  if (visee) {
+    const li = $(`[data-trouvaille="${CSS.escape(visee.id)}"]`, main);
+    courrier(li, visee, vue);
+    $<HTMLSelectElement>("[data-zone-courrier] select", li).focus({ preventScroll: true });
+    // Après le retour en haut de page du routeur.
+    window.setTimeout(() => li.scrollIntoView({ block: "start" }));
+  }
 }
 
 function carte(t: Trouvaille): string {

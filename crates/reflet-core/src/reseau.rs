@@ -12,6 +12,7 @@ use crate::Erreur;
 /// serveurs RDAP de l'amorce de l'IANA s'y ajoutent au cas par cas ([`Autorisation`]).
 pub const HOTES_FIXES: &[&str] = &[
     "haveibeenpwned.com",
+    "api.search.brave.com",
     "api.pwnedpasswords.com",
     "data.gouv.nc",
     "recherche-entreprises.api.gouv.fr",
@@ -26,6 +27,10 @@ pub const HOTES_FIXES: &[&str] = &[
     "crt.sh",
     "whois.iana.org",
 ];
+
+/// Recherche automatique (spec 011) : le journal ne garde ni la question ni la page trouvée.
+pub const SOURCE_BRAVE: &str = "Brave Search";
+pub const SOURCE_PAGE: &str = "Page trouvée";
 
 /// Sources qui ont droit à 60 s au lieu de 25.
 pub const SOURCES_LENTES: &[&str] = &["crt.sh (transparence des certificats)"];
@@ -54,7 +59,11 @@ impl Journal {
         let entree = EntreeJournal {
             heure: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
             source: source.to_string(),
-            adresse: masquer(adresse),
+            adresse: if source == SOURCE_BRAVE || source == SOURCE_PAGE {
+                sans_detail(adresse)
+            } else {
+                masquer(adresse)
+            },
             resultat: resultat.to_string(),
             duree_ms: u64::try_from(duree.as_millis()).unwrap_or(u64::MAX),
         };
@@ -80,6 +89,14 @@ impl Journal {
     pub fn vider(&self) {
         self.remplacer(Vec::new());
     }
+}
+
+/// L'hôte seul : « https://exemple.org/… ».
+fn sans_detail(adresse: &str) -> String {
+    url::Url::parse(adresse)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| format!("{}://{h}/…", u.scheme())))
+        .unwrap_or_else(|| "…".to_string())
 }
 
 /// Masque les paramètres sensibles d'une adresse (`key`, `apikey`, `token`, `password`).
@@ -290,6 +307,16 @@ mod tests {
         let m = masquer("https://exemple.org/a?q=bonjour&apikey=secret");
         assert!(m.contains("q=bonjour"));
         assert!(!m.contains("secret"));
+    }
+
+    #[test]
+    fn recherche_automatique_sans_detail_au_journal() {
+        let j = Journal::default();
+        j.noter(SOURCE_BRAVE, "https://api.search.brave.com/res/v1/web/search?q=Marie+Exemple", "200", Duration::ZERO);
+        j.noter(SOURCE_PAGE, "https://club.example/marie-exemple", "200", Duration::ZERO);
+        let e = j.entrees();
+        assert_eq!(e[0].adresse, "https://api.search.brave.com/…");
+        assert_eq!(e[1].adresse, "https://club.example/…");
     }
 
     #[test]

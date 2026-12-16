@@ -8,7 +8,7 @@ Les techniques d’OSINT servent aussi bien à se protéger qu’à pister quelq
 
 ## Décision proposée
 
-- **Volet Moi** : un seul profil, celui de l’utilisateur. Pas de second profil, pas d’import de listes, une vérification de fuite par adresse et par 24 h, aucune recherche de numéro de téléphone hors des numéros de votre profil (ADR 0004), aucune recherche de pseudos en série. Les recherches web sont ouvertes dans le navigateur, sans collecte.
+- **Volet Moi** : un seul profil, celui de l’utilisateur. Pas de second profil, pas d’import de listes, une vérification de fuite par adresse et par 24 h, aucune recherche de numéro de téléphone hors des numéros de votre profil (ADR 0004), aucune recherche de pseudos en série. Les recherches web partent du profil seul ; leurs résultats peuvent être lus, jamais enregistrés (ADR 0005).
 - **Volet Entreprises et domaines** : sociétés, établissements, sites et domaines seulement. Les personnes physiques n’y apparaissent que telles que le registre officiel les publie (dirigeants, entrepreneur individuel), sans lien ni bouton pour les chercher ailleurs.
 - Aucune fonction ne relie une personne physique à un numéro de téléphone, une adresse personnelle ou des comptes de réseaux sociaux.
 

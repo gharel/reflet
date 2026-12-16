@@ -224,6 +224,8 @@ a.ui-btn { text-decoration: none; }
 .ui-card { scroll-margin-top: 72px; }
 .liste-liens li[data-niveau='a-traiter'] .ico { color: var(--destructive); }
 .liste-liens li[data-niveau='a-surveiller'] .ico { color: var(--warning); }
+.page__adresse { overflow-wrap: anywhere; }
+.page__montre { display: flex; flex-wrap: wrap; gap: 6px; }
 details.replie > summary { cursor: pointer; font-size: var(--text-sm); font-weight: 500; color: var(--muted-foreground); padding: 6px 0; }
 details.replie[open] > summary { margin-bottom: 8px; }
 .ui-tabs__trigger { white-space: nowrap; }

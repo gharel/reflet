@@ -6,7 +6,9 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-Version 2.1.1 publiée le 16 décembre 2026 (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 codées, ADR 0001 à 0004 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
+Version 2.1.1 publiée le 16 décembre 2026, 2.2.0 prête et non publiée (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008, 010 et 011 codées, ADR 0001 à 0005 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
+
+Recherche automatique (spec 011) : jamais essayée avec une vraie clé Brave Search.
 
 ## Organisation prévue
 
@@ -25,7 +27,7 @@ scripts/              planche-icones.mjs
 ## Règles
 
 - **Périmètre** (ADR 0002) : le volet Moi ne travaille que sur le profil de l’utilisateur ; le volet Entreprises et domaines ne cherche que des sociétés, des sites et des domaines. Jamais de recherche par nom d’une personne physique, jamais de numéro de téléphone ni d’adresse personnelle d’un tiers, même sur demande.
-- **Sources** : publiques, listées dans `docs/PLAN.md` § 5, citées avec leur date de lecture. Lecture passive des sites (aucun balayage). Aucune requête hors liste blanche.
+- **Sources** : publiques, listées dans `docs/PLAN.md` § 5, citées avec leur date de lecture. Lecture passive des sites (aucun balayage). Aucune requête hors liste blanche, sauf le site analysé et les pages trouvées par la recherche automatique (ADR 0005 : rien d’enregistré, numéros inconnus masqués, jamais un numéro sans le nom du profil).
 - **Secrets** : clés d’API dans le Gestionnaire d’identification de Windows ; mots de passe jamais enregistrés ni journalisés.
 - **Design** : `perso/design.md` (socle shadcn, Inter, une marque, sombre et clair, pastilles à rayon de 12 ou 16 px, jamais 999px).
 - **Textes** : français, vouvoiement, casse de phrase, typographie française, pas d’emoji, pas de tiret cadratin ; règles de copie du skill taste. Tout contenu nouveau (fiches d’hygiène, modèles de courrier) est marqué « à relire ».

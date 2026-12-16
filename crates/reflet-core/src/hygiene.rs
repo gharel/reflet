@@ -38,7 +38,7 @@ pub struct Theme {
     pub ordre: u32,
     #[serde(default)]
     pub intro: String,
-    #[serde(rename = "fiche")]
+    #[serde(rename(deserialize = "fiche"))]
     pub fiches: Vec<Fiche>,
 }
 
@@ -72,7 +72,7 @@ pub struct Fondement {
 pub struct Courriers {
     pub fondement: Fondement,
     pub fondement_rectification: Fondement,
-    #[serde(rename = "modele")]
+    #[serde(rename(deserialize = "modele"))]
     pub modeles: Vec<Modele>,
     pub recours: Vec<Recours>,
 }
@@ -128,6 +128,16 @@ mod tests {
         assert!(c.modeles.len() >= 3);
         assert!(c.recours.iter().any(|r| r.territoire == "nc"));
         assert!(!c.fondement.nc.is_empty());
+    }
+
+    /// L'interface lit `fiches` et `modeles` (src/types.ts) ; le catalogue TOML écrit `fiche` et `modele`.
+    #[test]
+    fn forme_envoyee_a_l_interface() {
+        let t = serde_json::to_value(themes().unwrap()).unwrap();
+        assert!(t[0]["fiches"].is_array(), "{}", t[0]);
+        let c = serde_json::to_value(courriers().unwrap()).unwrap();
+        assert!(c["modeles"].is_array());
+        assert!(c["fondement_rectification"]["nc"].is_string());
     }
 
     #[test]

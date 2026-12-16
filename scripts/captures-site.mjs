@@ -1,5 +1,6 @@
 // Captures de l'appli pour la page de présentation (site/img), prises sur le faux cœur
-// (npm run essai, données fictives). Chromium muet. Usage : node scripts/captures-site.mjs
+// (npm run essai, données fictives), avec leurs vignettes. Chromium muet.
+// Usage : node scripts/captures-site.mjs [écran…] (tous par défaut)
 import { chromium } from "@playwright/test";
 
 const BASE = "http://localhost:1431";
@@ -15,7 +16,7 @@ const ECRANS = [
   { nom: "accueil", ancre: "accueil" },
   { nom: "limites", ancre: "accueil", requete: "?premier=1", geste: async (p) => { await p.getByRole("button", { name: "Continuer" }).click(); await p.waitForTimeout(300); } },
   { nom: "fuites", ancre: "fuites" },
-  { nom: "exposees", ancre: "exposees" },
+  { nom: "exposees", ancre: "exposees", geste: async (p) => { await p.getByRole("button", { name: "Tout chercher" }).click(); await p.locator("#veille-bilan").waitFor(); await p.locator("#annonce").waitFor({ state: "hidden" }); } },
   { nom: "journal", ancre: "journal" },
   { nom: "reglages", ancre: "reglages" },
   { nom: "hygiene", ancre: "hygiene", geste: async (p) => { await p.locator('details[data-id="2fa-google"] > summary').click(); } },
@@ -30,7 +31,7 @@ const navigateur = await chromium.launch({ args: ["--mute-audio"] });
 for (const theme of ["light", "dark"]) {
   const page = await navigateur.newPage({ viewport: { width: 1000, height: 672 }, deviceScaleFactor: 2 });
   await page.addInitScript((t) => localStorage.setItem("skazy-outils:theme", JSON.stringify(t)), theme);
-  for (const e of ECRANS) {
+  for (const e of ECRANS.filter((x) => process.argv.length < 3 || process.argv.includes(x.nom))) {
     await page.goto(`${BASE}/${e.requete ?? ""}#${e.ancre}`);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(900);
@@ -38,18 +39,23 @@ for (const theme of ["light", "dark"]) {
     await page.waitForTimeout(300);
     const png = await page.screenshot();
     // PNG vers WebP par le navigateur lui-même : aucune dépendance de plus.
-    const webp = await page.evaluate(async (b64) => {
+    const images = await page.evaluate(async (b64) => {
       const img = new Image();
       img.src = `data:image/png;base64,${b64}`;
       await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.width;
-      c.height = img.height;
-      c.getContext("2d").drawImage(img, 0, 0);
-      return c.toDataURL("image/webp", 0.86).split(",")[1];
+      return [["", 2000], ["moyen/", 1300], ["petit/", 800], ["mini/", 400]].map(([dossier, largeur]) => {
+        const c = document.createElement("canvas");
+        c.width = largeur;
+        c.height = Math.round((img.height * largeur) / img.width);
+        const g = c.getContext("2d");
+        g.imageSmoothingQuality = "high";
+        g.drawImage(img, 0, 0, c.width, c.height);
+        return [dossier, c.toDataURL("image/webp", 0.86).split(",")[1]];
+      });
     }, png.toString("base64"));
     const { writeFileSync } = await import("node:fs");
-    writeFileSync(`site/img/${e.nom}-${theme === "light" ? "clair" : "sombre"}.webp`, Buffer.from(webp, "base64"));
+    for (const [dossier, webp] of images)
+      writeFileSync(`site/img/${dossier}${e.nom}-${theme === "light" ? "clair" : "sombre"}.webp`, Buffer.from(webp, "base64"));
   }
   await page.close();
 }

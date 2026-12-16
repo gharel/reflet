@@ -19,6 +19,7 @@ pub mod site;
 pub mod stockage;
 pub mod telephones;
 pub mod variantes;
+pub mod veille;
 
 /// Erreurs du cœur, en français, prêtes à afficher.
 #[derive(Debug, thiserror::Error)]

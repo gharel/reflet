@@ -42,6 +42,13 @@ export interface Recours { territoire: string; titre: string; texte: string; lie
 export interface Courriers { fondement: { metropole: string; nc: string }; fondement_rectification: { metropole: string; nc: string }; modeles: Modele[]; recours: Recours[] }
 export interface TrouvaillesVue { trouvailles: Trouvaille[]; courriers: Courriers; territoire: string; nom: string }
 
+export interface PageTrouvee {
+  adresse: string; hote: string; titre: string; extrait: string; montre: string[]; cles: string[];
+  numero: string; autre_numero: boolean; lue: boolean;
+}
+export interface Bilan { pages: PageTrouvee[]; questions: number; ecartees: number; non_lues: number; avertissement: string; le: string }
+export interface VeilleEtat { a_cle: boolean; questions: number }
+
 export interface LigneDonnee {
   cle: string; genre: "nom" | "telephone" | "courriel" | "naissance" | "adresse" | string; libelle: string; valeur: string;
   nature: string; etat: "exposee" | "rien" | "" | string; le: string; fuites: number;
@@ -90,5 +97,5 @@ export interface AnalyseCourriel {
   spf: string; dkim: string; dmarc: string; relais: number; constats: Constat[];
 }
 
-export interface ReglagesVue { conservation_jours: number; a_cle_hibp: boolean; taille: number; dossier: string; hotes: string[] }
+export interface ReglagesVue { conservation_jours: number; a_cle_hibp: boolean; a_cle_brave: boolean; taille: number; dossier: string; hotes: string[] }
 export interface EntreeJournal { heure: string; source: string; adresse: string; resultat: string; duree_ms: number }

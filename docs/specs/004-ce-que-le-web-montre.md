@@ -2,6 +2,8 @@
 
 Statut : codée (1.0.0), validée par l’utilisateur le 15 décembre 2026 (« vas-y, code »)
 
+Modifiée par la spec 011 (2.2.0) : la recherche automatique lit les résultats ; les recherches guidées ci-dessous restent, à la main.
+
 **Objectif** : voir ce qu’un inconnu trouve en tapant votre nom ou vos pseudos, noter ce qui gêne, et en demander le retrait.
 
 **Écrans**

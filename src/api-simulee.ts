@@ -106,6 +106,18 @@ const recherches: T.Recherche[] = [
   { groupe: "Vos photos", titre: "Recherche par image", moteur: "Google Lens", adresse: "https://lens.google.com/" },
 ];
 
+/** « ?sanscle=1 » montre l'écran sans clé Brave Search. */
+const cleBrave = () => !new URLSearchParams(location.search).has("sanscle");
+
+const bilan: T.Bilan = {
+  questions: 18, ecartees: 41, non_lues: 0, avertissement: "", le: maintenant(),
+  pages: [
+    { adresse: "https://club-fictif.example/contacts", hote: "club-fictif.example", titre: "Contacts du club fictif", extrait: "Marie Exemple, trésorière, 98 76 54.", montre: ["Nom", "Numéro erroné"], cles: ["nom", "tel:+687987654"], numero: "+687 98 76 54", autre_numero: false, lue: true },
+    { adresse: "https://annonces-fictives.example/velo-123", hote: "annonces-fictives.example", titre: "Vélo de ville, Nouméa", extrait: "Contacter Marie Exemple au 12 34 56 ou par courriel.", montre: ["Nom", "Numéro de téléphone", "Adresse de courriel"], cles: ["nom", "tel:+687123456", "courriel:marie@exemple.nc"], numero: "+687 12 34 56", autre_numero: false, lue: true },
+    { adresse: "https://reseau-fictif.example/marie98", hote: "reseau-fictif.example", titre: "marie98", extrait: "Profil public de marie98.", montre: ["Pseudo"], cles: [], numero: "", autre_numero: false, lue: false },
+  ],
+};
+
 let trouvailles: T.Trouvaille[] = [
   { id: "t1", adresse: "https://annuaire-fictif.example/marie-exemple", montre: ["Adresse postale", "Numéro de téléphone"], souhait: "retirer", etat: "demandee", demandee_le: jour(-45), notes: "Formulaire de contact du site rempli.", ajoutee_le: jour(-50), numero: "" },
   { id: "t2", adresse: "https://club-fictif.example/membres.pdf", montre: ["Numéro erroné"], souhait: "corriger", etat: "a-demander", demandee_le: "", notes: "Le numéro de la liste n’est pas le mien.", ajoutee_le: jour(-3), numero: "+687 98 76 54" },
@@ -288,8 +300,12 @@ export const api: Api = {
     };
   },
   historiqueEffacer: async () => void historique.splice(0),
-  reglagesLire: async () => ({ conservation_jours: 7, a_cle_hibp: true, taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "haveibeenpwned.com"] }),
+  reglagesLire: async () => ({ conservation_jours: 7, a_cle_hibp: true, a_cle_brave: cleBrave(), taille: 18_432, dossier: "C:\\Users\\vous\\AppData\\Roaming\\Reflet\\donnees.bin", hotes: ["data.gouv.nc", "recherche-entreprises.api.gouv.fr", "crt.sh", "haveibeenpwned.com", "api.search.brave.com"] }),
   reglagesConservation: async () => {},
+  veilleEtat: async () => ({ a_cle: cleBrave(), questions: 18 }),
+  veilleChercher: async () => (await attendre(400), structuredClone(bilan)),
+  cleBraveEnregistrer: async () => {},
+  cleBraveTester: async () => "Clé valide",
   cleHibpEnregistrer: async () => {},
   cleHibpTester: async () => "Clé valide : abonnement actif",
   journalLire: async () => structuredClone(journal),

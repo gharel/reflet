@@ -22,6 +22,7 @@ use reflet_core::numeros::{self, Requete};
 use reflet_core::recherches::{self, Recherche};
 use reflet_core::reseau::{Client, EntreeJournal, Journal};
 use reflet_core::stockage::{self, CleTrousseau, Coffre, Donnees, EnCache, EtatFiche, Historique, Trouvaille};
+use reflet_core::veille::{self, Bilan};
 use reflet_core::{maintenant, site, telephones, variantes};
 
 struct Service {
@@ -568,12 +569,53 @@ fn historique_effacer(s: State<'_, Service>) -> R<()> {
     })
 }
 
+// ---------- Recherche automatique (spec 011) ----------
+
+#[derive(Serialize)]
+struct VeilleEtat {
+    a_cle: bool,
+    /// Nombre de requêtes qu'une recherche envoie au plus.
+    questions: usize,
+}
+
+#[tauri::command]
+fn veille_etat(s: State<'_, Service>) -> R<VeilleEtat> {
+    s.lire(|d| VeilleEtat {
+        a_cle: stockage::lire_cle_brave().is_some(),
+        questions: veille::questions(&d.profil).len(),
+    })
+}
+
+/// Le bilan va à l'écran et nulle part ailleurs : ni base, ni cache.
+#[tauri::command]
+async fn veille_chercher(s: State<'_, Service>) -> R<Bilan> {
+    let cle = stockage::lire_cle_brave().ok_or("Ajoutez votre clé Brave Search dans les Réglages")?;
+    let profil = s.lire(|d| d.profil.clone())?;
+    let r = veille::chercher(&s.client, &profil, &cle).await.map_err(texte);
+    s.ecrire(|_| Ok(()))?;
+    r
+}
+
+#[tauri::command]
+fn cle_brave_enregistrer(cle: String) -> R<()> {
+    stockage::ecrire_cle_brave(&cle).map_err(texte)
+}
+
+#[tauri::command]
+async fn cle_brave_tester(s: State<'_, Service>) -> R<String> {
+    let cle = stockage::lire_cle_brave().ok_or("Aucune clé enregistrée")?;
+    let r = veille::tester(&s.client, &cle).await.map_err(texte);
+    s.ecrire(|_| Ok(()))?;
+    r.map(|()| "Clé valide".to_string())
+}
+
 // ---------- Réglages, journal, données ----------
 
 #[derive(Serialize)]
 struct ReglagesVue {
     conservation_jours: u32,
     a_cle_hibp: bool,
+    a_cle_brave: bool,
     taille: u64,
     dossier: String,
     hotes: Vec<String>,
@@ -584,6 +626,7 @@ fn reglages_lire(s: State<'_, Service>) -> R<ReglagesVue> {
     s.lire(|d| ReglagesVue {
         conservation_jours: d.reglages.conservation_jours,
         a_cle_hibp: stockage::lire_cle_hibp().is_some(),
+        a_cle_brave: stockage::lire_cle_brave().is_some(),
         taille: s.coffre.taille(),
         dossier: s.coffre.chemin().display().to_string(),
         hotes: reflet_core::reseau::HOTES_FIXES.iter().map(|h| (*h).to_string()).collect(),
@@ -681,6 +724,7 @@ fn donnees_importer(s: State<'_, Service>, contenu: String, mot_de_passe: String
 fn tout_effacer(s: State<'_, Service>) -> R<()> {
     s.coffre.tout_effacer().map_err(texte)?;
     stockage::ecrire_cle_hibp("").map_err(texte)?;
+    stockage::ecrire_cle_brave("").map_err(texte)?;
     s.client.journal.vider();
     let mut d = s.donnees.lock().map_err(texte)?;
     *d = Donnees { version: 1, ..Default::default() };
@@ -697,8 +741,9 @@ fn rapport_enregistrer(s: State<'_, Service>, nom: String, html: String) -> R<St
 #[tauri::command]
 fn ouvrir_lien(app: tauri::AppHandle, adresse: String) -> R<()> {
     let u = url::Url::parse(&adresse).map_err(|_| "Adresse invalide".to_string())?;
-    if u.scheme() != "https" && u.scheme() != "mailto" {
-        return Err("Seules les adresses https s’ouvrent".into());
+    // http compris : une page trouvée peut être sur un vieux site, et le navigateur la protège.
+    if !matches!(u.scheme(), "https" | "http" | "mailto") {
+        return Err("Seules les adresses web s’ouvrent".into());
     }
     app.opener().open_url(u.as_str(), None::<&str>).map_err(texte)
 }
@@ -770,6 +815,10 @@ pub fn lancer() {
             reglages_conservation,
             cle_hibp_enregistrer,
             cle_hibp_tester,
+            veille_etat,
+            veille_chercher,
+            cle_brave_enregistrer,
+            cle_brave_tester,
             journal_lire,
             journal_effacer,
             donnees_exporter,

@@ -17,6 +17,7 @@ use crate::{Erreur, maintenant};
 pub const SERVICE_TROUSSEAU: &str = "Reflet";
 const COMPTE_CLE: &str = "cle-donnees";
 const COMPTE_HIBP: &str = "cle-hibp";
+const COMPTE_BRAVE: &str = "cle-brave";
 const FICHIER: &str = "donnees.bin";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -311,14 +312,30 @@ pub fn fusionner(mut actuel: Donnees, import: Donnees) -> Donnees {
     actuel
 }
 
-// ---------- Clé d'API de Have I Been Pwned ----------
+// ---------- Clés d'API de Have I Been Pwned et de Brave Search ----------
 
 pub fn lire_cle_hibp() -> Option<String> {
-    entree(COMPTE_HIBP).ok()?.get_password().ok().filter(|s| !s.is_empty())
+    lire_cle(COMPTE_HIBP)
 }
 
 pub fn ecrire_cle_hibp(cle: &str) -> Result<(), Erreur> {
-    let e = entree(COMPTE_HIBP)?;
+    ecrire_cle(COMPTE_HIBP, cle)
+}
+
+pub fn lire_cle_brave() -> Option<String> {
+    lire_cle(COMPTE_BRAVE)
+}
+
+pub fn ecrire_cle_brave(cle: &str) -> Result<(), Erreur> {
+    ecrire_cle(COMPTE_BRAVE, cle)
+}
+
+fn lire_cle(compte: &str) -> Option<String> {
+    entree(compte).ok()?.get_password().ok().filter(|s| !s.is_empty())
+}
+
+fn ecrire_cle(compte: &str, cle: &str) -> Result<(), Erreur> {
+    let e = entree(compte)?;
     if cle.trim().is_empty() {
         return match e.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
