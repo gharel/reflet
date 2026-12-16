@@ -27,16 +27,17 @@ const QUESTIONS_A_LA_FOIS: usize = 3;
 /// Avec une clé gratuite : 10 requêtes par minute.
 const PAUSE_AVEC_CLE: Duration = Duration::from_millis(6200);
 /// Plafond de pages lues par recherche.
-pub const MAX_PAGES: usize = 120;
+pub const MAX_PAGES: usize = 200;
 /// Pages connues relues quand le moteur ne les rend plus.
 const MAX_RELUES: usize = 40;
 /// Dit par le bilan quand le moteur refuse pour la journée.
 pub const LIMITE_DU_JOUR: &str = "La limite gratuite du jour est atteinte pour votre connexion.";
-/// Résultats demandés : davantage pour le nom seul, la question la plus large (10 coûtent 2 crédits).
-fn combien(question: &str) -> usize {
-    if question.matches('"').count() == 2 && question.ends_with('"') && question.contains(' ') { 30 } else { 10 }
+/// Résultats demandés (10 coûtent 2 crédits) : davantage avec une clé, ou pour le nom seul, la
+/// question la plus large.
+fn combien(question: &str, cle: bool) -> usize {
+    if cle || question.matches('"').count() == 2 && question.ends_with('"') && question.contains(' ') { 30 } else { 10 }
 }
-const PAGES_A_LA_FOIS: usize = 6;
+const PAGES_A_LA_FOIS: usize = 10;
 const DELAI_PAGE: Duration = Duration::from_secs(12);
 const DELAI_PDF: Duration = Duration::from_secs(20);
 
@@ -590,8 +591,9 @@ pub async fn chercher(
         let lot = if avec.is_some() { 1 } else { QUESTIONS_A_LA_FOIS };
         let fin = (i + lot).min(questions.len());
         suivi.avancer("recherche", i, questions.len(), None);
-        let envoi =
-            futures::future::join_all(questions[i..fin].iter().map(|q| interroger(client, avec, q, combien(q))));
+        let envoi = futures::future::join_all(
+            questions[i..fin].iter().map(|q| interroger(client, avec, q, combien(q, cle.is_some()))),
+        );
         let reponses = tokio::select! {
             biased;
             () = suivi.arret.attendre() => break,
@@ -761,9 +763,14 @@ mod tests {
     fn nom_inverse_et_trait_d_union() {
         assert!(questions(&profil()).contains(&"\"Exemple Marie\"".to_string()));
         assert_eq!(
-            (combien("\"Marie Exemple\""), combien("\"Marie Exemple\" Nouméa"), combien("\"marie98\"")),
+            (
+                combien("\"Marie Exemple\"", false),
+                combien("\"Marie Exemple\" Nouméa", false),
+                combien("\"marie98\"", false)
+            ),
             (30, 10, 10)
         );
+        assert_eq!(combien("\"marie98\"", true), 30);
         let p = Profil { prenom: "Jean-Paul".into(), nom: "Exemple".into(), ..Default::default() };
         for t in ["Jean Paul EXEMPLE", "Exemple, Jean-Paul", "EXEMPLE Jean-Paul"] {
             assert_eq!(reconnaitre(&p, t).montre, ["Nom"], "{t}");

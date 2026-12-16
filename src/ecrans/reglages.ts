@@ -39,7 +39,7 @@ export async function afficher(main: HTMLElement) {
       <p class="petit">Reflet garde, chiffrés ici, les pages et les comptes trouvés, et ceux que vous avez écartés : c’est ainsi qu’il reconnaît les nouveautés. Il ne garde jamais le texte complet des pages.</p>
       <p><button type="button" class="ui-btn ui-btn--outline" id="oublier">${I.supprimer}Oublier ces résultats</button></p></section>
     <section class="ui-card" aria-labelledby="t-firecrawl"><h2 id="t-firecrawl">Clé Firecrawl, facultative</h2>
-      <p class="petit">La recherche marche sans clé, dans une limite par jour. Si vous l’atteignez, une clé gratuite la prolonge : un compte Firecrawl, sans carte bancaire, donne 1 000 crédits par mois, soit environ 500 recherches. Offre lue le 16 décembre 2026.</p>
+      <p class="petit">La recherche marche sans clé, dans une limite par jour. Si vous l’atteignez, une clé gratuite la prolonge : un compte Firecrawl, sans carte bancaire, donne 1 000 crédits par mois, et permet 30 résultats par recherche au lieu de 10. Une vérification en prend 6 par recherche. Offre lue le 16 décembre 2026.</p>
       <p class="petit">${r.a_cle_firecrawl ? `<span class="ui-badge ui-badge--success">Clé enregistrée</span>` : `<span class="ui-badge ui-badge--outline">Aucune clé, rien à faire</span>`}</p>
       <form class="barre-recherche" id="form-cle">
         <label class="sr" for="cle">Clé d’API Firecrawl</label>
