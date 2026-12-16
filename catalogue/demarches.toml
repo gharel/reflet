@@ -1,5 +1,5 @@
 # Démarches de « Mes données exposées » (spec 010). Contenu nouveau, à relire.
-# verifie : date de lecture de la page officielle ; vide quand la démarche reste à confirmer.
+# verifie : date de lecture de la page officielle (ou de la source citée en commentaire).
 
 [[demarche]]
 id = "page-web"
@@ -19,41 +19,47 @@ texte = "Ajoutez ce numéro à votre profil comme « Numéro erroné » pour lan
 lien = ""
 verifie = ""
 
+# Liste rouge : pages « Mes options de téléphonie fixe » et « Mes options de téléphonie mobile » d’opt.nc
+# (lues par extrait de recherche, l’accès direct est refusé aux robots) ; contact : fiche OPT-NC de
+# service-public.nc, mise à jour le 26 juin 2026.
 [[demarche]]
 id = "liste-rouge-opt"
 cas = "annuaire"
 territoire = "nc"
-titre = "Liste rouge et liste orange de l’OPT"
-texte = "La liste rouge, gratuite, masque vos coordonnées dans l’annuaire papier, sur 1012.nc et aux renseignements téléphoniques. La liste orange empêche l’usage commercial de vos coordonnées. La demande se fait auprès du service clients de l’OPT ; la procédure en ligne reste à confirmer."
-lien = "https://www.opt.nc/particuliers/telephonie-fixe/mes-options-de-telephonie-fixe"
-verifie = ""
+titre = "Liste rouge de l’OPT"
+texte = "La liste rouge retire vos coordonnées de l’annuaire papier, de l’annuaire en ligne 1012.nc et des renseignements téléphoniques (1012). Pour une ligne fixe, la liste corail masque votre adresse et n’affiche que votre boîte postale. Sur mobile, la liste rouge et la liste orange (pas d’usage commercial de vos coordonnées) ne sont proposées qu’avec certains forfaits. La demande se fait auprès du service clientèle de l’OPT, par courriel à 1000@opt.nc ou par le formulaire d’assistance d’opt.nc, ou en agence."
+lien = "https://service-public.nc/annuaire/opt-nc"
+verifie = "2026-12-16"
 
+# Page « Les listes d’opposition » de la CNIL, datée du 12 août 2026 ; PagesBlanches lue le 16 décembre 2026.
 [[demarche]]
 id = "liste-rouge-operateur"
 cas = "annuaire"
 territoire = "metropole"
-titre = "Liste rouge et liste orange auprès de votre opérateur"
-texte = "Les annuaires comme PagesBlanches reprennent les listes des opérateurs. Demandez à votre opérateur l’inscription gratuite en liste rouge (numéro retiré des annuaires) ou en liste orange (numéro publié mais interdit d’usage commercial). La CNIL décrit ces listes d’opposition."
+titre = "Liste rouge auprès de votre opérateur"
+texte = "Demandez à votre opérateur l’inscription gratuite en liste rouge : les particuliers inscrits ne figurent pas sur PagesBlanches. La CNIL recense les autres listes d’opposition, dont la liste anti-annuaire inversé (personne ne retrouve votre nom à partir de votre numéro)."
 lien = "https://www.cnil.fr/fr/les-listes-dopposition"
 verifie = "2026-12-16"
 
+# Loi n° 2025-594 du 30 juin 2025, article 13, en vigueur le 11 août 2026 (DGCCRF, service-public.gouv.fr) ;
+# 33700 lu le 16 décembre 2026.
 [[demarche]]
-id = "bloctel"
+id = "demarchage-metropole"
 cas = "demarchage"
 territoire = "metropole"
-titre = "Bloctel contre le démarchage téléphonique"
-texte = "L’inscription gratuite à Bloctel interdit aux professionnels de vous démarcher par téléphone, sauf contrat en cours. Elle vaut trois ans et se renouvelle."
-lien = "https://www.bloctel.gouv.fr/"
-verifie = ""
+titre = "Démarchage téléphonique : votre accord est obligatoire"
+texte = "Depuis le 11 août 2026, un professionnel ne peut plus vous démarcher par téléphone sans votre accord préalable, et Bloctel n’existe plus : aucune inscription n’est nécessaire. Un appel sans votre accord se signale sur SignalConso ; demandez aussi à l’entreprise d’effacer vos coordonnées. Les appels et SMS indésirables (numéros surtaxés, faux colis) se signalent au 33700."
+lien = "https://www.33700.fr/"
+verifie = "2026-12-16"
 
 [[demarche]]
 id = "demarchage-nc"
 cas = "demarchage"
 territoire = "nc"
 titre = "Démarchage téléphonique en Nouvelle-Calédonie"
-texte = "Aucun équivalent de Bloctel en Nouvelle-Calédonie n’a pu être confirmé. La liste orange de l’OPT interdit l’usage commercial de vos coordonnées."
+texte = "Aucun dispositif calédonien d’opposition au démarchage n’a été trouvé, et l’application en Nouvelle-Calédonie de la loi qui impose votre accord préalable en métropole n’a pas pu être confirmée. Sur mobile, la liste orange de l’OPT interdit l’usage commercial de vos coordonnées, selon votre forfait. Demandez à l’entreprise qui vous appelle d’effacer vos coordonnées."
 lien = ""
-verifie = ""
+verifie = "2026-12-16"
 
 [[demarche]]
 id = "fuite-numero"
@@ -64,6 +70,7 @@ texte = "Une base qui a fuité ne s’efface pas. Protégez votre ligne : demand
 lien = ""
 verifie = ""
 
+# Fiche CNIL et Cybermalveillance « Violation de données personnelles, que faire en 3 étapes clés ? » (octobre 2026).
 [[demarche]]
 id = "fuite-courriel"
 cas = "fuite"
@@ -71,31 +78,33 @@ territoire = "tous"
 titre = "Votre adresse figure dans une fuite de données"
 texte = "Changez le mot de passe du service touché et de tous ceux qui partageaient ce mot de passe, puis activez la double authentification. Pour vos nouveaux comptes, un alias de courriel limite l’exposition de votre adresse principale. Vous pouvez demander au service touché l’effacement de vos données s’il existe encore."
 lien = "https://www.cnil.fr/sites/default/files/2026-10/violationdedonnees.pdf"
-verifie = ""
+verifie = "2026-12-16"
 
+# Fiche F37944 « Usurpation d’identité », vérifiée par service-public.gouv.fr le 16 septembre 2025.
 [[demarche]]
 id = "identite"
 cas = "identite"
 territoire = "tous"
 titre = "Votre pièce d’identité est exposée ou utilisée"
-texte = "Déposez une main courante, ou une plainte si votre identité a servi, au commissariat ou à la gendarmerie. Prévenez vos banques et les administrations concernées, et gardez les preuves. Pour une pièce perdue ou volée, demandez son renouvellement."
+texte = "Déposez une main courante au commissariat ou à la gendarmerie si vous soupçonnez une usurpation, et une plainte, avec vos preuves, si elle est avérée. Prévenez vos banques et les organismes concernés (caisse d’allocations, sécurité sociale, impôts), et demandez aux plateformes de retirer les faux comptes. Pour une pièce perdue ou volée, demandez son renouvellement. Les fichiers bancaires (FICOBA, FCC, FICP) se consultent en métropole ; la démarche peut différer en Nouvelle-Calédonie."
 lien = "https://www.service-public.gouv.fr/particuliers/vosdroits/F37944"
 verifie = "2026-12-16"
 
+# Page CNIL du 8 août 2025.
 [[demarche]]
 id = "banque"
 cas = "banque"
 territoire = "tous"
 titre = "Vos coordonnées bancaires sont exposées"
-texte = "Prévenez votre banque, surveillez vos relevés et contestez tout prélèvement que vous n’avez pas autorisé. Un IBAN seul ne permet pas de retirer de l’argent, mais il sert aux prélèvements frauduleux et aux arnaques au faux conseiller."
+texte = "Surveillez les opérations de votre compte et faites opposition si besoin. Vérifiez la liste des créanciers autorisés dans votre espace de banque en ligne, et méfiez-vous d’un mandat de prélèvement prérempli ou d’une prétendue « mise à jour » de votre IBAN. Changez vos mots de passe et activez la double authentification. Un IBAN seul ne permet pas de retirer de l’argent, mais il sert aux prélèvements frauduleux et aux arnaques au faux conseiller."
 lien = "https://www.cnil.fr/fr/fuite-de-donnees-sur-internet-et-vol-de-votre-iban-comment-vous-proteger-si-vous-etes-concerne"
-verifie = ""
+verifie = "2026-12-16"
 
 [[demarche]]
 id = "aide"
 cas = "fuite"
 territoire = "tous"
 titre = "Être aidé"
-texte = "Cybermalveillance.gouv.fr et le 17Cyber orientent les victimes de fuites, d’usurpation et d’arnaques en ligne."
+texte = "17Cyber, service de la Police nationale, de la Gendarmerie nationale et de Cybermalveillance.gouv.fr, oriente les victimes de fuites, d’usurpation et d’arnaques en ligne. En cas d’urgence, appelez le 17 ou le 112."
 lien = "https://www.17cyber.gouv.fr/"
-verifie = ""
+verifie = "2026-12-16"

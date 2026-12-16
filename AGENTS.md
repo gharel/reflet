@@ -6,7 +6,7 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-Version 2.1.0 publiée le 16 décembre 2026 (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 codées, ADR 0001 à 0004 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, OPT et Bloctel non confirmés).
+Version 2.1.1 publiée le 16 décembre 2026 (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 codées, ADR 0001 à 0004 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
 
 ## Organisation prévue
 

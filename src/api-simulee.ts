@@ -65,7 +65,8 @@ function recherchesExposition(): T.Recherche[] {
 const demarches: T.Demarche[] = [
   { id: "page-web", cas: "page-web", territoire: "tous", titre: "Une page publie vos coordonnées", texte: "Notez la page, puis envoyez le courrier de retrait au site.", lien: "", verifie: "" },
   { id: "numero-errone", cas: "numero-errone", territoire: "tous", titre: "Un numéro qui n’est pas le vôtre est publié à côté de votre nom", texte: "Préparez le courrier de rectification pour chaque page trouvée.", lien: "", verifie: "" },
-  { id: "liste-rouge-opt", cas: "annuaire", territoire: "nc", titre: "Liste rouge et liste orange de l’OPT", texte: "La liste rouge masque vos coordonnées dans l’annuaire et sur 1012.nc.", lien: "https://www.opt.nc/particuliers/telephonie-fixe/mes-options-de-telephonie-fixe", verifie: "" },
+  { id: "liste-rouge-opt", cas: "annuaire", territoire: "nc", titre: "Liste rouge de l’OPT", texte: "La liste rouge retire vos coordonnées de l’annuaire papier, de 1012.nc et des renseignements téléphoniques. La demande se fait auprès du service clientèle de l’OPT.", lien: "https://service-public.nc/annuaire/opt-nc", verifie: "2026-12-16" },
+  { id: "demarchage-nc", cas: "demarchage", territoire: "nc", titre: "Démarchage téléphonique en Nouvelle-Calédonie", texte: "Aucun dispositif calédonien d’opposition au démarchage n’a été trouvé.", lien: "", verifie: "2026-12-16" },
   { id: "fuite-numero", cas: "fuite", territoire: "tous", titre: "Votre numéro figure dans une fuite de données", texte: "Une base qui a fuité ne s’efface pas. Demandez à votre opérateur un code contre le transfert frauduleux de la ligne.", lien: "", verifie: "" },
   { id: "identite", cas: "identite", territoire: "tous", titre: "Votre pièce d’identité est exposée ou utilisée", texte: "Déposez une main courante ou une plainte, prévenez vos banques.", lien: "https://www.service-public.gouv.fr/particuliers/vosdroits/F37944", verifie: "2026-12-16" },
 ];

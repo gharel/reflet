@@ -2,6 +2,15 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.1.1 (16 décembre 2026)
+
+Démarches de « Mes données exposées » vérifiées sur les sources officielles.
+
+- **Démarchage téléphonique** : Bloctel n’existe plus depuis le 11 août 2026. En métropole, un professionnel doit désormais avoir votre accord avant de vous appeler ; Reflet indique où signaler un appel (SignalConso, 33700). En Nouvelle-Calédonie, aucun dispositif local n’a été trouvé.
+- **Liste rouge de l’OPT** : ce qu’elle masque (annuaire papier, 1012.nc, renseignements), la liste corail pour une ligne fixe, et comment la demander au service clientèle.
+- **Liste rouge en métropole** : la liste orange n’est plus citée par la CNIL ; Reflet renvoie à la liste rouge de l’opérateur et à la liste anti-annuaire inversé.
+- **Pièce d’identité, coordonnées bancaires, aide** : étapes reprises des fiches de service-public.gouv.fr, de la CNIL et de 17Cyber, avec leur date de lecture.
+
 ## 2.1.0 (16 décembre 2026)
 
 Vos données exposées (spec 010).
