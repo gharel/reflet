@@ -2,6 +2,10 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.6.3 (23 décembre 2026)
+
+- **Sécurité** : le composant qui interroge les serveurs de noms (DNS) passe à une version corrigée. Rien ne change à l’écran.
+
 ## 2.6.2 (23 décembre 2026)
 
 - **Hygiène numérique** : 47 fiches de plus sont vérifiées sur la source officielle et datées, soit 75 sur 77. Chacune mène à cette source.

@@ -308,7 +308,7 @@ pub fn constats_enregistrement(e: &Enregistrement) -> Vec<Constat> {
 // ---------- DNS ----------
 
 pub fn resolveur() -> Result<TokioResolver, Erreur> {
-    Ok(TokioResolver::builder_tokio().map_err(|e| Erreur::Reseau(e.to_string()))?.build())
+    TokioResolver::builder_tokio().and_then(|b| b.build()).map_err(|e| Erreur::Reseau(e.to_string()))
 }
 
 async fn chercher(
@@ -322,7 +322,7 @@ async fn chercher(
     match r.lookup(nom, genre).await {
         Ok(l) => {
             client.journal.noter(SOURCE_DNS, &adresse, "lu", debut.elapsed());
-            l.record_iter().map(|x| x.data().clone()).collect()
+            l.answers().iter().map(|x| x.data.clone()).collect()
         }
         Err(_) => {
             client.journal.noter(SOURCE_DNS, &adresse, "aucun enregistrement", debut.elapsed());
@@ -334,7 +334,7 @@ async fn chercher(
 fn txt(d: &hickory_resolver::proto::rr::RData) -> Option<String> {
     use hickory_resolver::proto::rr::RData;
     if let RData::TXT(t) = d {
-        Some(t.txt_data().iter().map(|b| String::from_utf8_lossy(b).into_owned()).collect::<String>())
+        Some(t.txt_data.iter().map(|b| String::from_utf8_lossy(b).into_owned()).collect::<String>())
     } else {
         None
     }
@@ -360,7 +360,7 @@ pub async fn dns(client: &Client, domaine: &str) -> Result<Dns, Erreur> {
         .iter()
         .filter_map(|x| {
             if let RData::MX(m) = x {
-                Some((m.preference(), m.exchange().to_string().trim_end_matches('.').to_string()))
+                Some((m.preference, m.exchange.to_string().trim_end_matches('.').to_string()))
             } else {
                 None
             }

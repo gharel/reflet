@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use futures::StreamExt;
-use hickory_resolver::proto::rr::RecordType;
+use hickory_resolver::proto::rr::{RData, RecordType};
 use serde::{Deserialize, Serialize};
 
 use crate::Erreur;
@@ -98,7 +98,11 @@ pub async fn existantes(client: &Client, domaine: &str) -> Result<Vec<Variante>,
             let r = r.clone();
             async move {
                 let ips: Vec<String> = match r.ipv4_lookup(d.as_str()).await {
-                    Ok(l) => l.iter().map(|ip| ip.to_string()).collect(),
+                    Ok(l) => l
+                        .answers()
+                        .iter()
+                        .filter_map(|x| if let RData::A(ip) = x.data { Some(ip.to_string()) } else { None })
+                        .collect(),
                     Err(_) => Vec::new(),
                 };
                 let existe = !ips.is_empty() || r.lookup(d.as_str(), RecordType::NS).await.is_ok();
