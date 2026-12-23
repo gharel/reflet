@@ -11,7 +11,8 @@
 <meta property="og:image" content="https://gharel.github.io/reflet/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://gharel.github.io/reflet/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
@@ -32,6 +33,17 @@
   --font-display: "Inter", system-ui, sans-serif; --font-text: "Inter", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --display-weight: 500; --display-tracking: -0.035em; --display-tracking-xl: -0.045em;
+  color-scheme: light dark;
+}
+/* Sombre selon le système : la palette sombre de l'appli ; la bande « inverse » reste une bande, un ton au-dessus. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-bg: #0a0a0a; --p-surface: #171717; --p-ink: #fafafa; --p-muted: #a3a3a3;
+    --p-accent: #d7bd44; --p-accent-ink: #0a0a0a; --p-action: #d7bd44; --p-action-ink: #0a0a0a;
+    --p-inv-bg: #171717; --p-inv-surface: #262626; --p-inv-ink: #ffffff; --p-inv-muted: #a3a3a3;
+  }
+  .ic-chip > img.ic-ink { filter: invert(1); }
+  .ly-collage .ly-piece { outline: 1px solid rgb(255 255 255 / .16); outline-offset: -1px; }
 }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
@@ -58,29 +70,54 @@
   @media (max-width: 360px) {
     .nav:not(.is-open) .nav__actions { gap: 4px; }
     .nav:not(.is-open) .nav__actions > .ui-gh { width: 32px; }
-    .nav:not(.is-open) .nav__actions .btn { padding-inline: 10px; font-size: 13px; }
-    .nav__logo { font-size: 0; gap: 0; }
+    /* Le nom reste affiché : le bouton, répété juste dessous, passe dans le menu. */
+    .nav:not(.is-open) .nav__actions .btn { display: none; }
   }
   .nav__logo svg { width: 28px; height: 28px; flex: none; }
 
+  /* Chaque capture existe en clair et en sombre (<picture>) : la boîte de l'image reste celle du cadre. */
+  picture { display: contents; }
+  .panel picture > .frame__img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+  .mo-pc__visual img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .is-live .mo-pc__visual img { height: 100%; aspect-ratio: auto; }
+  @media (min-width: 640px) { [data-moment]:not(.is-live) .mo-pc__visual img { max-height: 30svh; } }
+  @media (max-width: 639px) { [data-moment]:not(.is-live) .mo-pc__visual img { aspect-ratio: 16 / 9; max-height: 26svh; } }
+
   /* Le collage du héros : des morceaux des vrais écrans de Reflet (faux cœur, données fictives),
      prises sur son faux cœur. */
-  .ly-collage .ly-piece { box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 22px 48px -22px rgb(0 0 0 / .4); background: #fff; }
-  .ly-collage .ly-piece > img { width: 100%; height: 100%; object-fit: cover; }
+  .ly-collage .ly-piece { box-shadow: 0 1px 2px rgb(0 0 0 / .1), 0 22px 48px -22px rgb(0 0 0 / .4); background: var(--bg); }
+  .ly-collage .ly-piece img { width: 100%; height: 100%; object-fit: cover; }
 
   /* Les écrans de Reflet, en grand. */
   .ecran { position: relative; overflow: hidden; margin-top: var(--s-7); border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); border-radius: var(--r-lg); background: var(--bg); box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 12px 32px -12px rgb(0 0 0 / .12); aspect-ratio: 2000 / 1344; }
-  .ecran > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+  .ecran img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
   .moi { margin-top: var(--s-7); align-items: start; }
   .moi .ecran { margin-top: 0; }
   .moi dl { margin: 0; display: grid; gap: var(--s-5); }
   .moi dd { margin: var(--s-1) 0 0; }
   @media (max-width: 1023px) { .moi .ecran { margin-top: var(--s-6); } }
 
+  /* Une capture s'agrandit au clic : le bouton couvre l'image, la boîte de dialogue montre l'écran entier. */
+  .mo-pc__visual { position: relative; }
+  .agrandir { position: absolute; inset: 0; z-index: 2; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; color: inherit; cursor: zoom-in; }
+  .agrandir:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; }
+  .agrandir span { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #171717; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / .24); }
+  .is-live .mo-pc__visual:not(.is-on) .agrandir { visibility: hidden; }
+  .vue { width: min(1500px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg); color: var(--ink); overflow: hidden; }
+  .vue::backdrop { background: rgb(0 0 0 / .7); }
+  .vue__tete { display: flex; align-items: center; gap: var(--s-4); padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+  .vue__tete p { flex: 1; margin: 0; font-size: var(--t-small); line-height: 1.4; }
+  .vue__fermer { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
+  .vue__fermer:hover { background: var(--surface); }
+  .vue__fermer:focus-visible, .vue__image:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+  /* Sur un téléphone, l'écran garde une taille lisible et se fait glisser. */
+  .vue__image { max-height: calc(100dvh - 32px - 62px); overflow: auto; overscroll-behavior: contain; }
+  .vue__image img { display: block; width: 100%; min-width: 760px; height: auto; }
+
   /* La bande sombre : deux cartes, chacune un écran de Reflet en sombre. */
   #courriels .panel { --p-h: 360px; }
-  #courriels .panel > img { position: absolute; inset: 32px 32px 0; width: calc(100% - 64px); height: calc(100% - 32px); object-fit: cover; object-position: 100% 0; border-radius: var(--r-md) var(--r-md) 0 0; box-shadow: 0 16px 40px -16px rgb(0 0 0 / .45); }
-  @media (max-width: 639px) { #courriels .panel { --p-h: 200px; } #courriels .panel > img { inset: 16px 16px 0; width: calc(100% - 32px); height: calc(100% - 16px); } }
+  #courriels .panel img { position: absolute; inset: 32px 32px 0; width: calc(100% - 64px); height: calc(100% - 32px); object-fit: cover; object-position: 100% 0; border-radius: var(--r-md) var(--r-md) 0 0; box-shadow: 0 16px 40px -16px rgb(0 0 0 / .45); }
+  @media (max-width: 639px) { #courriels .panel { --p-h: 200px; } #courriels .panel img { inset: 16px 16px 0; width: calc(100% - 32px); height: calc(100% - 16px); } }
 
   /* Les limites : une rangée par règle, son pictogramme devant ; à droite, l'écran du premier lancement. */
   .limites { margin-top: var(--s-6); }
@@ -98,11 +135,11 @@
   /* Sur un téléphone, les écrans montrent leur contenu sans la barre latérale, en hauteur. */
   @media (max-width: 639px) {
     .ecran { aspect-ratio: 1; }
-    .ecran > img { object-position: 52% 0; }
+    .ecran img { object-position: 52% 0; }
     #extension .ecran { aspect-ratio: 2 / 3; }
     #sources .ecran { aspect-ratio: 7 / 10; }
     .ecran--petit { aspect-ratio: 8 / 7; }
-    #carte .ecran > img { object-position: 74% 0; }
+    #carte .ecran img { object-position: 74% 0; }
   }
   /* Reflet ne s'installe que sur un PC : un écran tactile reçoit le lien à s'envoyer. */
   .pour-tel { display: none; }
@@ -132,22 +169,22 @@
         <div class="nav__menu">
           <div class="wrap grid">
             <a class="menu-card span-3" href="#moi">
-              <div class="panel"><img width="800" height="538" class="frame__img" src="img/mini/fuites-clair.webp" srcset="img/mini/fuites-clair.webp 400w, img/petit/fuites-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="L’écran Fuites de données de Reflet" loading="lazy"></div>
+              <div class="panel"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/fuites-sombre.webp 400w, img/petit/fuites-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" class="frame__img" src="img/mini/fuites-clair.webp" srcset="img/mini/fuites-clair.webp 400w, img/petit/fuites-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="L’écran Fuites de données de Reflet" loading="lazy"></picture></div>
               <span class="t-card">Données exposées</span>
               <span class="t-small muted">Vos adresses et vos numéros, cherchés.</span>
             </a>
             <a class="menu-card span-3" href="#hygiene">
-              <div class="panel"><img width="800" height="538" class="frame__img" src="img/mini/hygiene-clair.webp" srcset="img/mini/hygiene-clair.webp 400w, img/petit/hygiene-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="L’écran Hygiène numérique de Reflet" loading="lazy"></div>
+              <div class="panel"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/hygiene-sombre.webp 400w, img/petit/hygiene-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" class="frame__img" src="img/mini/hygiene-clair.webp" srcset="img/mini/hygiene-clair.webp 400w, img/petit/hygiene-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="L’écran Hygiène numérique de Reflet" loading="lazy"></picture></div>
               <span class="t-card">Hygiène numérique</span>
               <span class="t-small muted">77 réglages, compte par compte.</span>
             </a>
             <a class="menu-card span-3" href="#verifier">
-              <div class="panel"><img width="800" height="538" class="frame__img" src="img/mini/entreprise-clair.webp" srcset="img/mini/entreprise-clair.webp 400w, img/petit/entreprise-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="La fiche d’une entreprise dans Reflet" loading="lazy"></div>
+              <div class="panel"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/entreprise-sombre.webp 400w, img/petit/entreprise-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" class="frame__img" src="img/mini/entreprise-clair.webp" srcset="img/mini/entreprise-clair.webp 400w, img/petit/entreprise-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="La fiche d’une entreprise dans Reflet" loading="lazy"></picture></div>
               <span class="t-card">Entreprises et domaines</span>
               <span class="t-small muted">RIDET, SIRENE, RDAP, DNS.</span>
             </a>
             <a class="menu-card span-3" href="#courriels">
-              <div class="panel"><img width="800" height="538" class="frame__img" src="img/mini/courriel-clair.webp" srcset="img/mini/courriel-clair.webp 400w, img/petit/courriel-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="L’analyse d’un courriel dans Reflet" loading="lazy"></div>
+              <div class="panel"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/courriel-sombre.webp 400w, img/petit/courriel-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" class="frame__img" src="img/mini/courriel-clair.webp" srcset="img/mini/courriel-clair.webp 400w, img/petit/courriel-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="L’analyse d’un courriel dans Reflet" loading="lazy"></picture></div>
               <span class="t-card">Courriels douteux</span>
               <span class="t-small muted">L’expéditeur réel, en-têtes lus.</span>
             </a>
@@ -180,19 +217,19 @@
       </div>
       <div class="ly-collage span-6 start-4" role="img" aria-label="Des écrans de Reflet : les fuites de données et l’hygiène numérique, la fiche d’une entreprise et d’un domaine, l’analyse d’un courriel douteux">
         <div class="ly-collage__set is-on">
-          <div class="ly-piece" style="left: 4%; top: 4%; width: 60%; height: 44%"><img width="800" height="538" src="img/mini/exposees-clair.webp" srcset="img/mini/exposees-clair.webp 400w, img/petit/exposees-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 0" data-source="client" data-subject="l’écran Mes données exposées de Reflet"></div>
-          <div class="ly-piece" style="left: 68%; top: 12%; width: 28%; height: 42%"><img width="800" height="538" src="img/mini/fuites-clair.webp" srcset="img/mini/fuites-clair.webp 400w, img/petit/fuites-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 35%" data-source="client" data-subject="l’écran Fuites de données de Reflet"></div>
-          <div class="ly-piece" style="left: 18%; top: 54%; width: 78%; height: 42%"><img width="800" height="538" src="img/mini/hygiene-clair.webp" srcset="img/mini/hygiene-clair.webp 400w, img/petit/hygiene-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 40%" data-source="client" data-subject="l’écran Hygiène numérique de Reflet"></div>
+          <div class="ly-piece" style="left: 4%; top: 4%; width: 60%; height: 44%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/exposees-sombre.webp 400w, img/petit/exposees-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/exposees-clair.webp" srcset="img/mini/exposees-clair.webp 400w, img/petit/exposees-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 0" data-source="client" data-subject="l’écran Mes données exposées de Reflet"></picture></div>
+          <div class="ly-piece" style="left: 68%; top: 12%; width: 28%; height: 42%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/fuites-sombre.webp 400w, img/petit/fuites-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/fuites-clair.webp" srcset="img/mini/fuites-clair.webp 400w, img/petit/fuites-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 35%" data-source="client" data-subject="l’écran Fuites de données de Reflet"></picture></div>
+          <div class="ly-piece" style="left: 18%; top: 54%; width: 78%; height: 42%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/hygiene-sombre.webp 400w, img/petit/hygiene-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/hygiene-clair.webp" srcset="img/mini/hygiene-clair.webp 400w, img/petit/hygiene-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 40%" data-source="client" data-subject="l’écran Hygiène numérique de Reflet"></picture></div>
         </div>
         <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 4%; top: 4%; width: 60%; height: 44%"><img width="800" height="538" src="img/mini/recherche-clair.webp" srcset="img/mini/recherche-clair.webp 400w, img/petit/recherche-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 20%" data-source="client" data-subject="la recherche de Reflet"></div>
-          <div class="ly-piece" style="left: 68%; top: 12%; width: 28%; height: 42%"><img width="800" height="538" src="img/mini/entreprise-clair.webp" srcset="img/mini/entreprise-clair.webp 400w, img/petit/entreprise-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 20%" data-source="client" data-subject="la fiche entreprise de Reflet"></div>
-          <div class="ly-piece" style="left: 18%; top: 54%; width: 78%; height: 42%"><img width="800" height="538" src="img/mini/domaine-clair.webp" srcset="img/mini/domaine-clair.webp 400w, img/petit/domaine-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 30%" data-source="client" data-subject="la fiche domaine de Reflet"></div>
+          <div class="ly-piece" style="left: 4%; top: 4%; width: 60%; height: 44%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/recherche-sombre.webp 400w, img/petit/recherche-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/recherche-clair.webp" srcset="img/mini/recherche-clair.webp 400w, img/petit/recherche-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 20%" data-source="client" data-subject="la recherche de Reflet"></picture></div>
+          <div class="ly-piece" style="left: 68%; top: 12%; width: 28%; height: 42%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/entreprise-sombre.webp 400w, img/petit/entreprise-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/entreprise-clair.webp" srcset="img/mini/entreprise-clair.webp 400w, img/petit/entreprise-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 20%" data-source="client" data-subject="la fiche entreprise de Reflet"></picture></div>
+          <div class="ly-piece" style="left: 18%; top: 54%; width: 78%; height: 42%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/domaine-sombre.webp 400w, img/petit/domaine-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/domaine-clair.webp" srcset="img/mini/domaine-clair.webp 400w, img/petit/domaine-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 30%" data-source="client" data-subject="la fiche domaine de Reflet"></picture></div>
         </div>
         <div class="ly-collage__set" aria-hidden="true">
-          <div class="ly-piece" style="left: 4%; top: 4%; width: 60%; height: 44%"><img width="800" height="538" src="img/mini/courriel-clair.webp" srcset="img/mini/courriel-clair.webp 400w, img/petit/courriel-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 10%" data-source="client" data-subject="l’analyse d’un courriel dans Reflet"></div>
-          <div class="ly-piece" style="left: 68%; top: 12%; width: 28%; height: 42%"><img width="800" height="538" src="img/mini/courrier-clair.webp" srcset="img/mini/courrier-clair.webp 400w, img/petit/courrier-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 55%" data-source="client" data-subject="un courrier de retrait dans Reflet"></div>
-          <div class="ly-piece" style="left: 18%; top: 54%; width: 78%; height: 42%"><img width="800" height="538" src="img/mini/journal-clair.webp" srcset="img/mini/journal-clair.webp 400w, img/petit/journal-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 0" data-source="client" data-subject="le journal des requêtes de Reflet"></div>
+          <div class="ly-piece" style="left: 4%; top: 4%; width: 60%; height: 44%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/courriel-sombre.webp 400w, img/petit/courriel-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/courriel-clair.webp" srcset="img/mini/courriel-clair.webp 400w, img/petit/courriel-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 10%" data-source="client" data-subject="l’analyse d’un courriel dans Reflet"></picture></div>
+          <div class="ly-piece" style="left: 68%; top: 12%; width: 28%; height: 42%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/courrier-sombre.webp 400w, img/petit/courrier-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/courrier-clair.webp" srcset="img/mini/courrier-clair.webp 400w, img/petit/courrier-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 55%" data-source="client" data-subject="un courrier de retrait dans Reflet"></picture></div>
+          <div class="ly-piece" style="left: 18%; top: 54%; width: 78%; height: 42%"><picture><source media="(prefers-color-scheme: dark)" srcset="img/mini/journal-sombre.webp 400w, img/petit/journal-sombre.webp 800w" sizes="(max-width: 639px) 40vw, 20vw"><img width="800" height="538" src="img/mini/journal-clair.webp" srcset="img/mini/journal-clair.webp 400w, img/petit/journal-clair.webp 800w" sizes="(max-width: 639px) 40vw, 20vw" alt="" style="object-position: 100% 0" data-source="client" data-subject="le journal des requêtes de Reflet"></picture></div>
         </div>
       </div>
       <div class="span-3 start-10 hero__cta"><a class="btn btn--primary pour-pc" href="https://github.com/gharel/reflet/releases/latest">Télécharger Reflet</a><a class="btn btn--primary pour-tel" data-partager href="mailto:?subject=Reflet%2C%20%C3%A0%20installer%20sur%20mon%20PC&amp;body=https%3A%2F%2Fgharel.github.io%2Freflet%2F">M’envoyer le lien</a><p class="t-small muted hero__note"><span class="pour-pc">Gratuit, 6&nbsp;Mo. Windows affiche une alerte&nbsp;: <a href="#questions">pourquoi</a>.</span><span class="pour-tel">Gratuit. Reflet s’installe sur un PC.</span></p></div>
@@ -212,7 +249,7 @@
           <div><dt class="t-card">Un mot de passe, sans l’envoyer</dt><dd>Seuls les cinq premiers caractères de son empreinte partent. Il n’est ni gardé ni noté.</dd></div>
           <div><dt class="t-card">Un numéro erroné, corrigé</dt><dd>Un site publie un numéro qui n’est pas le vôtre à côté de votre nom&nbsp;? Reflet le cherche ailleurs et prépare la demande de rectification.</dd></div>
         </dl>
-        <div class="ecran span-6 start-7"><img src="img/exposees-clair.webp" srcset="img/petit/exposees-clair.webp 800w, img/moyen/exposees-clair.webp 1300w, img/exposees-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="L’écran Mes données exposées de Reflet : les pages qui montrent les coordonnées du profil, la première est nouvelle" width="2000" height="1344" loading="lazy" data-source="client" data-subject="l’écran Mes données exposées de Reflet"></div>
+        <div class="ecran span-6 start-7"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/exposees-sombre.webp 800w, img/moyen/exposees-sombre.webp 1300w, img/exposees-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/exposees-clair.webp" srcset="img/petit/exposees-clair.webp 800w, img/moyen/exposees-clair.webp 1300w, img/exposees-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="L’écran Mes données exposées de Reflet : les pages qui montrent les coordonnées du profil, la première est nouvelle" width="2000" height="1344" loading="lazy" data-source="client" data-subject="l’écran Mes données exposées de Reflet"></picture></div>
       </div>
     </div>
   </section>
@@ -229,7 +266,7 @@
           <div><dt class="t-card">Vos photos, comparées sur votre PC</dt><dd>Celles de vos comptes, face aux images des pages trouvées. Reflet compare des images, jamais des visages.</dd></div>
           <div><dt class="t-card">Une photo nettoyée avant publication</dt><dd>Reflet montre la position, l’appareil et la date cachés dans le fichier, puis enregistre une copie sans eux.</dd></div>
         </dl>
-        <div class="ecran span-6 start-7"><img src="img/carte-clair.webp" srcset="img/petit/carte-clair.webp 800w, img/moyen/carte-clair.webp 1300w, img/carte-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="L’onglet Carte de Reflet : le nom du profil au centre, relié aux sites et aux registres qui le montrent" width="2000" height="1344" loading="lazy" data-source="client" data-subject="la carte des données, dans Reflet"></div>
+        <div class="ecran span-6 start-7"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/carte-sombre.webp 800w, img/moyen/carte-sombre.webp 1300w, img/carte-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/carte-clair.webp" srcset="img/petit/carte-clair.webp 800w, img/moyen/carte-clair.webp 1300w, img/carte-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="L’onglet Carte de Reflet : le nom du profil au centre, relié aux sites et aux registres qui le montrent" width="2000" height="1344" loading="lazy" data-source="client" data-subject="la carte des données, dans Reflet"></picture></div>
       </div>
     </div>
   </section>
@@ -247,7 +284,7 @@
           <div><dt class="t-card">Aucun contrôle contourné</dt><dd>Si un moteur demande une vérification, l’extension s’arrête et vous prévient. Google interdit les recherches automatiques dans ses conditions&nbsp;: Reflet le dit avant l’activation.</dd></div>
           <div><dt class="t-card">Installée depuis Reflet</dt><dd>Activez-la dans les Réglages, puis suivez les quatre étapes. Elle n’est pas sur le Chrome Web Store.</dd></div>
         </dl>
-        <div class="ecran span-6 start-7"><img src="img/navigateur-clair.webp" srcset="img/petit/navigateur-clair.webp 800w, img/moyen/navigateur-clair.webp 1300w, img/navigateur-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Les Réglages de Reflet : les six moteurs à cocher, la mise en garde et les étapes pour installer l’extension" width="2000" height="1344" loading="lazy" data-source="client" data-subject="les recherches dans le navigateur, réglages de Reflet"></div>
+        <div class="ecran span-6 start-7"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/navigateur-sombre.webp 800w, img/moyen/navigateur-sombre.webp 1300w, img/navigateur-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/navigateur-clair.webp" srcset="img/petit/navigateur-clair.webp 800w, img/moyen/navigateur-clair.webp 1300w, img/navigateur-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Les Réglages de Reflet : les six moteurs à cocher, la mise en garde et les étapes pour installer l’extension" width="2000" height="1344" loading="lazy" data-source="client" data-subject="les recherches dans le navigateur, réglages de Reflet"></picture></div>
       </div>
     </div>
   </section>
@@ -258,7 +295,7 @@
         <h2 id="hygiene-h" class="span-5">Hygiène numérique&nbsp;: 77 réglages de vos comptes</h2>
         <p class="span-6 start-7">Mots de passe, double authentification, confidentialité, appareils, arnaques, traces en ligne&nbsp;: chaque fiche dit le risque, le geste et le chemin dans les menus. Elles suivent les services que vous cochez. Ni note ni score.</p>
       </div>
-      <div class="ecran"><img src="img/hygiene-clair.webp" srcset="img/petit/hygiene-clair.webp 800w, img/moyen/hygiene-clair.webp 1300w, img/hygiene-clair.webp 2000w" sizes="(max-width: 639px) 170vw, 100vw" alt="L’écran Hygiène numérique de Reflet : 20 % fait, les réglages restants par thème, une fiche ouverte avec son risque et son geste" width="2000" height="1344" loading="lazy" data-source="client" data-subject="l’écran Hygiène numérique de Reflet"></div>
+      <div class="ecran"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/hygiene-sombre.webp 800w, img/moyen/hygiene-sombre.webp 1300w, img/hygiene-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, 100vw"><img src="img/hygiene-clair.webp" srcset="img/petit/hygiene-clair.webp 800w, img/moyen/hygiene-clair.webp 1300w, img/hygiene-clair.webp 2000w" sizes="(max-width: 639px) 170vw, 100vw" alt="L’écran Hygiène numérique de Reflet : 20 % fait, les réglages restants par thème, une fiche ouverte avec son risque et son geste" width="2000" height="1344" loading="lazy" data-source="client" data-subject="l’écran Hygiène numérique de Reflet"></picture></div>
     </div>
   </section>
 
@@ -270,17 +307,17 @@
           <li class="mo-pc__step">
             <h3>La recherche d’une entreprise par numéro, site ou nom</h3>
             <p>Reflet reconnaît un RIDET, un SIREN, un SIRET, un domaine ou une adresse de courriel pendant la frappe. Un nom de société se cherche dans le RIDET et le répertoire national.</p>
-            <figure class="mo-pc__visual"><img src="img/recherche-clair.webp" srcset="img/petit/recherche-clair.webp 800w, img/moyen/recherche-clair.webp 1300w, img/recherche-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="La recherche de Reflet reconnaît le RIDET 0 132 720 pendant la frappe" width="2000" height="1344" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/recherche-sombre.webp 800w, img/moyen/recherche-sombre.webp 1300w, img/recherche-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/recherche-clair.webp" srcset="img/petit/recherche-clair.webp 800w, img/moyen/recherche-clair.webp 1300w, img/recherche-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="La recherche de Reflet reconnaît le RIDET 0 132 720 pendant la frappe" width="2000" height="1344" loading="lazy"></picture></figure>
           </li>
           <li class="mo-pc__step">
             <h3>La fiche de l’entreprise et ses établissements</h3>
             <p>Active ou fermée, forme, activité, établissements, dirigeants tels que le registre les publie, annonces légales. Chaque constat cite sa source et l’heure de lecture.</p>
-            <figure class="mo-pc__visual"><img src="img/entreprise-clair.webp" srcset="img/petit/entreprise-clair.webp 800w, img/moyen/entreprise-clair.webp 1300w, img/entreprise-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="La fiche d’une entreprise de Nouméa dans Reflet : active au RIDET, identité et établissements" width="2000" height="1344" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/entreprise-sombre.webp 800w, img/moyen/entreprise-sombre.webp 1300w, img/entreprise-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/entreprise-clair.webp" srcset="img/petit/entreprise-clair.webp 800w, img/moyen/entreprise-clair.webp 1300w, img/entreprise-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="La fiche d’une entreprise de Nouméa dans Reflet : active au RIDET, identité et établissements" width="2000" height="1344" loading="lazy"></picture></figure>
           </li>
           <li class="mo-pc__step">
             <h3>Le domaine et le site de l’entreprise</h3>
             <p>Date de création du domaine, hébergeur, messagerie, certificats, mentions légales et le numéro qu’elles citent. «&nbsp;En bref&nbsp;» rassemble les points à surveiller.</p>
-            <figure class="mo-pc__visual"><img src="img/domaine-clair.webp" srcset="img/petit/domaine-clair.webp 800w, img/moyen/domaine-clair.webp 1300w, img/domaine-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="La fiche d’un domaine dans Reflet : le résumé En bref, puis le site et ses mentions légales" width="2000" height="1344" loading="lazy"></figure>
+            <figure class="mo-pc__visual"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/domaine-sombre.webp 800w, img/moyen/domaine-sombre.webp 1300w, img/domaine-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/domaine-clair.webp" srcset="img/petit/domaine-clair.webp 800w, img/moyen/domaine-clair.webp 1300w, img/domaine-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="La fiche d’un domaine dans Reflet : le résumé En bref, puis le site et ses mentions légales" width="2000" height="1344" loading="lazy"></picture></figure>
           </li>
         </ol>
       </div>
@@ -322,7 +359,7 @@
           <div><dt class="t-card">XposedOrNot et LeakCheck</dt><dd>Les fuites de données connues, gratuitement et sans clé.</dd></div>
           <div><dt class="t-card">Firecrawl et douze services publics</dt><dd>La recherche sur le web, et les vieux comptes à vos pseudos ou à vos adresses, de GitHub à Wikipédia.</dd></div>
         </dl>
-        <div class="ecran span-6 start-7"><img src="img/journal-clair.webp" srcset="img/petit/journal-clair.webp 800w, img/moyen/journal-clair.webp 1300w, img/journal-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Le journal des requêtes de Reflet : chaque requête, sa source, son adresse, son résultat et sa durée" width="2000" height="1344" loading="lazy" data-source="client" data-subject="le journal des requêtes de Reflet"></div>
+        <div class="ecran span-6 start-7"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/journal-sombre.webp 800w, img/moyen/journal-sombre.webp 1300w, img/journal-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/journal-clair.webp" srcset="img/petit/journal-clair.webp 800w, img/moyen/journal-clair.webp 1300w, img/journal-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Le journal des requêtes de Reflet : chaque requête, sa source, son adresse, son résultat et sa durée" width="2000" height="1344" loading="lazy" data-source="client" data-subject="le journal des requêtes de Reflet"></picture></div>
       </div>
     </div>
   </section>
@@ -350,7 +387,7 @@
         </ul>
       </div>
       <div class="ecran ecran--limites span-6 start-7">
-        <img src="img/limites-clair.webp" srcset="img/petit/limites-clair.webp 800w, img/moyen/limites-clair.webp 1300w, img/limites-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Le premier lancement de Reflet : ce que Reflet ne fait pas, écrit avant toute recherche" width="2000" height="1344" loading="lazy" data-source="client" data-subject="le premier lancement de Reflet">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/limites-sombre.webp 800w, img/moyen/limites-sombre.webp 1300w, img/limites-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/limites-clair.webp" srcset="img/petit/limites-clair.webp 800w, img/moyen/limites-clair.webp 1300w, img/limites-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Le premier lancement de Reflet : ce que Reflet ne fait pas, écrit avant toute recherche" width="2000" height="1344" loading="lazy" data-source="client" data-subject="le premier lancement de Reflet"></picture>
       </div>
     </div>
   </section>
@@ -360,7 +397,7 @@
       <div class="section-head span-5 stack-4">
         <h2 id="questions-h">Questions sur Reflet</h2>
         <p>Le code, les versions et leurs empreintes sont publics.</p>
-        <div class="ecran ecran--petit"><img src="img/reglages-clair.webp" srcset="img/petit/reglages-clair.webp 800w, img/moyen/reglages-clair.webp 1300w, img/reglages-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Les Réglages de Reflet : la vérification automatique, puis les recherches dans le navigateur" width="2000" height="1344" loading="lazy" data-source="client" data-subject="les Réglages de Reflet"></div>
+        <div class="ecran ecran--petit"><picture><source media="(prefers-color-scheme: dark)" srcset="img/petit/reglages-sombre.webp 800w, img/moyen/reglages-sombre.webp 1300w, img/reglages-sombre.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw"><img src="img/reglages-clair.webp" srcset="img/petit/reglages-clair.webp 800w, img/moyen/reglages-clair.webp 1300w, img/reglages-clair.webp 2000w" sizes="(max-width: 639px) 170vw, (max-width: 1023px) 100vw, 45vw" alt="Les Réglages de Reflet : la vérification automatique, puis les recherches dans le navigateur" width="2000" height="1344" loading="lazy" data-source="client" data-subject="les Réglages de Reflet"></picture></div>
         <p><a class="ic-chip link" href="https://github.com/gharel/reflet"><img class="ic ic-32 ic-ink" src="assets/icons/github.svg" alt="" width="32" height="31">Lire le code sur GitHub</a></p>
       </div>
       <div class="faq span-6 start-7">
@@ -402,10 +439,40 @@
   </div>
 </footer>
 
+<dialog class="vue" aria-labelledby="vue-titre">
+  <div class="vue__tete"><p id="vue-titre"></p><button class="vue__fermer" type="button" aria-label="Fermer la capture"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <div class="vue__image" tabindex="0" role="group" aria-label="Capture agrandie, à faire défiler"></div>
+</dialog>
+
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script>
+  // Les captures agrandies : un bouton par écran, une seule boîte de dialogue (Échap, la croix ou le fond la ferment).
+  {
+    const vue = document.querySelector('.vue'), titre = vue.querySelector('p'), cadre = vue.querySelector('.vue__image');
+    for (const boite of document.querySelectorAll('.ecran, .mo-pc__visual, #courriels .panel')) {
+      const image = boite.querySelector('img'), bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'agrandir';
+      bouton.setAttribute('aria-label', `Agrandir la capture : ${image.alt}`);
+      bouton.innerHTML = '<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>';
+      bouton.addEventListener('click', () => {
+        const grande = new Image(2000, 1344);
+        grande.alt = image.alt;
+        grande.src = (image.currentSrc || image.src).replace(/\/(petit|moyen|mini)\//, '/');
+        titre.textContent = image.alt;
+        cadre.replaceChildren(grande);
+        vue.showModal();
+        // En étroit, la capture s'ouvre sur le contenu, après la barre latérale de l'appli.
+        cadre.scrollTo(cadre.clientWidth < 700 ? 205 : 0, 0);
+      });
+      boite.append(bouton);
+    }
+    vue.querySelector('.vue__fermer').addEventListener('click', () => vue.close());
+    vue.addEventListener('click', (e) => { if (e.target === vue) vue.close(); });
+  }
+
   // Le partage du téléphone quand il existe ; sinon le lien ouvre la messagerie.
   if (navigator.share) for (const a of document.querySelectorAll('[data-partager]')) a.addEventListener('click', (e) => {
     e.preventDefault();
