@@ -1,6 +1,7 @@
 // La page de présentation (site/), servie depuis le disque : aucun serveur, aucune requête au dehors.
 import { expect, test, type Page } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const SITE = fileURLToPath(new URL("../site/", import.meta.url));
@@ -59,4 +60,12 @@ test("une capture s'agrandit au clavier et se referme en rendant le focus", asyn
   await expect(vue).toBeHidden();
   await expect(bouton).toBeFocused();
   expect(erreurs).toEqual([]);
+});
+
+test("la politique de sécurité n'autorise que les scripts de la page", () => {
+  const page = readFileSync(SITE + "index.html", "utf8").replace(/\r\n/g, "\n");
+  const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(page)?.[1] ?? "";
+  const enLigne = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash("sha256").update(m[1]).digest("base64")}'`);
+  expect(/script-src ([^;]+)/.exec(csp)?.[1].split(" ").sort()).toEqual(["'self'", ...enLigne].sort());
+  for (const regle of ["default-src 'self'", "object-src 'none'", "base-uri 'self'"]) expect(csp).toContain(regle);
 });
