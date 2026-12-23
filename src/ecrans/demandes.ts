@@ -4,7 +4,7 @@ import { api } from "../api";
 import { aRelire, chargement, lienExterne } from "../composants";
 import { accorder, dateLongue, ilYa, joursDepuis, lienCourriel, pluriel, remplir } from "../format";
 import { I } from "../icones";
-import { relire, signalerChangement } from "../navigation";
+import { proteger, relire, signalerChangement } from "../navigation";
 import type { Contact, Trouvaille, TrouvaillesVue } from "../types";
 import { $, $$, annoncer, confirmer, erreur, esc, occupe } from "../ui";
 
@@ -133,7 +133,13 @@ export function afficher(main: HTMLElement, vue: TrouvaillesVue, param: string) 
       <div class="ligne-actions"><button class="ui-btn" type="submit">Enregistrer</button><button class="ui-btn ui-btn--ghost" type="button" id="annuler">Annuler</button></div></form>`;
     $("#t-adresse", z).focus();
     z.scrollIntoView({ block: "nearest" });
-    $("#annuler", z).addEventListener("click", () => (z.innerHTML = ""));
+    let modifie = false;
+    proteger(() => modifie, "Ce que vous avez saisi sur cette page sera perdu.");
+    $("#form-trouv", z).addEventListener("input", () => (modifie = true));
+    $("#annuler", z).addEventListener("click", () => {
+      proteger();
+      z.innerHTML = "";
+    });
     $("#form-trouv", z).addEventListener("submit", (ev) => {
       ev.preventDefault();
       const etat = $<HTMLSelectElement>("#t-etat", z).value;

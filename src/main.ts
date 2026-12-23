@@ -1,12 +1,13 @@
 // Démarrage de Reflet : styles, thème, navigation par ancre, écrans.
 import "@fontsource-variable/inter";
 import "./styles/socle-shadcn.css";
+import "./styles/notes.css";
 import "./styles/app.css";
 
 import { api } from "./api";
 import { pluriel } from "./format";
 import { I } from "./icones";
-import { aller, aProteger, enregistrerRouteur, proteger } from "./navigation";
+import { aller, aProteger, ceQuiSeraitPerdu, enregistrerRouteur, proteger } from "./navigation";
 import { initTheme } from "./theme";
 import { surveiller } from "./typographie";
 import { $, $$, annoncer, confirmer, erreur, esc } from "./ui";
@@ -131,7 +132,7 @@ async function changerEcran(ev: HashChangeEvent) {
   if (voulu === ici) return;
   history.replaceState(null, "", ici || "#accueil");
   if (document.querySelector("dialog[open]")) return;
-  if (!(await confirmer("Quitter sans enregistrer ?", "Les changements faits dans votre profil seront perdus.", "Quitter", true))) return;
+  if (!(await confirmer("Quitter sans enregistrer ?", ceQuiSeraitPerdu(), "Quitter", true))) return;
   proteger();
   aller(voulu.slice(1) || "accueil");
 }

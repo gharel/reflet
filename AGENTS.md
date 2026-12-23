@@ -6,7 +6,7 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-Version 2.6.3 publiée le 23 décembre 2026 (2.6.2 le même jour ; 1.0.0 et 2.0.0 le 16 décembre) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 à 021 codées (012 à 014 en 2.3.0, 018 en 2.4.0, 015 à 017 en 2.5.0, 019 en 2.6.0, 020 en 2.6.1, 021 en 2.6.2), ADR 0001 à 0009 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : fiches d’hygiène (75 sur 77 vérifiées sur leur source ; une date exige un lien, spec 021), cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
+Version 2.7.0 publiée le 24 décembre 2026 (2.6.2 et 2.6.3 le 23 ; 1.0.0 et 2.0.0 le 16 décembre) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 à 022 codées (012 à 014 en 2.3.0, 018 en 2.4.0, 015 à 017 en 2.5.0, 019 en 2.6.0, 020 en 2.6.1, 021 en 2.6.2, 022 en 2.7.0), ADR 0001 à 0009 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : fiches d’hygiène (75 sur 77 vérifiées sur leur source ; une date exige un lien, spec 021), cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
 
 Services gratuits et sans clé (ADR 0006) : XposedOrNot et LeakCheck (fuites), Firecrawl (recherche), Pwned Passwords. Ne pas réintroduire un service payant ou à carte bancaire.
 
@@ -23,7 +23,7 @@ src/                  Interface Vite + TypeScript sans framework ; src/styles/so
 tests-ui/             Playwright (muet) et axe-core ; site.spec.ts : la page de présentation
 catalogue/hygiene/    Fiches du parcours d’hygiène (TOML)
 docs/                 PLAN.md, specs/, adr/, identite/
-scripts/              planche-icones.mjs
+scripts/              planche-icones.mjs, captures-site.mjs (captures de la page, dont site/img/tel pour le téléphone)
 ```
 
 ## Règles
@@ -33,6 +33,7 @@ scripts/              planche-icones.mjs
 - **Secrets** : clés d’API dans le Gestionnaire d’identification de Windows ; mots de passe jamais enregistrés ni journalisés.
 - **Design** : `perso/design.md` (socle shadcn, Inter, une marque, sombre et clair, pastilles à rayon de 12 ou 16 px, jamais 999px).
 - **Textes** : français, vouvoiement, casse de phrase, typographie française, pas d’emoji, pas de tiret cadratin ; règles de copie du skill taste. Tout contenu nouveau (fiches d’hygiène, modèles de courrier) est marqué « à relire ».
+- **Version** : à chaque version publiée, ajouter son entrée en tête de `src/notes-version.ts` (notes montrées dans les Réglages, écrites pour l’utilisateur) et dans `CHANGELOG.md` ; `src/notes.ts` et `src/styles/notes.css` sont des copies exactes de `perso/socle`.
 - **Specs** : une fonctionnalité nouvelle = un fichier dans `docs/specs/`, validé avant le code ; statut en tête, mis à jour quand elle est codée.
 - **Tests muets** : Playwright Chromium avec `--mute-audio` ; aucune requête réelle aux sources dans les tests (réponses enregistrées).
 - **Vérifier** avant de dire « fini » : tests du cœur, Playwright et axe-core (960 et 1440 px, clair et sombre), journal des requêtes relu.

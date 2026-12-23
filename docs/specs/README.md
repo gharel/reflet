@@ -25,5 +25,6 @@ Une fonctionnalité = un fichier, validé par l’utilisateur avant le code. Sta
 | 019 | Passe UX, textes et page web | 6 | codée (2.6.0) |
 | 020 | Recherches en deux passes | 6 | codée (2.6.1) |
 | 021 | Fiches vérifiées et page de présentation | 6 | codée (2.6.2) |
+| 022 | Notes de version et retours d’usage | 6 | codée (2.7.0) |
 
 Gabarit : Statut · Objectif · Écrans · Règles · Données · Critères d’acceptation · Hors champ.

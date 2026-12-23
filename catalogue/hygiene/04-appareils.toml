@@ -8,10 +8,10 @@ id = "windows-mises-a-jour"
 titre = "Garder Windows à jour"
 services = ["microsoft"]
 risque = "Une faille connue et non corrigée permet à un programme malveillant de s’installer sans que vous ayez rien cliqué."
-geste = "Ouvrez Windows Update, installez les mises à jour en attente et laissez les mises à jour automatiques activées. Microsoft ne fournit plus de mises à jour de sécurité gratuites pour Windows 10 depuis le 14 octobre 2025."
+geste = "Ouvrez Windows Update, installez les mises à jour en attente et laissez les mises à jour automatiques activées. Sous Windows 10, inscrivez aussi le PC aux mises à jour de sécurité étendues, jusqu’au 12 octobre 2027, avec un compte Microsoft (Paramètres > Mise à jour et sécurité > Windows Update). Dans l’Espace économique européen, dont la métropole : sans frais tant que vous restez connecté au PC avec ce compte. Ailleurs, dont la Nouvelle-Calédonie : sans frais si les paramètres du PC sont sauvegardés, ou contre 1 000 points Microsoft Rewards, ou pour 30 dollars américains plus taxes. Windows affiche vos choix à l’inscription (pages de Microsoft lues le 24 décembre 2026)."
 chemin = "Démarrer > Paramètres > Windows Update"
 lien = "https://support.microsoft.com/fr-fr/windows/deployment/updates-lifecycle/install-windows-updates"
-verifie = "2026-12-23"
+verifie = "2026-12-24"
 
 [[fiche]]
 id = "android-mises-a-jour"

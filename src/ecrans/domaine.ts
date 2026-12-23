@@ -9,6 +9,7 @@ import { rapportDomaine, type PartiesDomaine } from "../rapport";
 import type { Certificats, Constat, Dns, Enregistrement, Site, Variante } from "../types";
 import { $, erreur, esc, occupe } from "../ui";
 import { enregistrerRapport } from "./rapports";
+import { retourRecherche } from "./recherche";
 
 const PARTIES = [
   { id: "site", titre: "Site", attente: "Lecture du site et de ses mentions légales…" },
@@ -97,7 +98,7 @@ export async function afficher(main: HTMLElement, param = "") {
   const domaine = decodeURIComponent(param).toLowerCase();
   const lues: PartiesDomaine = { domaine };
   main.innerHTML = `<section class="ecran">
-    <p><a class="lien" href="#recherche">${I.retour}Rechercher</a></p>
+    <p><a class="lien" href="${esc(retourRecherche())}">${I.retour}Rechercher</a></p>
     ${teteEcran(domaine, "Qui l’a enregistré et quand, où il est hébergé, ce que dit le site.", `
       <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="relire">${I.relire}Relire les sources</button>
       <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" id="rapport">${I.rapport}Enregistrer un rapport</button>

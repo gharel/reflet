@@ -8,6 +8,7 @@ import { rapportEntreprise } from "../rapport";
 import type { FicheEntreprise } from "../types";
 import { $, annoncer, erreur, esc, occupe } from "../ui";
 import { enregistrerRapport } from "./rapports";
+import { retourRecherche } from "./recherche";
 
 export function rendreFiche(f: FicheEntreprise): string {
   const nc = f.pays === "nc";
@@ -66,7 +67,7 @@ export async function afficher(main: HTMLElement, param = "") {
       const f = await api.entrepriseFiche(saisie, forcer);
       signalerChangement();
       main.innerHTML = `<section class="ecran">
-        <p><a class="lien" href="#recherche">${I.retour}Rechercher</a></p>
+        <p><a class="lien" href="${esc(retourRecherche())}">${I.retour}Rechercher</a></p>
         ${teteEcran(
           f.denomination || `Numéro ${numeroLisible(f.numero)}`,
           `${f.pays === "nc" ? "RIDET" : "SIREN"} ${numeroLisible(f.numero)}${f.lieu ? ` · ${f.lieu}` : ""}`,

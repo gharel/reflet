@@ -9,7 +9,7 @@ import { relire } from "../navigation";
 import type { Compte, Demarche, ExpositionVue, Inscription, LigneDonnee, PageTrouvee, Recherche, Trouvaille, VeilleVue } from "../types";
 import { $$, annoncer, erreur, esc } from "../ui";
 import { carteVerification } from "../verification";
-import { brancherCarte, carte } from "./carte";
+import { brancherCarte, carte, erronee, verbeDemande } from "./carte";
 import * as demandes from "./demandes";
 import * as photos from "./photos";
 
@@ -40,7 +40,6 @@ const sensible = (p: PageTrouvee) => p.autre_numero || p.autre_courriel || p.mon
 /** Les pages gardées avant la 2.3.3 ne disent pas encore qu'elles sont des PDF. */
 const estPdf = (p: PageTrouvee) => p.pdf || /[./]pdf([?#]|$)/i.test(p.adresse);
 const sansBarre = (a: string) => a.replace(/#.*$/, "").replace(/\/$/, "");
-const erronee = (p: PageTrouvee) => p.montre.includes("Numéro erroné");
 
 /** La trouvaille à enregistrer quand l'utilisateur demande le retrait d'une page. */
 function enTrouvaille(p: PageTrouvee): Trouvaille {
@@ -96,7 +95,7 @@ function bloc(dom: string, l: PageTrouvee[], dem: Map<string, Trouvaille>, rang:
   const graves = l.filter(sensible);
   const reste = (graves.length ? graves : l).filter((p) => !dem.has(sansBarre(p.adresse)));
   const faite = l.some((p) => dem.has(sansBarre(p.adresse)));
-  const verbe = reste.some(erronee) ? "Demander la correction" : "Demander le retrait";
+  const verbe = verbeDemande(reste);
   const n = l.filter((p) => p.nouvelle).length;
   return `<li><details class="ui-card domaine" data-site="${esc(dom)}" ${(ouverts.get(dom) ?? (graves.length > 0 && rang < OUVERTS)) ? "open" : ""}>
     <summary><h3 class="domaine__nom">${esc(dom)}</h3><span class="petit muet">${esc(pluriel(l.length, "page", "pages"))}</span>${n ? `<span class="ui-badge">${n > 1 ? `${n} nouvelles` : "Nouveau"}</span>` : ""}<span class="domaine__montre">${badges(l)}</span></summary>

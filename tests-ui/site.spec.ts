@@ -62,6 +62,45 @@ test("une capture s'agrandit au clavier et se referme en rendant le focus", asyn
   expect(erreurs).toEqual([]);
 });
 
+for (const [largeur, hauteur] of [[1366, 768], [1280, 720], [1440, 900]] as const)
+  test(`pied de page ${largeur} × ${hauteur} : le grand mot reste au-dessus des liens`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    const erreurs = await ouvrir(page);
+    const mot = (await page.locator(".close__word").boundingBox())!;
+    const liens = (await page.locator(".closing__links").boundingBox())!;
+    expect(mot.y + mot.height).toBeLessThanOrEqual(liens.y);
+    expect(erreurs).toEqual([]);
+  });
+
+test("tablette : les deux captures sombres s'empilent et se montrent entières", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const erreurs = await ouvrir(page);
+  const images = page.locator("#courriels .panel img");
+  await images.last().scrollIntoViewIfNeeded();
+  await expect.poll(() => images.evaluateAll((l: HTMLImageElement[]) => l.every((i) => i.naturalWidth > 0))).toBe(true);
+  for (const e of await images.evaluateAll((l: HTMLImageElement[]) => l.map((i) => i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight))) expect(Math.abs(e)).toBeLessThan(0.02);
+  const [a, b] = await page.locator("#courriels .card").evaluateAll((l) => l.map((c) => c.getBoundingClientRect().top));
+  expect(b).toBeGreaterThan(a);
+  expect(erreurs).toEqual([]);
+});
+
+test("téléphone : des captures faites pour lui, sans la barre latérale de l'appli", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const erreurs = await ouvrir(page);
+  for (const [section, nom] of [["moi", "exposees"], ["carte", "carte"], ["hygiene", "hygiene"], ["courriels", "courriel"]]) {
+    const image = page.locator(`#${section} img`).first();
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.currentSrc)).toContain(`img/tel/${nom}-`);
+  }
+  await page.locator("#moi .agrandir").click();
+  const grande = page.getByRole("dialog").locator("img");
+  await expect(grande).toHaveJSProperty("naturalWidth", 960);
+  expect(await grande.evaluate((i) => i.clientWidth <= i.parentElement!.clientWidth)).toBe(true);
+  // Chaque capture du téléphone nommée dans la page existe.
+  for (const nom of readFileSync(SITE + "index.html", "utf8").match(/img\/tel\/[a-z-]+\.webp/g)!) expect(existsSync(SITE + nom), nom).toBe(true);
+  expect(erreurs).toEqual([]);
+});
+
 test("la politique de sécurité n'autorise que les scripts de la page", () => {
   const page = readFileSync(SITE + "index.html", "utf8").replace(/\r\n/g, "\n");
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(page)?.[1] ?? "";

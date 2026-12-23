@@ -19,7 +19,7 @@ const ETAPES = [
   {
     titre: "Ce qui part sur le réseau",
     corps: `<p><strong>Ce qui part de vous :</strong></p>
-      <ul class="liste"><li>votre nom, vos numéros, vos adresses de courriel et vos pseudos, vers le moteur de recherche Firecrawl, aux États-Unis ;</li>
+      <ul class="liste"><li>votre nom, votre commune, vos numéros, vos adresses de courriel et vos pseudos, vers le moteur de recherche Firecrawl, aux États-Unis ;</li>
       <li>votre nom, vers les registres d’entreprises publics et le Journal officiel de la Nouvelle-Calédonie ;</li>
       <li>vos adresses de courriel ou leur empreinte, vers les services de fuites connues ;</li>
       <li>vos pseudos, vers les sites où un compte peut exister.</li></ul>

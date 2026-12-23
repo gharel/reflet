@@ -85,7 +85,7 @@ test("la recherche reconnaît un RIDET, un domaine, un nom", async ({ page }) =>
   await page.goto("/#recherche");
   await page.getByLabel("Nom, numéro, site ou domaine").fill("boulangerie");
   await page.getByRole("button", { name: "Rechercher" }).click();
-  await expect(page.getByRole("link", { name: "Boulangerie du Lagon" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Boulangerie du Lagon", exact: true })).toBeVisible();
 });
 
 test("fiche domaine : une source en panne n’empêche pas les autres", async ({ page }) => {
@@ -486,4 +486,73 @@ test("bilan : pages, registres, comptes et liens y figurent, adresses de courrie
   for (const t of ["Pages trouvées", "Registres officiels", "Comptes à vos pseudos", "Ce qui relie vos données", "Demandes de retrait"]) expect(html).toContain(t);
   expect(html).not.toContain("marie@exemple.nc");
   expect(html).not.toContain("undefined");
+});
+
+test("fiche : « Rechercher » rouvre la dernière recherche et sa liste", async ({ page }) => {
+  await page.goto("/#recherche");
+  await page.getByLabel("Nom, numéro, site ou domaine").fill("boulangerie");
+  await page.getByRole("main").getByRole("button", { name: "Rechercher" }).click();
+  await page.getByRole("link", { name: "Boulangerie du Lagon" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Boulangerie du Lagon" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Rechercher" }).click();
+  await expect(page).toHaveURL(/#recherche\/boulangerie$/);
+  await expect(page.getByLabel("Nom, numéro, site ou domaine")).toHaveValue("boulangerie");
+  await expect(page.getByRole("link", { name: "Boulangerie du Lagon", exact: true })).toBeVisible();
+  // Depuis une fiche domaine aussi ; un numéro tapé n'est pas une liste, on revient à la dernière.
+  await page.getByLabel("Nom, numéro, site ou domaine").fill("exemple.nc");
+  await page.getByRole("main").getByRole("button", { name: "Rechercher" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Rechercher" }).click();
+  await expect(page.getByRole("link", { name: "Boulangerie du Lagon", exact: true })).toBeVisible();
+});
+
+test("« Noter une page » : une saisie non enregistrée ne se perd pas sans accord", async ({ page }) => {
+  await page.goto("/#exposees/demandes");
+  await page.getByRole("button", { name: "Noter une page" }).click();
+  await page.getByLabel("Adresse de la page").fill("https://reseau-fictif.example/page");
+  await page.locator('[data-onglet="trouve"]').click();
+  const d = page.getByRole("dialog");
+  await expect(d).toContainText("Quitter sans enregistrer");
+  await expect(d).toContainText("Ce que vous avez saisi sur cette page sera perdu");
+  await d.getByRole("button", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(/#exposees\/demandes$/);
+  await expect(page.getByLabel("Adresse de la page")).toHaveValue("https://reseau-fictif.example/page");
+  // « Annuler » du formulaire abandonne la saisie : plus de question ensuite.
+  await page.locator("#form-trouv").getByRole("button", { name: "Annuler" }).click();
+  await page.locator('[data-onglet="trouve"]').click();
+  await expect(page).toHaveURL(/#exposees$/);
+  await expect(d).toHaveCount(0);
+});
+
+test("carte : un numéro erroné se fait corriger", async ({ page }) => {
+  await page.goto("/#exposees/carte");
+  const club = page.locator(".carte__couper li", { hasText: "numéro erroné" });
+  await expect(club.getByRole("button", { name: /^Demander la correction/ })).toBeVisible();
+});
+
+test("ce qui part : la commune est annoncée partout", async ({ page }) => {
+  await page.goto("/?premier=1");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await expect(page.locator("main li").first()).toContainText("votre commune");
+  await page.goto("/#exposees");
+  await page.getByText("Ce qui part, et vers qui").click();
+  await expect(page.locator("main details").first()).toContainText("votre commune");
+  await page.goto("/#reglages");
+  await expect(page.locator("#t-hebdo").locator("..")).toContainText("votre commune");
+});
+
+test("réglages : les notes de version s’ouvrent, la dernière en tête, puis se ferment", async ({ page }) => {
+  const erreurs = erreursConsole(page);
+  await page.goto("/#reglages");
+  const bouton = page.getByRole("button", { name: "Notes de version" });
+  await bouton.click();
+  const d = page.getByRole("dialog", { name: "Notes de version" });
+  await expect(d).toBeVisible();
+  await expect(d.locator(".notes-derniere h3")).toHaveText("Version 2.7.0");
+  await expect(d.locator("details").first().locator("summary")).toContainText("Version 2.6.3");
+  expect(await axe(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+  await expect(bouton).toBeFocused();
+  expect(erreurs).toEqual([]);
 });

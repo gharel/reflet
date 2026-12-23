@@ -63,14 +63,23 @@ function liste(c: Carte): string {
     .join("")}</tbody></table>`;
 }
 
+/** La page publie un numéro erroné à côté de votre nom : elle se corrige. */
+export const erronee = (p: PageTrouvee) => p.montre.includes("Numéro erroné");
+
+/** Ce qu'on demande pour ces pages, le même mot dans « Trouvé » et sur la carte. */
+export const verbeDemande = (l: PageTrouvee[]) => (l.some(erronee) ? "Demander la correction" : "Demander le retrait");
+
 export function carte(c: Carte, cherche: boolean): string {
   if (!c.sources.length)
     return `<section class="ui-card" aria-labelledby="t-carte"><h2 id="t-carte">Carte de vos données</h2><p class="rappel">${I.information}<span>${
       cherche ? "Aucune page trouvée ne montre une donnée de votre profil : il n’y a rien à relier." : `La carte se dessine à partir de ce que Reflet trouve. Lancez « Tout vérifier » dans <a class="lien" href="#exposees">Trouvé</a>.`
     }</span></p></section>`;
   const enPlus = c.sources.length - 24;
-  const aCouper = (p: PageTrouvee) => `<li class="page"><div class="page__tete">${lienExterne(p.adresse, p.titre || p.hote)}<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-demander="${esc(p.adresse)}" aria-label="Demander le retrait, ${esc(p.titre || p.hote)}">${I.courriel}Demander le retrait</button></div>
+  const aCouper = (p: PageTrouvee) => {
+    const verbe = verbeDemande([p]);
+    return `<li class="page"><div class="page__tete">${lienExterne(p.adresse, p.titre || p.hote)}<button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-demander="${esc(p.adresse)}" aria-label="${verbe}, ${esc(p.titre || p.hote)}">${I.courriel}${verbe}</button></div>
       <p class="petit muet">${esc(p.hote.replace(/^www\./, ""))} montre ensemble : ${esc(p.montre.join(", ").toLowerCase())}.</p></li>`;
+  };
   return `${
     c.couper.length
       ? `<section class="ui-card" aria-labelledby="t-couper"><h2 id="t-couper">À couper en premier</h2>

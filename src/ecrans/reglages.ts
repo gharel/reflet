@@ -4,6 +4,8 @@ import { brancherSommaire, lienExterne, sommaire, teteEcran } from "../composant
 import { octets } from "../format";
 import { I } from "../icones";
 import { signalerChangement } from "../navigation";
+import { ouvrirNotes } from "../notes";
+import { NOTES } from "../notes-version";
 import { $, $$, annoncer, confirmer, erreur, esc, occupe } from "../ui";
 
 export async function afficher(main: HTMLElement) {
@@ -13,7 +15,7 @@ export async function afficher(main: HTMLElement) {
     ${sommaire("Parties des réglages", [["t-hebdo", "Vérification automatique"], ["t-nav", "Navigateur"], ["t-firecrawl", "Clé Firecrawl"], ["t-donnees", "Vos données"], ["t-version", "Version"], ["t-effacer", "Tout effacer"]])}
     <section class="ui-card" aria-labelledby="t-hebdo"><h2 id="t-hebdo">Vérification automatique</h2>
       <label class="case"><input type="checkbox" id="hebdo" ${r.veille_hebdo ? "checked" : ""}>Tout vérifier chaque semaine, même Reflet fermé</label>
-      <p class="petit muet">Le lundi à midi, ou dès que l’ordinateur s’allume. Windows vous prévient seulement s’il y a du nouveau. Votre nom, vos numéros, vos adresses de courriel et vos pseudos partent alors chaque semaine vers les mêmes services que « Tout vérifier ». C’est une tâche planifiée de votre compte, sans droits particuliers ; décocher la retire.</p></section>
+      <p class="petit muet">Le lundi à midi, ou dès que l’ordinateur s’allume. Windows vous prévient seulement s’il y a du nouveau. Votre nom, votre commune, vos numéros, vos adresses de courriel et vos pseudos partent alors chaque semaine vers les mêmes services que « Tout vérifier ». C’est une tâche planifiée de votre compte, sans droits particuliers ; décocher la retire.</p></section>
     <section class="ui-card" aria-labelledby="t-nav"><h2 id="t-nav">Recherches dans mon navigateur</h2>
       <p class="petit">Une petite extension fait les recherches de Reflet dans votre navigateur, une toutes les 20 à 40 secondes par moteur. Reflet lit ensuite les pages et les PDF trouvés.</p>
       <div class="ui-alert" role="note">${I.aSurveiller}<div><p class="ui-alert__title">À savoir avant d’activer</p><p class="ui-alert__description">Google et d’autres moteurs interdisent les recherches automatiques dans leurs conditions. Ils peuvent demander un contrôle ou limiter votre connexion pour un temps. L’extension s’arrête alors et vous prévient ; elle ne contourne rien.</p></div></div>
@@ -79,6 +81,7 @@ export async function afficher(main: HTMLElement) {
     <section class="ui-card" aria-labelledby="t-version"><h2 id="t-version">Version de Reflet</h2>
       <p class="petit">Vous utilisez Reflet ${esc(__VERSION__)}. Reflet ne cherche jamais de mise à jour tout seul : ce bouton interroge GitHub, sans envoyer de données de votre profil.</p>
       <div class="ligne-actions"><button type="button" class="ui-btn ui-btn--outline" id="version-chercher">${I.relire}Chercher une nouvelle version</button>
+        <button type="button" class="ui-btn ui-btn--outline" id="notes">Notes de version</button>
         <button type="button" class="ui-btn ui-btn--ghost" data-lien="https://github.com/gharel/reflet/releases">Voir les versions</button></div>
       <p class="petit" id="version-etat" role="status"></p></section>
     <section class="ui-card" aria-labelledby="t-hotes"><h2 id="t-hotes">Sources autorisées</h2>
@@ -90,6 +93,7 @@ export async function afficher(main: HTMLElement) {
   </section>`;
 
   brancherSommaire(main.querySelector<HTMLElement>(".ecran")!);
+  $("#notes", main).addEventListener("click", () => ouvrirNotes("Reflet", NOTES));
   $("#version-chercher", main).addEventListener("click", (ev) =>
     occupe(ev.currentTarget as HTMLButtonElement, "Recherche…", async () => {
       const etat = $("#version-etat", main);

@@ -4,7 +4,7 @@ import { chargement, teteEcran } from "../composants";
 import { ilYa, numeroLisible } from "../format";
 import { I } from "../icones";
 import { aller } from "../navigation";
-import type { Requete } from "../types";
+import type { Requete, ResultatRecherche } from "../types";
 import { $, annoncer, confirmer, erreur, esc } from "../ui";
 
 /** Écran où mène une saisie reconnue ; `null` pour une recherche par nom. */
@@ -24,6 +24,12 @@ export function destination(r: Requete): string | null {
       return null;
   }
 }
+
+/** Dernière recherche par nom et sa liste, pour y revenir depuis une fiche. */
+let derniere: { saisie: string; res: ResultatRecherche } | null = null;
+
+/** Adresse du lien de retour des fiches. */
+export const retourRecherche = () => (derniere ? `#recherche/${encodeURIComponent(derniere.saisie)}` : "#recherche");
 
 /** Ce que la saisie a été reconnue, en clair. */
 export function libelle(r: Requete): string {
@@ -72,7 +78,7 @@ export async function afficher(main: HTMLElement, param = "") {
       }
     </section></section>`;
 
-  const lancer = async (saisie: string) => {
+  const lancer = async (saisie: string, relire = false) => {
     const zone = $("#resultats", main);
     const r = await api.reconnaitre(saisie);
     const d = destination(r);
@@ -81,9 +87,12 @@ export async function afficher(main: HTMLElement, param = "") {
       aller(d);
       return;
     }
-    zone.innerHTML = chargement("Recherche dans le RIDET et le répertoire national…");
+    const gardee = !relire && derniere?.saisie === saisie ? derniere.res : null;
+    if (!gardee) zone.innerHTML = chargement("Recherche dans le RIDET et le répertoire national…");
     try {
-      const res = await api.entrepriseChercher(saisie);
+      const res = gardee ?? (await api.entrepriseChercher(saisie));
+      // Une liste incomplète (source en panne) se redemande au retour.
+      derniere = res.erreurs.length ? null : { saisie, res };
       zone.innerHTML = `<section class="section" aria-labelledby="t-res"><h2 id="t-res">${res.candidats.length ? `${res.candidats.length} résultat${res.candidats.length > 1 ? "s" : ""}` : "Aucun résultat"}</h2>
         ${res.erreurs.map((e) => `<p class="petit" role="alert">${esc(e)}</p>`).join("")}
         ${
@@ -131,11 +140,12 @@ export async function afficher(main: HTMLElement, param = "") {
     const v = $<HTMLInputElement>("#saisie", main).value.trim();
     if (v.length < 3) return annoncer("Tapez au moins 3 caractères", "erreur");
     history.replaceState(null, "", `#recherche/${encodeURIComponent(v)}`);
-    void lancer(v);
+    void lancer(v, true);
   });
   main.querySelector("#effacer-hist")?.addEventListener("click", async () => {
     if (await confirmer("Effacer l’historique ?", "Les fiches gardées en mémoire s’effacent aussi.", "Effacer", true)) {
       await api.historiqueEffacer();
+      derniere = null;
       await afficher(main);
     }
   });

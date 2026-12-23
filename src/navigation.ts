@@ -3,13 +3,16 @@ let routeur: () => Promise<void> = async () => {};
 
 /** Vrai quand l'écran en cours tient une saisie non enregistrée. */
 let saisieEnAttente: () => boolean = () => false;
+let perte = "";
 
-/** L'écran déclare sa saisie ; le routeur l'oublie à chaque changement d'écran. */
-export function proteger(f: () => boolean = () => false) {
+/** L'écran déclare sa saisie et ce qui serait perdu ; le routeur l'oublie à chaque changement d'écran. */
+export function proteger(f: () => boolean = () => false, perdu = "") {
   saisieEnAttente = f;
+  perte = perdu;
 }
 
 export const aProteger = () => saisieEnAttente();
+export const ceQuiSeraitPerdu = () => perte;
 
 export function enregistrerRouteur(f: () => Promise<void>) {
   routeur = f;

@@ -73,4 +73,4 @@ Le produit est décrit dans [`docs/PLAN.md`](docs/PLAN.md), les fonctionnalités
 
 ## À relire
 
-Les fiches d’hygiène, les modèles de courrier et les recours sont du contenu nouveau, marqué « à relire » dans l’appli : 49 des 77 chemins dans les menus restent à vérifier, et le cadre juridique en Nouvelle-Calédonie est à confirmer sur Légifrance.
+Les fiches d’hygiène, les modèles de courrier et les recours sont du contenu nouveau, marqué « à relire » dans l’appli : 2 des 77 fiches restent à vérifier sur leur source, et le cadre juridique en Nouvelle-Calédonie est à confirmer sur Légifrance.

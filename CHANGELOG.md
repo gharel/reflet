@@ -2,6 +2,16 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.7.0 (24 décembre 2026)
+
+- **Notes de version** : un bouton dans les Réglages montre les nouveautés, version par version.
+- **Retour d’une fiche** : « Rechercher », en haut d’une fiche d’entreprise ou de domaine, rouvre la dernière recherche et sa liste de résultats.
+- **Noter une page** : Reflet demande avant de quitter un formulaire non enregistré.
+- **Carte** : pour un numéro erroné, le bouton dit « Demander la correction », comme dans « Trouvé ».
+- **Commune** : « Ce qui part, et vers qui » l’annonce désormais ; elle est envoyée avec votre nom au moteur de recherche.
+- **Windows 10** : la fiche « Garder Windows à jour » dit comment recevoir les mises à jour de sécurité étendues jusqu’au 12 octobre 2027, en Europe et ailleurs.
+- **Page de présentation** : le grand « Reflet » du bas ne recouvre plus les liens ; captures entières sur tablette ; images faites pour le téléphone.
+
 ## 2.6.3 (23 décembre 2026)
 
 - **Sécurité** : le composant qui interroge les serveurs de noms (DNS) passe à une version corrigée. Rien ne change à l’écran.

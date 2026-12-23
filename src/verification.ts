@@ -100,7 +100,7 @@ export function carteVerification(derniere: Resume | null, questions: number, mo
     ${
       pret && !enCours
         ? `<details class="replie"><summary>Ce qui part, et vers qui</summary><ul class="liste petit">
-        <li>Firecrawl, moteur de recherche aux États-Unis : votre nom, vos numéros, vos adresses de courriel et vos pseudos, en ${questions} recherche${questions > 1 ? "s" : ""}, du général au précis, puis 8 au plus sur les sites où vous apparaissez. Il ne dit pas combien de temps il les garde.</li>
+        <li>Firecrawl, moteur de recherche aux États-Unis : votre nom, votre commune, vos numéros, vos adresses de courriel et vos pseudos, en ${questions} recherche${questions > 1 ? "s" : ""}, du général au précis, puis 8 au plus sur les sites où vous apparaissez. Il ne dit pas combien de temps il les garde.</li>
         ${moteurs.length ? `<li>${esc(moteurs.join(", "))}, par l’extension de votre navigateur : les mêmes recherches, une toutes les 20 à 40 secondes. Comptez 10 à 20 minutes. Vos comptes ouverts dans ce navigateur y sont visibles des moteurs.</li>` : ""}
         <li>Leginova, le Journal officiel de la Nouvelle-Calédonie : votre nom, si votre profil est en Nouvelle-Calédonie.</li>
         <li>XposedOrNot : vos adresses de courriel. LeakCheck et Gravatar : leur empreinte seulement.</li>
