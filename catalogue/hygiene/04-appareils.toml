@@ -10,8 +10,8 @@ services = ["microsoft"]
 risque = "Une faille connue et non corrigée permet à un programme malveillant de s’installer sans que vous ayez rien cliqué."
 geste = "Ouvrez Windows Update, installez les mises à jour en attente et laissez les mises à jour automatiques activées. Microsoft ne fournit plus de mises à jour de sécurité gratuites pour Windows 10 depuis le 14 octobre 2025."
 chemin = "Démarrer > Paramètres > Windows Update"
-lien = ""
-verifie = "2026-12-15"
+lien = "https://support.microsoft.com/fr-fr/windows/deployment/updates-lifecycle/install-windows-updates"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "android-mises-a-jour"
@@ -40,8 +40,8 @@ services = []
 risque = "Un navigateur ou une application non mis à jour peut être attaqué par une page web ou un fichier piégé."
 geste = "Activez les mises à jour automatiques dans la boutique d’applications et relancez votre navigateur quand il le demande. Supprimez les applications que vous n’utilisez plus."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/mises-a-jour"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "verrouillage-telephone"
@@ -49,29 +49,29 @@ titre = "Verrouiller son téléphone par un code ou une biométrie"
 services = []
 risque = "Un téléphone perdu ou volé sans verrouillage donne accès à vos messages, vos photos et vos comptes connectés."
 geste = "Choisissez un code d’au moins six chiffres, ou un mot de passe, et ajoutez l’empreinte ou le visage. Réglez le verrouillage automatique sur une durée courte."
-chemin = "Android : Paramètres > Sécurité et confidentialité > Verrouillage de l’écran. iPhone : Réglages > Face ID et code"
-lien = ""
-verifie = ""
+chemin = "Android : Paramètres > Sécurité > Verrouillage de l’écran. iPhone : Réglages > Face ID et code"
+lien = "https://support.google.com/android/answer/9079129?hl=fr"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "verrouillage-ordinateur"
 titre = "Verrouiller l’ordinateur dès que vous le quittez"
 services = ["microsoft"]
 risque = "Un ordinateur laissé ouvert donne accès à tous vos comptes déjà connectés à la personne qui passe."
-geste = "Verrouillez la session avec les touches Windows et L en quittant votre poste, et exigez un mot de passe ou un code PIN au réveil."
+geste = "Verrouillez la session avec les touches Windows et L en quittant votre poste, et protégez son ouverture par un code PIN, une empreinte, votre visage ou un mot de passe."
 chemin = "Paramètres > Comptes > Options de connexion"
-lien = ""
-verifie = ""
+lien = "https://support.microsoft.com/fr-fr/accounts-billing/security/sign-in-options-in-windows"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "android-localiser-appareil"
 titre = "Pouvoir localiser et verrouiller son téléphone Android"
 services = ["google"]
 risque = "Sans localisation, un téléphone perdu ou volé reste ouvert à qui le trouve, avec vos données dessus."
-geste = "Vérifiez que « Localiser mon appareil » est activé, qu’un verrouillage d’écran est défini et que le téléphone est lié à votre compte Google."
-chemin = "Paramètres > Google > Tous les services > Localiser mon appareil"
+geste = "Vérifiez que « Localiser » est activé, qu’un verrouillage d’écran est défini et que le téléphone est lié à votre compte Google."
+chemin = "Paramètres > Sécurité > Localiser, ou Paramètres > Google > Tous les services > Localiser"
 lien = "https://support.google.com/android/answer/3265955?hl=fr"
-verifie = ""
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "apple-localiser-appareil"
@@ -80,8 +80,8 @@ services = ["apple"]
 risque = "Sans localisation, un iPhone perdu ou volé peut être revendu ou vidé de ses données."
 geste = "Vérifiez que « Localiser mon iPhone » est activé. Il permet de le localiser, de le verrouiller à distance et d’en bloquer la réinitialisation."
 chemin = "Réglages > [votre nom] > Localiser > Localiser mon iPhone"
-lien = ""
-verifie = ""
+lien = "https://support.apple.com/fr-fr/102648"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "windows-chiffrement"
@@ -108,10 +108,10 @@ id = "ios-localisation-applications"
 titre = "Limiter l’accès des applications à votre position sur iPhone"
 services = ["apple"]
 risque = "Une application qui connaît votre position en permanence en déduit votre domicile, votre travail et vos habitudes."
-geste = "Pour chaque application, choisissez « Jamais » ou « Lorsque l’app est active » et désactivez la position précise quand elle n’est pas utile."
+geste = "Pour chaque application, choisissez « Jamais » ou « Lorsque l’app est active » et désactivez « Position exacte » quand elle n’est pas utile."
 chemin = "Réglages > Confidentialité et sécurité > Service de localisation"
-lien = ""
-verifie = ""
+lien = "https://support.apple.com/fr-fr/102647"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "sauvegarde-telephone"
@@ -119,9 +119,9 @@ titre = "Sauvegarder son téléphone"
 services = ["google", "apple"]
 risque = "Un téléphone perdu, volé ou en panne emporte vos photos, vos contacts et vos messages s’ils ne sont pas copiés ailleurs."
 geste = "Activez la sauvegarde de votre compte (Google ou iCloud) et vérifiez la date de la dernière sauvegarde. Protégez ce compte par la double authentification."
-chemin = "Android : Paramètres > Google > Sauvegarde. iPhone : Réglages > [votre nom] > iCloud > Sauvegarde iCloud"
-lien = ""
-verifie = ""
+chemin = "Android : Paramètres > Google > Tous les services > Sauvegarde. iPhone : Réglages > [votre nom] > iCloud > Sauvegarde iCloud"
+lien = "https://support.google.com/android/answer/2819582?hl=fr"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "sauvegarde-ordinateur"
@@ -130,8 +130,8 @@ services = []
 risque = "Une panne, un vol ou un rançongiciel peut vous priver de vos documents et de vos photos."
 geste = "Copiez régulièrement vos fichiers importants sur un disque externe, que vous débranchez ensuite, et si possible dans un second lieu. Testez de temps en temps une restauration."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/sauvegardes"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "antivirus-securite-windows"
@@ -139,19 +139,19 @@ titre = "Garder la protection de Windows active"
 services = ["microsoft"]
 risque = "Une protection désactivée ou périmée laisse passer les logiciels malveillants, notamment ceux joints à des courriels."
 geste = "Ouvrez Sécurité Windows et vérifiez qu’aucun avertissement n’est en attente. Un seul antivirus actif suffit : évitez d’en empiler plusieurs."
-chemin = "Paramètres > Confidentialité et sécurité > Sécurité Windows"
-lien = ""
-verifie = ""
+chemin = "Démarrer > rechercher « Sécurité Windows »"
+lien = "https://support.microsoft.com/fr-fr/windows/security/windows-security/windows-security-app-overview"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "wifi-public"
 titre = "Se méfier des réseaux Wi-Fi publics"
 services = []
 risque = "Sur un Wi-Fi ouvert ou un faux réseau portant un nom connu, vos connexions peuvent être observées ou détournées."
-geste = "Évitez la banque et les achats sur un Wi-Fi public ; préférez la connexion de votre téléphone. Désactivez la connexion automatique aux réseaux ouverts."
+geste = "Évitez la banque et les achats sur un Wi-Fi public ou inconnu ; préférez la connexion de votre téléphone. Désactivez le Wi-Fi et le Bluetooth quand vous ne vous en servez pas."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/appareils-mobiles"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "reinitialiser-avant-revente"
@@ -160,5 +160,5 @@ services = []
 risque = "Un téléphone ou un ordinateur cédé sans effacement peut livrer vos photos, vos messages et vos comptes connectés."
 geste = "Sauvegardez, déconnectez vos comptes (Google, Apple, Microsoft), puis réinitialisez l’appareil aux paramètres d’usine avant de le remettre."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/effacer-ses-donnees-dun-ordinateur-dun-telephone-ou-dune-tablette-avant-de-sen-separer"
+verifie = "2026-12-23"

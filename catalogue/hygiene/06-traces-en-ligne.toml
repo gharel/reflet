@@ -30,8 +30,8 @@ services = ["google"]
 risque = "L’historique de localisation reconstitue vos domiciles, vos lieux de travail et vos déplacements."
 geste = "Ouvrez Google Maps, consultez vos trajets, supprimez ceux que vous ne voulez pas garder et réglez la durée de conservation sur la plus courte, ou désactivez la fonction."
 chemin = "Google Maps > votre photo de profil > Vos trajets"
-lien = ""
-verifie = ""
+lien = "https://support.google.com/maps/answer/6258979?hl=fr"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "google-annonces-personnalisees"
@@ -45,23 +45,23 @@ verifie = "2026-12-15"
 
 [[fiche]]
 id = "apple-annonces-personnalisees"
-titre = "Désactiver les annonces personnalisées d’Apple"
+titre = "Désactiver les publicités personnalisées d’Apple"
 services = ["apple"]
 risque = "Apple utilise des informations de votre compte pour cibler les annonces de l’App Store, d’Apple News et de Bourse."
-geste = "Désactivez « Annonces personnalisées » dans les réglages de publicité Apple."
-chemin = "Réglages > Confidentialité et sécurité > Publicité Apple > Annonces personnalisées"
-lien = ""
-verifie = ""
+geste = "Désactivez « Publicités personnalisées » dans les réglages de publicité Apple."
+chemin = "Réglages > Confidentialité et sécurité > Publicité Apple > Publicités personnalisées"
+lien = "https://support.apple.com/fr-fr/105131"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "facebook-activite-autres-entreprises"
 titre = "Limiter l’utilisation de votre activité hors Facebook et Instagram"
 services = ["facebook", "instagram"]
 risque = "Des sites et des applications partenaires envoient à Meta des informations sur ce que vous y faites, utilisées pour cibler les annonces."
-geste = "Dans le Centre de comptes, ouvrez les paramètres des publicités et désactivez l’utilisation de l’activité provenant d’autres entreprises. Le réglage vaut pour tous les comptes liés au même Centre de comptes."
-chemin = "Menu > Paramètres et confidentialité > Paramètres > Centre de comptes > Préférences publicitaires > Paramètres des publicités > Activité provenant d’autres entreprises (ancien nom : Informations sur l’activité des partenaires publicitaires)"
-lien = ""
-verifie = "2026-12-15"
+geste = "Dans l’Espace Comptes (ou « Compte Meta »), ouvrez « Activité d’autres entreprises » et refusez son utilisation pour vos publicités. Le réglage vaut pour tous les profils du même compte."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Espace Comptes (ou Compte Meta) > Vos informations et autorisations > Activité d’autres entreprises"
+lien = "https://www.facebook.com/help/568137493302217"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "microsoft-tableau-de-bord-confidentialite"
@@ -80,8 +80,8 @@ services = []
 risque = "Un vieux compte oublié garde vos données, peut être piraté sans que vous le sachiez et figure peut-être dans une fuite."
 geste = "Cherchez dans votre messagerie les mots « bienvenue » ou « confirmez votre inscription », relisez la liste de votre gestionnaire de mots de passe, puis supprimez les comptes inutiles plutôt que de seulement vous déconnecter. Utilisez le volet « Fuites de données » de Reflet pour repérer ceux qui ont fuité."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/reseaux-sociaux"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "google-compte-inactif"
@@ -89,19 +89,19 @@ titre = "Prévoir ce qu’il advient de votre compte Google en cas d’inactivit
 services = ["google"]
 risque = "Un compte laissé sans surveillance reste exposé, et Google se réserve le droit de le supprimer après au moins deux ans d’inactivité."
 geste = "Configurez le gestionnaire de compte inactif : choisissez le délai, une personne de confiance et le sort de vos données. Une adresse de secours à jour vous prévient avant toute suppression."
-chemin = "Compte Google > Données et confidentialité > Plus d’options > Gestionnaire de compte inactif"
+chemin = "myaccount.google.com/inactive"
 lien = "https://support.google.com/accounts/answer/3036546?hl=fr"
-verifie = ""
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "google-connexions-tierces"
 titre = "Retirer les applications et sites liés à votre compte Google"
 services = ["google"]
 risque = "Chaque application ou site connecté avec « Se connecter avec Google » garde un accès à certaines de vos données."
-geste = "Parcourez la liste des connexions tierces et retirez celles que vous n’utilisez plus ou que vous ne reconnaissez pas."
-chemin = "Compte Google > Sécurité et connexion > Vos connexions à des applications et services tiers"
-lien = ""
-verifie = ""
+geste = "Parcourez la liste des applications associées et retirez celles que vous n’utilisez plus ou que vous ne reconnaissez pas."
+chemin = "Compte Google > Applications associées (myaccount.google.com/linkedapps)"
+lien = "https://support.google.com/accounts/answer/13533235?hl=fr"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "photos-metadonnees-localisation"
@@ -130,18 +130,18 @@ services = ["google"]
 risque = "Une page qui vous concerne peut apparaître sans que vous l’appreniez avant longtemps."
 geste = "Lancez « Tout vérifier » dans Reflet tous les quelques mois, ou activez la vérification hebdomadaire dans ses réglages. Vous pouvez aussi créer une alerte Google sur votre nom entre guillemets."
 chemin = "google.com/alerts"
-lien = ""
-verifie = ""
+lien = "https://support.google.com/websearch/answer/4815696?hl=fr"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "pseudos-differents"
 titre = "Utiliser des pseudos et des adresses différents selon les usages"
 services = []
 risque = "Un même pseudo ou une même adresse sur plusieurs sites permet de relier vos activités (loisirs, travail, achats) en un seul profil."
-geste = "Gardez une adresse pour les comptes importants, une autre pour les inscriptions et les achats, et variez les pseudos publics. Évitez d’y inclure votre date de naissance ou votre nom complet."
+geste = "Gardez une adresse pour les comptes importants, une autre (ou un alias) pour les inscriptions et les achats, et variez les pseudos publics. Évitez d’y inclure votre nom et votre prénom."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/nos-conseils-pour-mieux-maitriser-votre-reputation-en-ligne"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "anciennes-publications-sites"
@@ -150,25 +150,25 @@ services = []
 risque = "Des forums, des avis, des blogs et des profils anciens restent lisibles et indexés bien après que vous les avez oubliés."
 geste = "Listez les sites où vous avez écrit sous votre nom ou un pseudo lié à vous, et supprimez ou anonymisez ce qui vous gêne. Si le site ne le permet pas, utilisez les modèles de courrier du volet « Demandes de retrait » de Reflet."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/nos-conseils-pour-mieux-maitriser-votre-reputation-en-ligne"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "annuaires-numero"
 titre = "Vérifier si votre numéro ou votre adresse figure dans un annuaire en ligne"
 services = []
 risque = "Un annuaire public associe votre nom à un numéro et une adresse, ce qui facilite le démarchage et les arnaques ciblées."
-geste = "Recherchez votre numéro entre guillemets. S’il figure dans un annuaire, demandez à votre opérateur ou à l’éditeur de l’annuaire de l’en retirer."
+geste = "Recherchez votre numéro entre guillemets. S’il figure dans un annuaire, demandez d’abord à votre opérateur de vous inscrire sur la liste rouge : c’est lui qui transmet vos coordonnées aux annuaires."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/plainte/telephonie/supprimer-vos-coordonnees-des-annuaires-telephoniques-118712-pagesblanche"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "cookies-et-traceurs-navigateur"
 titre = "Limiter les cookies et les traceurs du navigateur"
 services = []
 risque = "Les cookies tiers et les traceurs suivent votre navigation de site en site pour établir un profil publicitaire."
-geste = "Bloquez les cookies tiers, refusez les cookies publicitaires dans les bandeaux et videz régulièrement les données de navigation. Un navigateur ou une extension qui bloque les traceurs réduit encore le suivi."
+geste = "Bloquez les cookies tiers, refusez les cookies publicitaires dans les bandeaux et videz régulièrement les données de navigation. Certains navigateurs ont aussi un réglage qui bloque la plupart des traceurs : activez-le."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/cookies-et-autres-traceurs/comment-se-proteger/maitriser-votre-navigateur"
+verifie = "2026-12-23"

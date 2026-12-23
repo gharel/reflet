@@ -10,8 +10,8 @@ services = []
 risque = "Un code reçu par SMS peut être détourné (échange de carte SIM, message intercepté) ; un code généré par une application reste sur votre téléphone."
 geste = "Quand le service le propose, choisissez une application d’authentification (Google Authenticator, Microsoft Authenticator ou une application libre) plutôt que le SMS. Gardez le SMS en solution de secours si rien d’autre n’existe."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://aide.messervices.cyber.gouv.fr/fr/article/mots-de-passe-gestionnaire-ou-coffre-fort-authentification-multifacteur-lessentiel-de-ce-quil-faut-savoir-94n0rx/"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "2fa-messagerie"
@@ -20,8 +20,8 @@ services = ["messagerie"]
 risque = "Qui prend votre messagerie peut réinitialiser les mots de passe de tous vos autres comptes."
 geste = "Ouvrez les paramètres de sécurité de votre messagerie et activez la validation en deux étapes avec une application d’authentification. Faites-le en premier, avant les autres comptes."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/mots-de-passe"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "2fa-google"
@@ -58,10 +58,10 @@ id = "2fa-facebook"
 titre = "Activer l’authentification à deux facteurs sur Facebook"
 services = ["facebook"]
 risque = "Un compte Facebook piraté sert souvent à arnaquer vos proches ou à usurper votre identité."
-geste = "Activez l’authentification à deux facteurs et choisissez l’application d’authentification plutôt que le SMS. Notez les codes de secours."
-chemin = "Menu > Paramètres et confidentialité > Paramètres > Centre de comptes > Mot de passe et sécurité > Authentification à deux facteurs"
-lien = ""
-verifie = ""
+geste = "Activez l’authentification à deux facteurs et choisissez l’application d’authentification plutôt que le SMS. Notez les codes de récupération."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Espace Comptes > Mot de passe et sécurité > Authentification à deux facteurs"
+lien = "https://www.facebook.com/help/148233965247823"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "2fa-instagram"
@@ -69,9 +69,9 @@ titre = "Activer l’authentification à deux facteurs sur Instagram"
 services = ["instagram"]
 risque = "Un compte Instagram piraté sert à arnaquer vos abonnés ou à publier à votre place."
 geste = "Activez l’authentification à deux facteurs dans l’appli Instagram et choisissez l’application d’authentification, qui est la méthode recommandée. Conservez les codes de secours."
-chemin = "Profil > Menu > Centre de comptes > Mot de passe et sécurité > Authentification à deux facteurs"
-lien = "https://help.instagram.com/iphone-app/566810106808145"
-verifie = "2026-12-15"
+chemin = "Profil > Menu > Espace Comptes > Mot de passe et sécurité > Authentification à deux facteurs"
+lien = "https://help.instagram.com/566810106808145"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "2fa-whatsapp-pin"
@@ -105,23 +105,23 @@ verifie = "2026-12-15"
 
 [[fiche]]
 id = "2fa-tiktok"
-titre = "Activer la vérification en deux étapes sur TikTok"
+titre = "Activer la vérification en 2 étapes sur TikTok"
 services = ["tiktok"]
 risque = "Un compte TikTok piraté peut être utilisé pour publier, écrire à vos abonnés ou relayer des arnaques."
-geste = "Activez la vérification en deux étapes dans les paramètres de sécurité de l’appli et ajoutez une adresse de courriel ou un numéro à jour."
-chemin = "Profil > Menu > Paramètres et confidentialité > Sécurité et autorisations > Vérification en deux étapes"
-lien = ""
-verifie = ""
+geste = "Activez la vérification en 2 étapes et choisissez au moins deux méthodes parmi le téléphone, l’adresse de courriel et l’application d’authentification. Gardez votre numéro et votre adresse à jour."
+chemin = "Profil > Menu > Paramètres et confidentialité > Sécurité et autorisations > Vérification en 2 étapes"
+lien = "https://www.tiktok.com/support/faq_detail?id=7543604780950624824&category=web_privacy_user_safety"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "2fa-snapchat"
-titre = "Activer la vérification en deux étapes sur Snapchat"
+titre = "Activer l’authentification à deux facteurs sur Snapchat"
 services = ["snapchat"]
 risque = "Un compte Snapchat piraté expose vos conversations et peut servir à tromper vos contacts."
-geste = "Activez la vérification en deux étapes et associez une application d’authentification. Gardez le code de secours : sans lui, la perte du téléphone peut vous fermer l’accès au compte."
-chemin = "Profil > Paramètres (roue dentée) > Vérification en deux étapes"
-lien = ""
-verifie = ""
+geste = "Activez l’authentification à deux facteurs et associez une application d’authentification. Gardez le code de secours : sans lui, la perte du téléphone peut vous fermer l’accès au compte."
+chemin = "Profil > Réglages (roue dentée) > Mon compte > Authentification à deux facteurs"
+lien = "https://help.snapchat.com/hc/fr-fr/articles/7012345351700"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "2fa-banque"
@@ -130,8 +130,8 @@ services = ["banque"]
 risque = "Un accès frauduleux à votre espace bancaire permet de vider vos comptes ou de modifier vos coordonnées."
 geste = "Vérifiez dans l’appli de votre banque que la validation des connexions et des paiements passe par l’appli (ou un code personnel) et non par un simple SMS. Ne donnez jamais un code de confirmation à quelqu’un qui vous appelle."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/securite-utilisez-lauthentification-multifacteur-pour-vos-comptes-en-ligne"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "codes-de-secours"
@@ -140,5 +140,5 @@ services = []
 risque = "Sans code de secours, la perte ou le changement de téléphone peut vous bloquer hors de comptes protégés par double authentification."
 geste = "Pour chaque compte important, imprimez ou notez les codes de secours et rangez-les hors du téléphone, par exemple dans un classeur ou un coffre. Ne les envoyez pas par courriel."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://support.google.com/accounts/answer/1187538?hl=fr"
+verifie = "2026-12-23"

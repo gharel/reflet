@@ -25,7 +25,7 @@ function ficheHtml(f: Fiche, etat: string): string {
       <p><strong>Le geste.</strong> ${esc(f.geste)}</p>
       ${f.chemin ? `<p class="chemin"><span class="muet">Chemin :</span> ${esc(f.chemin)}</p>` : ""}
       ${f.lien ? `<p>${lienExterne(f.lien, "Ouvrir le réglage ou l’aide officielle")}</p>` : ""}
-      <p class="tres-petit muet">${vieux ? "Chemin à revérifier : les menus des services changent souvent." : `Chemin vérifié le ${esc(dateLongue(f.verifie))}.`} ${aRelire()}</p>
+      <p class="tres-petit muet">${vieux ? "Chemin à revérifier : les menus des services changent souvent." : `${f.chemin ? "Chemin vérifié" : "Conseil vérifié"} le ${esc(dateLongue(f.verifie))}.`} ${aRelire()}</p>
       <div class="ui-tabs" role="radiogroup" aria-label="État de la fiche">
         ${[
           ["a-faire", "À faire"],

@@ -10,8 +10,8 @@ services = []
 risque = "Sans gestionnaire, on réutilise les mêmes mots de passe ou on les note en clair, et une seule fuite ouvre plusieurs comptes."
 geste = "Choisissez un gestionnaire (celui du navigateur, du système ou une application dédiée) et enregistrez-y vos comptes. Protégez-le par un mot de passe maître long, que vous n’utilisez nulle part ailleurs."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/les-conseils-de-la-cnil-pour-un-bon-mot-de-passe"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "mot-de-passe-unique"
@@ -20,18 +20,18 @@ services = []
 risque = "Si un site est piraté, les pirates essaient le même mot de passe sur votre messagerie, votre banque et vos réseaux sociaux."
 geste = "Laissez le gestionnaire générer un mot de passe aléatoire pour chaque nouveau compte. Commencez par changer ceux de votre messagerie, de votre banque et de vos réseaux sociaux."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/mots-de-passe"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "phrase-de-passe-messagerie"
 titre = "Une phrase de passe pour la messagerie principale"
 services = ["messagerie"]
 risque = "Votre adresse principale sert à réinitialiser presque tous vos autres comptes : qui la contrôle peut tout reprendre."
-geste = "Choisissez une phrase de passe d’au moins quatre mots sans lien entre eux, que vous retenez sans l’écrire. Ne l’utilisez que pour cette messagerie."
+geste = "Choisissez une phrase de passe d’au moins sept mots, que vous retenez sans l’écrire. Ne l’utilisez que pour cette messagerie."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://cnil.fr/fr/mots-de-passe-recommandations-pour-maitriser-sa-securite"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "controle-mots-de-passe-google"
@@ -50,8 +50,8 @@ services = []
 risque = "Un mot de passe publié après une fuite reste exploitable tant que vous ne l’avez pas changé, y compris sur les autres sites où vous l’avez réutilisé."
 geste = "Quand le volet « Fuites de données » de Reflet signale votre adresse, changez le mot de passe du service concerné, puis celui de tout autre compte qui le partageait. Activez aussi la double authentification."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/mots-de-passe"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "cles-d-acces"
@@ -70,5 +70,5 @@ services = []
 risque = "Sur un poste partagé ou public, le navigateur peut garder votre session ou proposer vos mots de passe à la personne suivante."
 geste = "Utilisez la navigation privée, déconnectez-vous de chaque service en partant et refusez la proposition d’enregistrer le mot de passe."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/bonnes-pratiques/mots-de-passe"
+verifie = "2026-12-23"

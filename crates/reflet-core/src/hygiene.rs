@@ -122,6 +122,18 @@ mod tests {
         assert!(n >= 40);
     }
 
+    /// Une date dit « lu sur la source officielle ce jour-là » : pas de date sans la page lue (spec 021).
+    #[test]
+    fn fiche_datee_cite_sa_source() {
+        let fiches: Vec<Fiche> = themes().unwrap().into_iter().flat_map(|t| t.fiches).collect();
+        for f in fiches.iter().filter(|f| !f.verifie.is_empty()) {
+            assert!(!f.lien.is_empty(), "fiche datée sans source : {}", f.id);
+            assert!(crate::constats::jours_depuis(&f.verifie).is_some(), "date illisible : {}", f.id);
+        }
+        let sans_date: Vec<&str> = fiches.iter().filter(|f| f.verifie.is_empty()).map(|f| f.id.as_str()).collect();
+        assert_eq!(sans_date, ["facebook-verrouiller-profil", "photos-metadonnees-localisation"]);
+    }
+
     #[test]
     fn courriers_lisibles() {
         let c = courriers().unwrap();

@@ -20,18 +20,18 @@ services = ["messagerie"]
 risque = "Le nom affiché peut être celui d’une vraie société alors que l’adresse réelle vient d’un domaine sans rapport ou créé la semaine dernière."
 geste = "Ouvrez le détail de l’expéditeur et lisez la partie après le @. Collez ce domaine dans le volet « Entreprises et domaines » de Reflet : il montre sa date de création, ses protections de courriel (SPF, DMARC) et ses certificats récents."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/hameconnage-phishing"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "verifier-lien-avant-clic"
 titre = "Regarder où mène un lien avant de cliquer"
 services = []
 risque = "Le texte d’un lien peut afficher une adresse connue alors que le lien réel mène vers un faux site qui recopie vos identifiants."
-geste = "Survolez le lien avec la souris, ou maintenez le doigt dessus sur téléphone, pour lire l’adresse réelle. Dans le doute, n’utilisez pas le lien : tapez vous-même l’adresse du service ou ouvrez son application."
+geste = "Placez la souris sur le lien, sans cliquer, pour lire l’adresse réelle. Dans le doute, et sur téléphone, n’utilisez pas le lien : tapez vous-même l’adresse du service ou ouvrez son application."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/hameconnage-phishing"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "piece-jointe-inattendue"
@@ -40,18 +40,18 @@ services = []
 risque = "Une facture, un devis ou un CV joint à un message imprévu peut installer un logiciel malveillant."
 geste = "Ne l’ouvrez pas, même si l’expéditeur vous semble connu : demandez-lui par un autre moyen s’il vous a bien écrit. Méfiez-vous surtout des fichiers qui demandent d’activer les macros."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/rancongiciel-ransomware-particuliers"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "faux-appel-banque"
 titre = "Ne jamais donner un code ou un accès à un faux conseiller"
 services = ["banque"]
 risque = "Un faux conseiller de banque ou de support technique vous presse de valider une opération ou d’installer un logiciel de prise en main à distance."
-geste = "Raccrochez et rappelez vous-même le numéro inscrit sur votre carte ou sur le site officiel. Ne communiquez jamais un code reçu par SMS ou affiché dans l’appli, et n’installez rien à la demande d’un appelant."
+geste = "Raccrochez et contactez vous-même votre banque par vos moyens habituels : agence, conseiller, application. Ne communiquez jamais un code reçu par SMS ou affiché dans l’appli, et n’installez rien à la demande d’un appelant."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-faux-conseiller-bancaire"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "sms-frauduleux"
@@ -70,8 +70,8 @@ services = ["whatsapp", "facebook", "instagram", "snapchat"]
 risque = "Le compte d’un proche a pu être piraté, ou un inconnu se faire passer pour lui avec un « nouveau numéro », pour obtenir un virement ou un code."
 geste = "Appelez la personne sur son numéro habituel avant tout envoi d’argent. Ne transmettez jamais un code reçu par SMS, même à un contact connu."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.inc-conso.fr/content/escroquerie-coucou-papa-maman-comment-reagir-avec-cybermalveillancegouvfr"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "signaler-hameconnage"

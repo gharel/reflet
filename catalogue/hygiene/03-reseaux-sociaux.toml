@@ -8,10 +8,10 @@ id = "voir-comme-un-inconnu"
 titre = "Regarder son profil comme le verrait un inconnu"
 services = ["facebook", "instagram", "linkedin", "x", "tiktok", "snapchat"]
 risque = "Ce que vous croyez réservé à vos proches peut être visible de tous : photo, ville, employeur, liste d’amis, anciennes publications."
-geste = "Déconnectez-vous ou ouvrez une fenêtre de navigation privée, puis recherchez votre nom et votre pseudo sur chaque réseau. Notez ce qui apparaît et corrigez-le avec les fiches de ce thème."
+geste = "Déconnectez-vous ou ouvrez une fenêtre de navigation privée, puis recherchez votre nom et votre pseudo dans un moteur de recherche et sur chaque réseau. Notez ce qui apparaît et corrigez-le avec les fiches de ce thème."
 chemin = ""
-lien = ""
-verifie = ""
+lien = "https://www.cnil.fr/fr/nos-conseils-pour-mieux-maitriser-votre-reputation-en-ligne"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "facebook-liste-d-amis"
@@ -19,19 +19,19 @@ titre = "Masquer sa liste d’amis sur Facebook"
 services = ["facebook"]
 risque = "Une liste d’amis publique aide à vous cibler, à usurper vos proches ou à retrouver votre entourage."
 geste = "Réglez « Qui peut voir votre liste d’amis ? » sur « Moi uniquement » ou « Amis ». Vos amis communs restent visibles pour les autres."
-chemin = "Menu > Paramètres et confidentialité > Paramètres > Confidentialité > Comment les autres peuvent vous trouver et vous contacter > Qui peut voir votre liste d’amis ?"
-lien = ""
-verifie = ""
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Audience et visibilité > Comment les autres peuvent vous trouver et vous contacter > Qui peut voir votre liste d’amis ?"
+lien = "https://www.facebook.com/help/115450405225661"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "facebook-recherche-numero-courriel"
-titre = "Empêcher qu’on vous retrouve sur Facebook avec votre numéro ou votre courriel"
+titre = "Empêcher Facebook de suggérer votre profil avec votre numéro ou votre courriel"
 services = ["facebook"]
-risque = "Quelqu’un qui connaît votre numéro de téléphone ou votre adresse de courriel peut retrouver votre profil."
-geste = "Limitez « Qui peut vous trouver à l’aide de l’adresse de courriel » et « … du numéro de téléphone que vous avez fournis » à « Amis » ou « Moi uniquement ». Vérifiez aussi qui voit ces coordonnées sur votre profil."
-chemin = "Menu > Paramètres et confidentialité > Paramètres > Confidentialité > Comment les autres peuvent vous trouver et vous contacter"
-lien = ""
-verifie = ""
+risque = "Facebook peut suggérer votre profil à une personne qui a votre numéro de téléphone ou votre adresse de courriel."
+geste = "Réglez « Personnes qui ont votre adresse e-mail » et « Personnes qui ont votre numéro de téléphone » sur « Personne » ou sur « Amis ». Vérifiez aussi qui voit ces coordonnées sur votre profil."
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Audience et visibilité > Comment les autres peuvent vous trouver et vous contacter"
+lien = "https://www.facebook.com/help/131297846947406"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "facebook-anciennes-publications"
@@ -39,9 +39,9 @@ titre = "Limiter l’audience des anciennes publications Facebook"
 services = ["facebook"]
 risque = "D’anciennes publications restées publiques ou visibles des amis de vos amis peuvent ressortir des années plus tard."
 geste = "Utilisez la fonction « Limiter l’audience des anciennes publications » pour les passer toutes en « Amis » d’un seul geste. Vous pourrez toujours rouvrir une publication une à une."
-chemin = "Menu > Paramètres et confidentialité > Paramètres > Confidentialité > Vos activités > Limiter l’audience des anciennes publications"
-lien = ""
-verifie = ""
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Audience et visibilité > Publications > Limiter qui peut voir les anciennes publications"
+lien = "https://www.facebook.com/help/236898969688346"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "facebook-identifications"
@@ -49,9 +49,9 @@ titre = "Valider les identifications avant qu’elles n’apparaissent sur votre
 services = ["facebook"]
 risque = "Un ami peut vous identifier sur une photo ou une publication qui s’affichera sur votre profil sans que vous l’ayez vue."
 geste = "Activez la vérification des identifications et des publications dans lesquelles vous êtes identifié(e) avant qu’elles ne s’affichent sur votre profil."
-chemin = "Menu > Paramètres et confidentialité > Paramètres > Profil et identification"
-lien = ""
-verifie = ""
+chemin = "Menu > Paramètres et confidentialité > Paramètres > Audience et visibilité > Profil et identification > Examiner les publications dans lesquelles vous êtes identifié(e)"
+lien = "https://www.facebook.com/help/168229546579373"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "facebook-verrouiller-profil"
@@ -60,7 +60,7 @@ services = ["facebook"]
 risque = "Un profil ouvert montre vos photos, vos publications et vos informations à n’importe qui."
 geste = "Si l’option « Verrouiller le profil » apparaît dans votre profil, activez-la : seuls vos amis voient alors l’essentiel. Si elle n’apparaît pas, elle n’est pas proposée dans votre pays : appliquez les autres fiches de ce thème."
 chemin = "Profil > Trois points (…) > Verrouiller le profil"
-lien = ""
+lien = "https://www.facebook.com/help/196419427651178"
 verifie = ""
 
 [[fiche]]
@@ -70,8 +70,8 @@ services = ["facebook"]
 risque = "Chaque application ou jeu connecté avec votre compte Facebook reçoit des informations sur vous, parfois longtemps après son dernier usage."
 geste = "Supprimez les applications que vous n’utilisez plus et vérifiez ce que partagent celles que vous gardez."
 chemin = "Menu > Paramètres et confidentialité > Paramètres > Applications et sites web"
-lien = ""
-verifie = ""
+lien = "https://www.facebook.com/help/170585223002660"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "instagram-compte-prive"
@@ -79,9 +79,9 @@ titre = "Passer son compte Instagram en privé"
 services = ["instagram"]
 risque = "Un compte public peut être vu, copié et archivé par n’importe qui, avec vos photos, vos abonnés et vos lieux."
 geste = "Activez le compte privé si vous n’avez pas besoin de public : vous approuvez chaque nouvel abonné. Relisez ensuite la liste de vos abonnés actuels."
-chemin = "Profil > Menu > Paramètres et confidentialité > Confidentialité du compte > Compte privé"
-lien = ""
-verifie = ""
+chemin = "Profil > Menu > Confidentialité du compte > Compte privé"
+lien = "https://help.instagram.com/448523408565555"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "whatsapp-confidentialite"
@@ -130,15 +130,15 @@ services = ["tiktok"]
 risque = "Un compte public montre vos vidéos, vos abonnés et votre activité à tous, et peut être téléchargé par n’importe qui."
 geste = "Activez le compte privé : vous approuvez chaque abonné. Les abonnés que vous aviez avant restent abonnés, retirez ceux que vous ne voulez pas."
 chemin = "Profil > Menu > Paramètres et confidentialité > Confidentialité > Compte privé"
-lien = "https://support.tiktok.com/en/account-and-privacy/account-privacy-settings/setting-up-a-private-account"
-verifie = ""
+lien = "https://www.tiktok.com/support/faq_detail?id=7543538137926998533"
+verifie = "2026-12-23"
 
 [[fiche]]
 id = "snapchat-snap-map"
 titre = "Masquer sa position sur la Snap Map"
 services = ["snapchat"]
 risque = "La Snap Map peut montrer en continu où vous vous trouvez à vos amis, voire à d’autres personnes selon vos réglages."
-geste = "Activez le « Mode fantôme » pour que personne ne voie votre position, ou limitez-la à quelques amis choisis. Cela n’efface pas les vidéos déjà publiées sur la carte."
-chemin = "Snap Map > Paramètres (roue dentée) > Mode fantôme"
-lien = ""
-verifie = ""
+geste = "Activez le « mode Fantôme » pour que personne d’autre ne voie votre position sur la carte, et choisissez « jusqu’à la désactivation » comme durée. Snapchat continue, lui, de recevoir votre position."
+chemin = "Snap Map > Réglages de la carte (roue dentée) > Mode Fantôme"
+lien = "https://help.snapchat.com/hc/fr-fr/articles/7012322854932"
+verifie = "2026-12-23"
