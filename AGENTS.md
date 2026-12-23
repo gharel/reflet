@@ -6,7 +6,7 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-Version 2.6.1 publiée le 16 décembre 2026 (1.0.0 et 2.0.0 le même jour) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 à 020 codées (012 à 014 en 2.3.0, 018 en 2.4.0, 015 à 017 en 2.5.0, 019 en 2.6.0, 020 en 2.6.1), ADR 0001 à 0009 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : 49 chemins de fiches d’hygiène non vérifiés, cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
+Version 2.6.2 publiée le 23 décembre 2026 (1.0.0 et 2.0.0 le 16 décembre) (dépôt `gharel/reflet`) : specs 001 à 008 et 010 à 021 codées (012 à 014 en 2.3.0, 018 en 2.4.0, 015 à 017 en 2.5.0, 019 en 2.6.0, 020 en 2.6.1, 021 en 2.6.2), ADR 0001 à 0009 acceptées. Page de présentation : `site/`, publiée par GitHub Pages (gharel.github.io/reflet). Nom **Reflet**, icône n° 4 « silhouette au miroir », laiton (teinte 97). Contenu à relire : fiches d’hygiène (75 sur 77 vérifiées sur leur source ; une date exige un lien, spec 021), cadre juridique NC (Légifrance), démarches de la spec 010 (`catalogue/demarches.toml`, vérifiées le 16 décembre 2026 ; démarchage en Nouvelle-Calédonie non confirmé).
 
 Services gratuits et sans clé (ADR 0006) : XposedOrNot et LeakCheck (fuites), Firecrawl (recherche), Pwned Passwords. Ne pas réintroduire un service payant ou à carte bancaire.
 
@@ -20,7 +20,7 @@ src-tauri/            Colle Tauri : commandes, événements ; hebdo.rs (tâche p
 extension/            Extension compagnon Chrome, Brave et Edge (spec 018, ADR 0008) ; écrite dans %APPDATA%\Reflet par navigateur.rs
 src/                  Interface Vite + TypeScript sans framework ; src/styles/socle-shadcn.css (copie exacte de perso/socle) ;
                       src/carte.ts : liens entre les données (calcul pur) ; src/api-simulee.ts : faux cœur du mode essai (npm run essai), données fictives
-tests-ui/             Playwright (muet) et axe-core
+tests-ui/             Playwright (muet) et axe-core ; site.spec.ts : la page de présentation
 catalogue/hygiene/    Fiches du parcours d’hygiène (TOML)
 docs/                 PLAN.md, specs/, adr/, identite/
 scripts/              planche-icones.mjs

@@ -2,6 +2,12 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## 2.6.2 (23 décembre 2026)
+
+- **Hygiène numérique** : 47 fiches de plus sont vérifiées sur la source officielle et datées, soit 75 sur 77. Chacune mène à cette source.
+- **Chemins corrigés** : Facebook et Instagram (« Espace Comptes »), TikTok, Snapchat, Android (« Localiser »), publicités d’Apple, applications associées à Google.
+- **Phrase de passe** : sept mots au moins, comme le demande la CNIL, au lieu de quatre.
+
 ## 2.6.1 (16 décembre 2026)
 
 - **Liens morts** : une page supprimée n’est plus proposée, même si le moteur de recherche en garde l’extrait.
