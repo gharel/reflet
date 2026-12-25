@@ -10,10 +10,10 @@ Version 2.7.0 publiée le 24 décembre 2026 (2.6.2 et 2.6.3 le 23 ; 1.0.0 et 2.0
 
 Services gratuits et sans clé (ADR 0006) : XposedOrNot et LeakCheck (fuites), Firecrawl (recherche), Pwned Passwords. Ne pas réintroduire un service payant ou à carte bancaire.
 
-## Organisation prévue
+## Organisation
 
 ```
-crates/reflet-core/   Cœur sans interface : sources (rdap, dns, crtsh, ridet, sirene, bodacc, fuites, veille, comptes, registres, photos, contact, demandes), mémoire des
+crates/reflet-core/   Cœur sans interface : sources (domaine : RDAP, DNS, crt.sh ; entreprise : RIDET, SIRENE, BODACC ; fuites, veille, comptes, registres, photos, contact, demandes), mémoire des
                       recherches (memoire), suivi et arrêt (suivi), liste blanche
                       d’hôtes, constats, base chiffrée, journal des requêtes
 src-tauri/            Colle Tauri : commandes, événements ; hebdo.rs (tâche planifiée, notification), `--veille`
