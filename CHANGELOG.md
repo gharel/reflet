@@ -2,6 +2,11 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
+## À venir
+
+- **Sécurité** : Tauri 2.13 et `glib` 0.22, qui corrigent la faille signalée dans `glib` 0.18.
+- **Journal des requêtes** : la recherche dans Leginova n’y laisse plus votre nom, seulement l’adresse du service.
+
 ## 2.7.0 (24 décembre 2026)
 
 - **Notes de version** : un bouton dans les Réglages montre les nouveautés, version par version.

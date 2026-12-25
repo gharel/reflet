@@ -87,7 +87,9 @@ impl Journal {
         let entree = EntreeJournal {
             heure: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
             source: source.to_string(),
-            adresse: if [SOURCE_RECHERCHE, SOURCE_PAGE, SOURCE_COMPTES, SOURCE_REGISTRES].contains(&source) {
+            adresse: if [SOURCE_RECHERCHE, SOURCE_LEGINOVA, SOURCE_PAGE, SOURCE_COMPTES, SOURCE_REGISTRES]
+                .contains(&source)
+            {
                 sans_detail(adresse)
             } else {
                 masquer(adresse)
@@ -393,9 +395,16 @@ mod tests {
         let j = Journal::default();
         j.noter(SOURCE_RECHERCHE, "https://api.firecrawl.dev/v2/search?q=Marie+Exemple", "200", Duration::ZERO);
         j.noter(SOURCE_PAGE, "https://club.example/marie-exemple", "200", Duration::ZERO);
+        j.noter(
+            SOURCE_LEGINOVA,
+            "https://leginova.gouv.nc/api/recherche?query=Marie+Exemple&page=0",
+            "200",
+            Duration::ZERO,
+        );
         let e = j.entrees();
         assert_eq!(e[0].adresse, "https://api.firecrawl.dev/…");
         assert_eq!(e[1].adresse, "https://club.example/…");
+        assert_eq!(e[2].adresse, "https://leginova.gouv.nc/…");
     }
 
     #[test]

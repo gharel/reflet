@@ -29,7 +29,7 @@ Référence produit. Fonctionnalités détaillées dans `docs/specs/` (une par f
 | Élément | Valeur |
 |---|---|
 | Nom | **Reflet**, choisi par l’utilisateur le 15 déc. 2026 : ce que le web renvoie de vous, ou d’une entreprise. Aucun outil homonyme trouvé dans ce domaine. Autres candidats : Sillage (une appli mobile du même nom existe), Volet, Trace ; pour le volet Entreprises seul : Enseigne, Sonde, Façade, Registre. Un seul logiciel pour les deux volets, à la demande de l’utilisateur |
-| Dossier, dépôt | `www/reflet`, `gharel/reflet` (public, MIT, à créer après validation des specs) |
+| Dossier, dépôt | `www/reflet`, `gharel/reflet` (public, MIT) |
 | Icône | n° 4 « silhouette au miroir » (`docs/identite/04-silhouette-au-miroir.svg`, à copier dans `perso/socle/icones/reflet.svg` au premier lot) : un miroir ovale blanc, une silhouette pleine à l’intérieur |
 | Marque | laiton, teinte 97, validée : `--marque: oklch(0.5 0.103 97)` (#746300), `--marque-sombre: oklch(0.8 0.14 97)` (#d7bd44) |
 | Police | Inter (socle) |
@@ -67,11 +67,13 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | Entreprises | Recherche d’entreprises (État, SIRENE et RNE) | `recherche-entreprises.api.gouv.fr` | gratuite |
 | Entreprises | BODACC (annonces légales, procédures collectives) | API de la DILA | gratuite |
 | Domaines | RDAP, WHOIS en repli (`.nc` : registre de l’OPT-NC, accès à confirmer) | requête directe | gratuit |
-| Domaines | DNS (A, AAAA, MX, NS, TXT, SPF, DMARC, CAA) | résolveur du système, DNS sur HTTPS en option | gratuit |
+| Domaines | DNS (A, AAAA, MX, NS, TXT, SPF, DMARC, CAA) | résolveur du système (DNS sur HTTPS prévu en option, non codé à ce jour) | gratuit |
 | Domaines | Transparence des certificats | crt.sh | gratuit |
 | Sites | Page d’accueil et mentions légales, en-têtes HTTP, certificat TLS | une requête GET, comme un navigateur | gratuit |
 
 ## 6. Lots
+
+Plan d’origine. La liste à jour des fonctionnalités et de leurs versions est dans [`specs/README.md`](specs/README.md).
 
 | Lot | Contenu | Specs |
 |---|---|---|
@@ -82,10 +84,10 @@ Barre latérale de 240 px (logiciel de bureau, fenêtre de 960 px au moins) :
 | **5** | Tout vérifier, retrait assisté, vérification hebdomadaire | 012, 013, 014 |
 | Plus tard | Surveillance (domaine ou certificat qui expire), macOS | 009 |
 
-## 7. Pile (ADR 0001, à valider)
+## 7. Pile (ADR 0001, acceptée)
 
 Tauri 2, cœur en Rust (`crates/reflet-core`, testable seul), interface Vite + TypeScript sans framework avec le socle commun, comme Clean. Un logiciel de bureau plutôt qu’une appli web installable : la plupart des sources refusent les requêtes d’une page web (CORS), et les clés d’API doivent rester hors du navigateur.
 
 ## 8. Décisions du 15 décembre 2026
 
-L’utilisateur a validé : un seul logiciel pour les deux volets, nom Reflet, icône n° 4, laiton teinte 97. À valider : specs 001 à 009, ADR 0001 à 0003.
+L’utilisateur a validé : un seul logiciel pour les deux volets, nom Reflet, icône n° 4, laiton teinte 97. Depuis, les specs 001 à 008 et les ADR 0001 à 0003 ont été validées et codées (1.0.0) ; la spec 009 reste une idée.

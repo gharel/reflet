@@ -14,7 +14,7 @@ Statut : codée (1.0.0), validée par l’utilisateur le 15 décembre 2026 (« v
 - Fenêtre de 960 × 640 px au moins ; contenu en colonne de 1100 px au plus.
 - Aucune requête réseau au lancement, ni au premier lancement : seulement quand l’utilisateur lance une vérification.
 
-**Données** : réglages dans `%APPDATA%\Reflet\reglages.json` ; profil et résultats dans une base SQLite chiffrée (ADR 0003).
+**Données** : réglages dans `%APPDATA%\Reflet\reglages.json` ; profil et résultats dans un fichier chiffré, `donnees.bin` (ADR 0003).
 
 **Critères d’acceptation**
 - Clair et sombre à 960 et 1440 px de large : aucun défilement horizontal, aucun texte coupé.

@@ -7,7 +7,7 @@ version = "2.7.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/gharel/reflet"
-rust-version = "1.89"
+rust-version = "1.92"
 
 [workspace.dependencies]
 reflet-core = { path = "crates/reflet-core" }

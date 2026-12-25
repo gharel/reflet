@@ -13,6 +13,6 @@
 
 ## Conséquences
 
-- Avec la veille, le nom, les numéros, les adresses et les pseudos partent chaque semaine vers Firecrawl et les services interrogés. Le réglage le dit.
+- Avec la veille, le nom, la commune, les numéros, les adresses et les pseudos partent chaque semaine vers Firecrawl et les services interrogés. Le réglage le dit.
 - Les pseudos partent vers onze hôtes de plus, tous dans la liste blanche.
 - Une seule instance de Reflet écrit à la fois : un verrou sépare la fenêtre et la veille.

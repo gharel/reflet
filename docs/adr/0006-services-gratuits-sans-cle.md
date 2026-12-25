@@ -23,7 +23,7 @@ La recherche par adresse de Have I Been Pwned demande un abonnement ; Brave Sear
 ## Conséquences
 
 - XposedOrNot reçoit l’adresse en clair. LeakCheck n’en reçoit que 24 caractères d’empreinte.
-- Firecrawl (États-Unis) reçoit le nom, les numéros, les adresses de courriel et les pseudos du profil. Ses pages ne disent ni s’il garde les recherches, ni combien de temps. L’écran le dit avant le clic.
+- Firecrawl (États-Unis) reçoit le nom, la commune, les numéros, les adresses de courriel et les pseudos du profil. Ses pages ne disent ni s’il garde les recherches, ni combien de temps. L’écran le dit avant le clic.
 - Un service gratuit peut changer ou fermer : les recherches à la main restent disponibles.
 - Les limites de l’ADR 0005 ne changent pas : profil seul, rien d’enregistré, numéros inconnus masqués.
 

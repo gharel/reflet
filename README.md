@@ -26,7 +26,7 @@ Windows 11 x64. Licence MIT. Présentation : [gharel.github.io/reflet](https://g
 
 - **Jamais de recherche sur une autre personne.** Le volet Moi ne travaille que sur votre profil ; le volet Entreprises ne cherche que des sociétés, des sites et des domaines. Reflet ne retrouve ni numéro de téléphone, ni adresse personnelle, ni compte de réseau social d’un tiers, même sur demande (ADR 0002).
 - **Sources publiques seulement**, et une liste blanche d’hôtes : toute autre requête est refusée, sauf le site que vous analysez et les pages trouvées par la vérification. Lecture passive des sites, aucun balayage.
-- **Vos données restent sur cet ordinateur**, chiffrées (AES-256-GCM) dans `%APPDATA%\Reflet` ; la clé de chiffrement et votre éventuelle clé Firecrawl sont dans le Gestionnaire d’identification de Windows. Aucune télémétrie. Les mots de passe ne sont ni enregistrés ni journalisés.
+- **Vos résultats restent sur cet ordinateur**, chiffrés (AES-256-GCM) dans `%APPDATA%\Reflet` ; la clé de chiffrement et votre éventuelle clé Firecrawl sont dans le Gestionnaire d’identification de Windows. Aucune télémétrie. Une vérification envoie votre nom, votre commune, vos numéros, vos adresses de courriel et vos pseudos au moteur de recherche Firecrawl (États-Unis), et chaque source reçoit ce qu’elle doit chercher. Les mots de passe ne sont ni enregistrés ni journalisés.
 
 ## Sources
 
@@ -66,8 +66,6 @@ cargo test --workspace # le cœur, sans requête aux sources
 npm test               # tests unitaires de l’interface
 npm run test:ui        # Playwright (muet) et axe-core, 960 et 1440 px, clair et sombre
 ```
-
-Un essai à la main sur les vraies sources : `cargo run -p reflet-core --example essai_reseau -- opt.nc`.
 
 Le produit est décrit dans [`docs/PLAN.md`](docs/PLAN.md), les fonctionnalités dans [`docs/specs/`](docs/specs/), les décisions dans [`docs/adr/`](docs/adr/).
 

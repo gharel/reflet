@@ -16,7 +16,7 @@ Statut : codée (2.2.0), demandée par l’utilisateur le 16 décembre 2026. Dé
 - 24 requêtes et 60 pages lues au plus par recherche ; 12 secondes par page, 6 à la fois.
 - Un numéro, une date ou une adresse ne comptent que si le nom du profil figure aussi dans la page.
 - Une page illisible (accès refusé, PDF, réseau social) est jugée sur l’extrait du moteur, et Reflet le dit.
-- Rien n’est gardé : le bilan disparaît à la fermeture. Le journal ne note que les hôtes.
+- Rien n’est gardé : le bilan disparaît à la fermeture (remplacé par l’ADR 0007 : le bilan est gardé, chiffré). Le journal ne note que les hôtes.
 - Limite du jour atteinte en cours de route : bilan partiel, signalé.
 - Un renvoi simple de Google est suivi ; une page de contrôle ne l’est jamais, le lien reste à ouvrir dans le navigateur.
 

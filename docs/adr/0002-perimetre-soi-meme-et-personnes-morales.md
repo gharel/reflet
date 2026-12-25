@@ -1,6 +1,6 @@
 # ADR 0002 : périmètre, soi-même et personnes morales
 
-- Statut : **accepté** le 16 décembre 2026 (codé en 1.0.0)
+- Statut : **accepté** le 16 décembre 2026 (codé en 1.0.0). Modifié par les ADR 0004, 0005, 0007 (résultats gardés, comptes cherchés aux pseudos du profil) et 0009
 
 ## Contexte
 

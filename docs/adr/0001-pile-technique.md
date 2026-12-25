@@ -1,6 +1,6 @@
 # ADR 0001 : pile technique
 
-- Statut : **accepté** le 16 décembre 2026 (codé en 1.0.0)
+- Statut : **accepté** le 16 décembre 2026 (codé en 1.0.0). Modifié par l’ADR 0003 : un fichier chiffré remplace `rusqlite`
 - Contexte : `docs/PLAN.md` § 5 et § 7
 
 ## Contexte
@@ -23,5 +23,5 @@ Reflet interroge des sources publiques (RDAP, DNS, crt.sh, registres d’entrepr
 
 ## Conséquences
 
-- Installateur signé publié sur GitHub Releases, comme Clean.
+- Installateur publié sur GitHub Releases, comme Clean ; non signé à ce jour (voir le README).
 - Les tests du cœur tournent sur des réponses enregistrées : aucune requête réelle dans l’intégration continue.
