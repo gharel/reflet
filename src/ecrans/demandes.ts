@@ -2,7 +2,7 @@
 // courrier rempli, suivi jusqu'à la disparition. Reflet n'envoie jamais rien lui-même.
 import { api } from "../api";
 import { aRelire, chargement, lienExterne } from "../composants";
-import { accorder, dateLongue, ilYa, joursDepuis, lienCourriel, pluriel, remplir } from "../format";
+import { accorder, dateLocale, dateLongue, ilYa, joursDepuis, lienCourriel, pluriel, remplir } from "../format";
 import { I } from "../icones";
 import { proteger, relire, signalerChangement } from "../navigation";
 import type { Contact, Trouvaille, TrouvaillesVue } from "../types";
@@ -19,10 +19,6 @@ export const VIDE: Trouvaille = {
 };
 
 export const ouverte = (t: Trouvaille) => t.etat === "a-demander" || t.etat === "demandee";
-const jour = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-};
 const hote = (a: string) => {
   try {
     return new URL(a).hostname.replace(/^www\./, "");
@@ -31,8 +27,8 @@ const hote = (a: string) => {
   }
 };
 
-/** Un mois sans réponse depuis la demande, ou depuis la relance. */
-const enRetard = (t: Trouvaille) => t.etat === "demandee" && (joursDepuis(t.relancee_le || t.demandee_le) ?? 0) > DELAI;
+/** Un mois sans réponse depuis la demande, ou depuis la relance. Une page disparue ne se relance pas. */
+const enRetard = (t: Trouvaille) => t.etat === "demandee" && t.releve !== "disparue" && (joursDepuis(t.relancee_le || t.demandee_le) ?? 0) > DELAI;
 
 /** Une demande par site, état et souhait : un seul courrier. Les plus pressées d'abord. */
 function grouper(l: Trouvaille[]): Trouvaille[][] {
@@ -153,7 +149,7 @@ export function afficher(main: HTMLElement, vue: TrouvaillesVue, param: string) 
             montre: $$<HTMLInputElement>('input[name="montre"]:checked', z).map((c) => c.value),
             souhait: $<HTMLSelectElement>("#t-souhait", z).value,
             etat,
-            demandee_le: etat === "demandee" && !base.demandee_le ? jour() : base.demandee_le,
+            demandee_le: etat === "demandee" && !base.demandee_le ? dateLocale() : base.demandee_le,
             notes: $<HTMLTextAreaElement>("#t-notes", z).value,
             numero: $<HTMLInputElement>("#t-numero", z).value.trim(),
           },
@@ -221,7 +217,7 @@ function courrier(li: HTMLElement, g: Trouvaille[], vue: TrouvaillesVue, enregis
   let contact: Contact = g.find((x) => x.contact.le)?.contact ?? t.contact;
   let recherche: "en-cours" | "echec" | "" = "";
   let adresse = contact.courriels[0] ?? "";
-  let id = t.etat === "demandee" ? "relance-un-mois" : t.souhait === "dereferencer" ? "dereferencement-moteur" : t.souhait === "corriger" ? "rectification" : "retrait-site";
+  let id = t.etat === "demandee" && !g.every((x) => x.releve === "disparue") ? "relance-un-mois" : t.souhait === "dereferencer" ? "dereferencement-moteur" : t.souhait === "corriger" ? "rectification" : "retrait-site";
 
   const destinataire = (titre: string) => {
     if (recherche === "en-cours") return chargement("Reflet cherche à qui écrire dans les mentions légales du site…");
@@ -248,7 +244,7 @@ function courrier(li: HTMLElement, g: Trouvaille[], vue: TrouvaillesVue, enregis
       nom: vue.nom || "[votre nom]",
       adresse_page: pages.length > 1 ? `\n${pages.map((x) => `- ${x.adresse}`).join("\n")}` : t.adresse,
       donnees: montre.length ? montre.join(", ").toLowerCase() : "[les informations en cause]",
-      date: dateLongue(m.id === "relance-un-mois" ? t.demandee_le || jour() : jour()),
+      date: dateLongue(m.id === "relance-un-mois" ? t.demandee_le || dateLocale() : dateLocale()),
       fondement: metropole ? vue.courriers.fondement.metropole : vue.courriers.fondement.nc,
       fondement_rectification: metropole ? vue.courriers.fondement_rectification.metropole : vue.courriers.fondement_rectification.nc,
     };
@@ -288,7 +284,7 @@ function courrier(li: HTMLElement, g: Trouvaille[], vue: TrouvaillesVue, enregis
     $("[data-envoye]", z).addEventListener("click", () => {
       const relance = id === "relance-un-mois" && t.etat === "demandee";
       void enregistrer(
-        pages.map((x) => ({ ...x, etat: "demandee", demandee_le: relance ? x.demandee_le : jour(), relancee_le: relance ? jour() : "" })),
+        pages.map((x) => ({ ...x, etat: "demandee", demandee_le: relance ? x.demandee_le : dateLocale(), relancee_le: relance ? dateLocale() : "" })),
         "Noté. Reflet proposera la suite dans un mois sans réponse.",
       );
     });

@@ -29,7 +29,7 @@ export interface Fuite {
 export interface EtatFuites { fuites: Fuite[]; verifications: Record<string, string> }
 export interface ResultatVerification { courriel: string; statut: "verifiee" | "deja" | "erreur"; message: string; nouvelles: number }
 
-export interface Fiche { id: string; titre: string; services: string[]; risque: string; geste: string; chemin: string; lien: string; verifie: string }
+export interface Fiche { id: string; titre: string; services: string[]; risque: string; geste: string; detail?: string; chemin: string; lien: string; verifie: string }
 export interface Theme { id: string; titre: string; ordre: number; intro: string; fiches: Fiche[] }
 export interface EtatFiche { etat: "fait" | "a-faire" | "sans-objet" | string; le: string }
 export interface HygieneVue { themes: Theme[]; etats: Record<string, EtatFiche>; services: string[] }

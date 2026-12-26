@@ -4,6 +4,18 @@ import type { NoteVersion } from "./notes";
 
 export const NOTES: NoteVersion[] = [
   {
+    version: "2.7.1",
+    date: "27 décembre 2026",
+    points: [
+      "« Mes demandes » : quand une page a disparu, Reflet ne propose plus de relance. Il vous reste à la marquer comme retirée.",
+      "L’accueil et le menu ne comptent plus cette demande deux fois.",
+      "Hygiène numérique : la fiche sur Windows est plus courte, les conditions de Windows 10 sont à part.",
+      "Le fichier d’un bilan enregistré porte la date de votre ordinateur, même tôt le matin.",
+      "Le journal des requêtes ne garde plus votre nom quand Reflet cherche dans Leginova.",
+      "Sécurité : une faille d’un composant interne est corrigée.",
+    ],
+  },
+  {
     version: "2.7.0",
     date: "24 décembre 2026",
     points: [

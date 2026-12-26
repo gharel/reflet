@@ -121,10 +121,12 @@ struct EtatInitial {
     veille_hebdo: bool,
 }
 
-/// Un mois sans réponse depuis la demande, ou depuis la relance.
+/// Un mois sans réponse depuis la demande, ou depuis la relance. Une page disparue ne se relance pas.
 fn a_relancer(t: &Trouvaille) -> bool {
     let depuis = if t.relancee_le.is_empty() { &t.demandee_le } else { &t.relancee_le };
-    t.etat == "demandee" && reflet_core::constats::jours_depuis(depuis).is_some_and(|j| j > 30)
+    t.etat == "demandee"
+        && t.releve != "disparue"
+        && reflet_core::constats::jours_depuis(depuis).is_some_and(|j| j > 30)
 }
 
 #[tauri::command]
@@ -1323,6 +1325,19 @@ pub fn lancer() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn page_disparue_jamais_a_relancer() {
+        let mut t = Trouvaille {
+            etat: "demandee".into(),
+            demandee_le: "2020-01-01".into(),
+            releve: "visible".into(),
+            ..Default::default()
+        };
+        assert!(a_relancer(&t));
+        t.releve = "disparue".into();
+        assert!(!a_relancer(&t));
+    }
 
     #[test]
     fn noms_de_fichiers_propres() {

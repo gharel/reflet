@@ -236,7 +236,7 @@ export const api: Api = {
       pages_exposees: pagesVues().filter((p) => p.montre.length > 1).length, pages_nouvelles: pagesVues().filter((p) => p.nouvelle).length,
       pages_a_traiter: pagesVues().filter((p) => (p.autre_numero || p.autre_courriel || p.montre.some((m) => m !== "Nom" && m !== "Pseudo")) && !trouvailles.some((t) => t.adresse === p.adresse)).length,
       comptes: comptes.filter((c) => !ecartees.has(c.adresse)).length, a_demander: trouvailles.filter((t) => t.etat === "a-demander").length,
-      a_relancer: trouvailles.filter((t) => t.etat === "demandee" && (t.relancee_le || t.demandee_le) < jour(-30)).length,
+      a_relancer: trouvailles.filter((t) => t.etat === "demandee" && t.releve !== "disparue" && (t.relancee_le || t.demandee_le) < jour(-30)).length,
       a_confirmer: trouvailles.filter((t) => t.etat !== "retiree" && t.releve === "disparue").length, derniere, veille_hebdo: hebdo,
     };
   },

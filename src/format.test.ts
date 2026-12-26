@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, domaine, lienCourriel, duree, resultatLisible } from "./format";
+import { dateLocale, dateLongue, ilYa, masquerCourriel, numeroLisible, pluriel, remplir, accorder, domaine, lienCourriel, duree, resultatLisible } from "./format";
 
 describe("format", () => {
+  it("la date d’un fichier est celle de l’ordinateur, même tôt le matin", () => {
+    expect(dateLocale(new Date(2026, 11, 27, 0, 5))).toBe("2026-12-27");
+    expect(dateLocale(new Date(2026, 11, 27, 23, 55))).toBe("2026-12-27");
+  });
   it("dates", () => {
     expect(dateLongue("2026-12-01")).toBe("1er décembre 2026");
     expect(dateLongue("2024-06")).toBe("juin 2024");

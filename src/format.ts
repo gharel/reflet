@@ -19,6 +19,11 @@ export function dateHeure(iso: string): string {
   return m ? `${dateLongue(iso)} à ${Number(m[1])} h ${m[2]}` : dateLongue(iso);
 }
 
+/** Le jour de l’ordinateur, « 2026-12-27 » : `toISOString` seul donnerait la veille le matin à Nouméa. */
+export function dateLocale(d = new Date()): string {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 /** Jours écoulés depuis une date ISO. */
 export function joursDepuis(iso: string, maintenant = new Date()): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");

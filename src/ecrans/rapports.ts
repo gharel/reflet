@@ -2,7 +2,7 @@
 import { api } from "../api";
 import { construire } from "../carte";
 import { teteEcran } from "../composants";
-import { ilYa } from "../format";
+import { dateLocale, ilYa } from "../format";
 import { I } from "../icones";
 import { rapportMoi } from "../rapport";
 import { $, annoncer, erreur, esc, occupe } from "../ui";
@@ -41,7 +41,7 @@ export async function afficher(main: HTMLElement) {
     occupe(ev.currentTarget as HTMLButtonElement, "Préparation…", async () => {
       const [f, h, t, v, x] = await Promise.all([api.fuitesListe(), api.hygieneLire(), api.trouvaillesLire(), api.veilleLire(), api.expositionLire()]);
       const carte = construire({ lignes: x.lignes, pseudos: init.profil.pseudos, pages: v.bilan?.pages ?? [], comptes: v.comptes, registres: v.registres, fuites: f.fuites, demandes: t.trouvailles });
-      await enregistrerRapport(`Bilan ${new Date().toISOString().slice(0, 10)}`, rapportMoi(init.profil.prenom, f, h, t.trouvailles, v, carte));
+      await enregistrerRapport(`Bilan ${dateLocale()}`, rapportMoi(init.profil.prenom, f, h, t.trouvailles, v, carte));
     }),
   );
   $("#dossier", main).addEventListener("click", () => api.montrerDossier().catch((e) => annoncer(erreur(e), "erreur")));

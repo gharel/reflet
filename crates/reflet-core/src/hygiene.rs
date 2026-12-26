@@ -23,6 +23,9 @@ pub struct Fiche {
     pub services: Vec<String>,
     pub risque: String,
     pub geste: String,
+    /// Conditions ou précisions, à part du geste.
+    #[serde(default)]
+    pub detail: String,
     #[serde(default)]
     pub chemin: String,
     #[serde(default)]
@@ -160,6 +163,7 @@ mod tests {
             services: vec!["facebook".into()],
             risque: String::new(),
             geste: String::new(),
+            detail: String::new(),
             chemin: String::new(),
             lien: String::new(),
             verifie: String::new(),

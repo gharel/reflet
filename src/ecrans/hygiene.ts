@@ -23,6 +23,7 @@ function ficheHtml(f: Fiche, etat: string): string {
     <div class="fiche__corps">
       <p><strong>Le risque.</strong> ${esc(f.risque)}</p>
       <p><strong>Le geste.</strong> ${esc(f.geste)}</p>
+      ${f.detail ? `<p class="petit muet">${esc(f.detail)}</p>` : ""}
       ${f.chemin ? `<p class="chemin"><span class="muet">Chemin :</span> ${esc(f.chemin)}</p>` : ""}
       ${f.lien ? `<p>${lienExterne(f.lien, "Ouvrir le réglage ou l’aide officielle")}</p>` : ""}
       <p class="tres-petit muet">${vieux ? "Chemin à revérifier : les menus des services changent souvent." : `${f.chemin ? "Chemin vérifié" : "Conseil vérifié"} le ${esc(dateLongue(f.verifie))}.`} ${aRelire()}</p>

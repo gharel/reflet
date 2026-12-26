@@ -179,7 +179,15 @@ test("tout vérifier : un clic, la nouveauté en tête, puis un courrier par sit
   const c = page.locator(".courrier");
   await expect(c).toContainText("https://annonces-fictives.example/velo-123");
   await expect(c).toContainText("https://annonces-fictives.example/table-456");
-  // La demande ouverte dont la page ne montre plus rien se clôt d'un clic.
+  // La demande ouverte dont la page ne montre plus rien se clôt d'un clic, sans relance proposée.
+  const partie = page.locator('[data-groupe="t1"]');
+  await expect(partie).toContainText("Vos données n’y sont plus");
+  await expect(partie).not.toContainText("Plus d’un mois sans réponse");
+  await expect(partie.getByRole("button", { name: "Préparer la relance" })).toHaveCount(0);
+  await page.locator('#nav [data-ecran="accueil"]').click();
+  await expect(page.locator("main")).toContainText("page retirée à confirmer");
+  await expect(page.locator("main")).not.toContainText("sans réponse depuis un mois");
+  await page.goBack();
   await page.locator('[data-trouvaille="t1"]').getByRole("button", { name: "Marquer comme retirée" }).click();
   await expect(page.getByText("1 demande close")).toBeVisible();
 });
@@ -548,8 +556,8 @@ test("réglages : les notes de version s’ouvrent, la dernière en tête, puis 
   await bouton.click();
   const d = page.getByRole("dialog", { name: "Notes de version" });
   await expect(d).toBeVisible();
-  await expect(d.locator(".notes-derniere h3")).toHaveText("Version 2.7.0");
-  await expect(d.locator("details").first().locator("summary")).toContainText("Version 2.6.3");
+  await expect(d.locator(".notes-derniere h3")).toHaveText("Version 2.7.1");
+  await expect(d.locator("details").first().locator("summary")).toContainText("Version 2.7.0");
   expect(await axe(page)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(d).toHaveCount(0);

@@ -2,8 +2,12 @@
 
 Ce qui change pour vous, version par version. Les versions sont publiées sur la page [Releases](https://github.com/gharel/reflet/releases) du dépôt.
 
-## À venir
+## 2.7.1 (27 décembre 2026)
 
+- **Mes demandes** : quand la page a disparu, Reflet ne propose plus de relance et ne compte plus la demande deux fois ; il reste à la marquer comme retirée.
+- **Garder Windows à jour** : le geste tient en deux phrases ; les conditions d’inscription de Windows 10 sont à part.
+- **Bilan enregistré** : le nom du fichier porte la date de votre ordinateur, plus celle de la veille le matin.
+- **Page de présentation** : page « introuvable » en français, thème sombre respecté par les extensions du navigateur.
 - **Sécurité** : Tauri 2.13 et `glib` 0.22, qui corrigent la faille signalée dans `glib` 0.18.
 - **Journal des requêtes** : la recherche dans Leginova n’y laisse plus votre nom, seulement l’adresse du service.
 
