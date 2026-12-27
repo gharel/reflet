@@ -69,6 +69,13 @@ npm run test:ui        # Playwright (muet) et axe-core, 960 et 1440 px, clair et
 
 Le produit est décrit dans [`docs/PLAN.md`](docs/PLAN.md), les fonctionnalités dans [`docs/specs/`](docs/specs/), les décisions dans [`docs/adr/`](docs/adr/).
 
+## Technologies
+
+- Langages : Rust, TypeScript, JavaScript (extension)
+- Interface : Tauri, HTML et CSS sans framework
+- Autres : Extension de navigateur
+- Outils : Cargo, Vite, Vitest, Playwright
+
 ## À relire
 
 Les fiches d’hygiène, les modèles de courrier et les recours sont du contenu nouveau, marqué « à relire » dans l’appli : 2 des 77 fiches restent à vérifier sur leur source, et le cadre juridique en Nouvelle-Calédonie est à confirmer sur Légifrance.
