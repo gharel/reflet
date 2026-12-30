@@ -345,6 +345,22 @@ body {
   min-height: 64px;
   padding-block: 8px;
 }
+/* Date et heure sur iPhone : dans leur apparence native, Safari ajoute les marges à la largeur et le champ sort de
+   sa carte. Sans elle, le texte se colle en haut : la hauteur et l'interligne fixes le recentrent. */
+.ui-input:is([type='date'], [type='time'], [type='datetime-local']) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  max-width: 100%;
+  height: var(--control-h);
+  padding-block: 0;
+  line-height: calc(var(--control-h) - 2px);
+}
+.ui-input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+  line-height: inherit;
+}
 .ui-input::placeholder,
 .ui-textarea::placeholder {
   color: var(--muted-foreground);
